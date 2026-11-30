@@ -237,7 +237,7 @@ rules:
     category: plan
     severity: FAIL
     predicate: python:raildss_verifier.rules.plan.frozen
-    parameters: [ver.time_tolerance_s]
+    parameters: [ver.frozen_tolerance_s]
     source:
       type: RAILDSS_POLICY
       reference: "Decisions inside the commit window or with line clear granted are frozen (R04 §4.3)"
