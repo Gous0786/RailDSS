@@ -68,6 +68,12 @@ There are 48 spans; their booked net times run from 2,490 to 5,100 s. Three are 
   is recorded as a 15 km/h loop in the estimated PSA line data (OD-31), although the name suggests a
   main line.
 
+## Decision (2026-11-30)
+
+The product owner accepted the residual as a documented limitation of the MVP (DR-0009, issue #150): 98 / 307 (31.9 %) against
+the 95 % target, with a per-leg ceiling of about 52 %. The target is not changed and is reopened only if per-train timing data
+becomes available. The text below is the request that led to it.
+
 ## Decision requested
 
 Accept **98 / 307 (31.9 %)** as the documented M1 passenger result under DSC-10 v1.7. The ceiling
