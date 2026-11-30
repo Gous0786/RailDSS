@@ -18,3 +18,4 @@ except for its status line.
 | [DR-0006](0006-network-version-governance.md) | Version governance: the network hash covers content; a content change needs a new network_version (#63) | Accepted |
 | [DR-0007](0007-static-table-version-stamps.md) | Static tables are exempt from policy and rule-catalogue stamps; N-05 enforces it (#65) | Accepted |
 | [DR-0008](0008-m1-exit-review.md) | M1 exit review: criteria evidence, deviations, M2 carry-over (#92) | Proposed |
+| [DR-0009](0009-m2-product-owner-decisions.md) | M2 product-owner decisions: DSC-10 residual accepted, A5 termination penalty kept, LightGBM stays the freight run-time model (#150) | Accepted |

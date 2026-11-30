@@ -32,7 +32,7 @@ The requirements live in the **RailDSS Software Specification** (v1.8, a project
   - Audit and replay work.
 - **Known limits** (DR-0008):
   - Passenger timing: 31.9 % of spans are within 1 min of their own booked time. The ceiling of any
-    per-leg model is about 52 % (DR-0005).
+    per-leg model is about 52 % (DR-0005). Accepted as a documented limitation (DR-0009).
   - BL-0 freight has no detention model, so it is far faster than the log.
   - The planner does not yet model TSRs, point failures or late-train disruptions.
   - The DSS benefit is shown on one 2-hour demo window only.

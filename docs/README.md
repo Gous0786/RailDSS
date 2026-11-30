@@ -16,6 +16,7 @@ The published network is `KTV-PSA-2025-08-r2`.
 | [DR-0006](decisions/0006-network-version-governance.md) | Network version governance (content hash; a content change needs a new label) |
 | [DR-0007](decisions/0007-static-table-version-stamps.md) | Version stamps of static tables |
 | [DR-0008](decisions/0008-m1-exit-review.md) | **M1 exit review**: criteria evidence, deviations, M2 carry-over |
+| [DR-0009](decisions/0009-m2-product-owner-decisions.md) | **M2 product-owner decisions**: DSC-10 residual accepted, A5 termination penalty kept, DSC-23 deviation (LightGBM stays default) |
 
 ## KPIs and evaluation
 
@@ -25,12 +26,12 @@ The published network is `KTV-PSA-2025-08-r2`.
   its [JSON](kpi/historical-reference-ktv-psa.json).
 - [BL-0 against the historical day](kpi/bl0-reference-check-2025-08-20.md): the K1 reference check.
 - [ETA accuracy on held-out real freight days](dss/eta-evaluation.md).
-- [Freight run-time model: quantile LightGBM per block](dss/freight-runtime-model.md) (DSC-23).
+- [Freight run-time model: quantile LightGBM per block](dss/freight-runtime-model.md) (DSC-23: coverage met, P50 MAE 6.4 % against the 10 % target, a deviation accepted in DR-0009).
 
 ## Twin and calibration
 
-- [Running-time calibration report](twin/runtime-calibration.md) (DSC-10) and the
-  [passenger residual](twin/passenger-residual.md).
+- [Running-time calibration report](twin/runtime-calibration.md) (DSC-10: freight met; the passenger residual is accepted as a
+  documented limitation, DR-0009) and the [passenger residual](twin/passenger-residual.md).
 - [Solver-facing IR, DISPLIB-style](twin/displib-ir.md) and the [DISPLIB cross-check](twin/displib-crosscheck.md).
 - Scenarios: [`scenarios/v0`](../scenarios/v0/INDEX.md) (10 scenarios, executable in the twin).
 
