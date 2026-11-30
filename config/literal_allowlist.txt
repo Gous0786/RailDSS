@@ -115,6 +115,8 @@ src/raildss_dss/predict.py: 1000  # m per km (unit conversion), not a rule value
 src/raildss_dss/predict.py: 0.1  # P10 quantile level of the process-time tables (FR-PRED-03 definition), not a rule value
 src/raildss_dss/predict.py: 0.5  # P50 quantile level of the process-time tables, not a rule value
 src/raildss_dss/predict.py: 0.9  # P90 quantile level of the process-time tables, not a rule value
+src/raildss_dss/runtime_model.py: 3  # blocks named in the report's error analysis (display), not a rule value
+src/raildss_dss/runtime_model.py: 100  # fraction to percent (display), not a rule value
 src/raildss_dss/predict.py: 2  # column index of the P50 duration in an activity tuple, not a rule value
 src/raildss_dss/predict.py: 3  # column index of the P90 duration in an activity tuple, not a rule value
 src/raildss_twin/injector.py: 60  # seconds per minute (unit conversion), not a rule value

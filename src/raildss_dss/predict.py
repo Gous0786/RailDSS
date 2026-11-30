@@ -29,16 +29,19 @@ import json
 import math
 import random
 import statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
 from raildss_dss.state import PlanDirectory, StateEstimator, token
 from raildss_etl.mapping import REPO
 from raildss_params import Register, load
+
+if TYPE_CHECKING:
+    from raildss_dss.runtime_model import FreightRuntimeModel
 
 SECONDS_PER_MINUTE = 60
 KMH_PER_MPS = 3.6
@@ -84,6 +87,7 @@ class LogTrace:
     loaded: bool
     day: dt.date
     calls: list[LogCall]
+    wagon_type: str = ""  # the log's ``Load Type`` (issue #159)
 
 
 def log_traces(tables: dict[str, pd.DataFrame], directory: PlanDirectory) -> list[LogTrace]:
@@ -105,8 +109,25 @@ def log_traces(tables: dict[str, pd.DataFrame], directory: PlanDirectory) -> lis
             calls.append(LogCall(str(r["Sttn"]), r["Arrival Time"].to_pydatetime(), dep))
         if len(calls) > 1:
             loaded = bool(codec.decode("loaded_empty", rows.iloc[0]["LE"]))
-            out.append(LogTrace(token(str(load_id)), loaded, calls[0].arr.date(), calls))
+            wagon = str(rows.iloc[0]["Load Type"] or "").strip()
+            out.append(LogTrace(token(str(load_id)), loaded, calls[0].arr.date(), calls, wagon))
     return out
+
+
+@dataclass(frozen=True)
+class RunContext:
+    """What DS-4 knows about a freight load's run over a block when it predicts it (issue #159)."""
+
+    start: dt.datetime  # (predicted) start of the run
+    wagon_type: str
+    congestion: int  # other freight loads in the section
+    at_start: int  # other freight loads standing at the block's first station
+    at_end: int  # ... at its last station
+    in_block: int  # other freight loads inside the block
+    from_stop: bool  # the load starts the block from a stop
+    entry: str  # first and last block stations of the load's path
+    exit: str
+    index: int  # place of the block's first station on the path
 
 
 def split_days(traces: Sequence[LogTrace], train_days: int) -> tuple[list[dt.date], list[dt.date]]:
@@ -125,6 +146,7 @@ class ProcessTimes:
     min_samples: int
     runs: dict[tuple[str, bool], Quantiles] = field(default_factory=dict)  # (block id, loaded)
     dwells: dict[tuple[str, bool], Quantiles] = field(default_factory=dict)  # (station, loaded)
+    model: FreightRuntimeModel | None = None  # freight runs from LightGBM (FR-PRED-11, issue #159)
 
     @classmethod
     def from_log(
@@ -133,6 +155,7 @@ class ProcessTimes:
         directory: PlanDirectory,
         register: Register | None = None,
         calibration: dict[str, Any] | None = None,
+        model: FreightRuntimeModel | None = None,
     ) -> ProcessTimes:
         reg = register or load()
         cal = calibration or read_calibration()
@@ -142,6 +165,7 @@ class ProcessTimes:
             passenger_cap_kmh=float(cal["passenger_cap_kmh"]),
             allowance_s={k: float(v) for k, v in cal["block_allowance_s"].items()},
             min_samples=int(reg.value("runtime.calibration")["min_samples"]),
+            model=model,
         )
         runs: dict[tuple[str, bool], list[float]] = defaultdict(list)
         dwells: dict[tuple[str, bool], list[float]] = defaultdict(list)
@@ -169,8 +193,14 @@ class ProcessTimes:
         )
         return length / (cap_kmh / KMH_PER_MPS) + self.allowance_s.get(f"{a}-{b}/{self.direction(a, b)}", 0.0)
 
-    def freight_run(self, a: str, b: str, loaded: bool) -> Quantiles:
+    def freight_run(self, a: str, b: str, loaded: bool, ctx: RunContext | None = None) -> Quantiles:
+        """The LightGBM model given the run's context (when it has the block), else the empirical
+        table, else the technical minimum plus allowance."""
         block = self.directory.blocks.get((a, b))
+        if block is not None and ctx is not None and self.model is not None:
+            learnt = self.model.run(block, self.direction(a, b) == "DN", loaded, ctx)
+            if learnt is not None:
+                return learnt
         hit = self.runs.get((block, loaded)) if block else None
         if hit is not None:
             return hit
@@ -232,6 +262,21 @@ class _Node:
     stale: bool
 
 
+@dataclass
+class _Occupancy:
+    """Freight loads of a snapshot by resource (the congestion features of :class:`RunContext`)."""
+
+    by_resource: Counter[str | None]
+    total: int
+    resource: dict[str, str | None]
+
+    def others(self, run_id: str, resource: str | None) -> int:
+        return self.by_resource[resource] - int(self.resource.get(run_id, "") == resource)
+
+    def section(self, run_id: str) -> int:
+        return self.total - int(run_id in self.resource)
+
+
 class CycleError(ValueError):
     """The plan's orderings and the trains' paths form a cycle (no feasible propagation)."""
 
@@ -245,7 +290,7 @@ class Predictor:
         self.directory = process.directory
         self.horizon = dt.timedelta(minutes=float(reg.value("cd.horizon_min")))
 
-    def _activity(self, run_id: str, a: str, b: str, kind: str) -> Quantiles:
+    def _activity(self, run_id: str, a: str, b: str, kind: str, ctx: RunContext | None = None) -> Quantiles:
         """Run (a -> b) or dwell (at a) of a train."""
         passenger = "@" in run_id
         loaded = self.directory.loaded.get(run_id, True)
@@ -253,9 +298,29 @@ class Predictor:
             return (
                 self.process.passenger_run(run_id, a, b)
                 if passenger
-                else self.process.freight_run(a, b, loaded)
+                else self.process.freight_run(a, b, loaded, ctx)
             )
         return self.process.passenger_dwell(run_id, a) if passenger else self.process.freight_dwell(a, loaded)
+
+    def _context(
+        self, run_id: str, a: str, b: str, start: dt.datetime, from_stop: bool, occ: _Occupancy
+    ) -> RunContext | None:
+        """The context of a freight run for the LightGBM model (None without a model, or for passenger)."""
+        if self.process.model is None or "@" in run_id:
+            return None
+        path = self.directory.path(run_id) or [a, b]
+        return RunContext(
+            start=start,
+            wagon_type=self.directory.wagon_type.get(run_id, ""),
+            congestion=occ.section(run_id),
+            at_start=occ.others(run_id, a),
+            at_end=occ.others(run_id, b),
+            in_block=occ.others(run_id, self.directory.blocks.get((a, b))),
+            from_stop=from_stop,
+            entry=path[0],
+            exit=path[-1],
+            index=path.index(a) if a in path else 0,
+        )
 
     def predict(
         self, estimator: StateEstimator, t: dt.datetime, orderings: Sequence[Ordering] = ()
@@ -276,6 +341,11 @@ class Predictor:
 
         def since(when: dt.datetime | None) -> float:
             return (when - t).total_seconds() if when else 0.0
+
+        freight = [s for s in snap.trains if "@" not in s.run_id]
+        occ = _Occupancy(
+            Counter(s.resource for s in freight), len(freight), {s.run_id: s.resource for s in freight}
+        )
 
         for st in snap.trains:
             tr = estimator.trains[st.run_id]
@@ -299,7 +369,9 @@ class Predictor:
                 i = path.index(tr.station)
                 if i == len(path) - 1:
                     continue
-                run = self._activity(st.run_id, tr.station, path[i + 1], "run")
+                left_at = tr.station_time or t
+                ctx = self._context(st.run_id, tr.station, path[i + 1], left_at, False, occ)
+                run = self._activity(st.run_id, tr.station, path[i + 1], "run", ctx)
                 i += 1
                 at = since(tr.station_time)
                 start = node(
@@ -313,25 +385,31 @@ class Predictor:
                 if pair is None or pair[1] not in path:
                     continue
                 a, b = pair
-                run = self._activity(st.run_id, a, b, "run")
+                run = self._activity(st.run_id, a, b, "run", self._context(st.run_id, a, b, t, False, occ))
                 km = self.directory.km
                 left = abs(km[b] - (tr.km or km[a])) / (abs(km[b] - km[a]) or 1.0)
                 i = path.index(b)
                 start = node(st.run_id, b, "ARR", (run.p50 * left, run.p90 * left), st.stale)
             prev, here = start, path[i]
             kind = nodes[start].kind
+            clock = nodes[start].release[0]  # the train's own P50 time (for the run contexts)
+            standing = tr.station in path and tr.kind == "ARR"
             while True:
                 if kind == "ARR":
                     if i == len(path) - 1:
                         break
                     q = self._activity(st.run_id, here, "", "dwell")
+                    standing = q.p50 > 0
                     nxt = node(st.run_id, here, "DEP", (0.0, 0.0), st.stale)
                 else:
-                    q = self._activity(st.run_id, here, path[i + 1], "run")
+                    when = t + dt.timedelta(seconds=clock)
+                    ctx = self._context(st.run_id, here, path[i + 1], when, standing, occ)
+                    q = self._activity(st.run_id, here, path[i + 1], "run", ctx)
                     i += 1
                     here = path[i]
                     nxt = node(st.run_id, here, "ARR", (0.0, 0.0), st.stale)
                 edges.append((prev, nxt, q.p50, q.p90))
+                clock += q.p50
                 prev, kind = nxt, nodes[nxt].kind
         for o in orderings:
             ends = next((k for k, v in self.directory.blocks.items() if v == o.block), None)
@@ -430,7 +508,7 @@ class HorizonScore:
         return math.sqrt(statistics.fmean(x * x for x in e)) if e else None
 
 
-METHODS = ("model", "persistence", "schedule")
+METHODS = ("model", "lightgbm", "persistence", "schedule")
 
 
 @dataclass
@@ -440,6 +518,11 @@ class EvalReport:
     tables_from_log: int
     loads_evaluated: int
     scores: list[HorizonScore]
+
+    @property
+    def methods(self) -> list[str]:
+        """The methods scored (``lightgbm`` only when the register selects the model)."""
+        return [m for m in METHODS if any(s.errors.get(m) for s in self.scores)]
 
     def render_markdown(self) -> str:
         train, test = self.train_days, self.test_days
@@ -454,14 +537,20 @@ class EvalReport:
             "the others fall back to the technical minimum plus the calibrated allowance.",
             "- Every departure of a held-out load predicts its arrivals downstream; an error is binned "
             "by its lead time (actual arrival minus departure) into the first horizon that covers it.",
-            "- **model**: P50 running and dwell times from the training days. **persistence**: the "
-            "speed of the load's last block persists. **schedule**: technical minimum plus allowance "
-            "per block (what a planner would book; freight has no timetable).",
+            "- **model**: P50 running and dwell times from the training days. **lightgbm**: the same, "
+            "with the running times from the quantile LightGBM model (issue #159, "
+            "[freight-runtime-model.md](freight-runtime-model.md)) given what DS-3 shows at the departure: "
+            "congestion and occupancy then, the hour and day of each run's P50 start. "
+            "**persistence**: the speed of the load's last block persists. **schedule**: technical "
+            "minimum plus allowance per block (what a planner would book; freight has no timetable).",
             "- Passenger ETAs are not evaluated: there is no real passenger running record (no NTES, C-03).",
             "",
-            "| Horizon (min) | Predictions | MAE model | MAE persistence | MAE schedule "
-            "| RMSE model | RMSE persistence | RMSE schedule |",
-            "|---:|---:|---:|---:|---:|---:|---:|---:|",
+            "| Horizon (min) | Predictions | "
+            + " | ".join(f"MAE {m}" for m in self.methods)
+            + " | "
+            + " | ".join(f"RMSE {m}" for m in self.methods)
+            + " |",
+            "|---:|---:|" + "---:|" * (2 * len(self.methods)),
         ]
 
         def f(x: float | None) -> str:
@@ -470,9 +559,9 @@ class EvalReport:
         for s in self.scores:
             lines.append(
                 f"| {s.horizon_min:g} | {s.n} | "
-                + " | ".join(f(s.mae(m)) for m in METHODS)
+                + " | ".join(f(s.mae(m)) for m in self.methods)
                 + " | "
-                + " | ".join(f(s.rmse(m)) for m in METHODS)
+                + " | ".join(f(s.rmse(m)) for m in self.methods)
                 + " |"
             )
         lines.append("")
@@ -483,11 +572,16 @@ class EvalReport:
 def evaluate(
     traces: Sequence[LogTrace], directory: PlanDirectory, register: Register | None = None
 ) -> tuple[EvalReport, ProcessTimes]:
-    """Train on the first ``pred.train_days`` days of the log and score ETAs on the rest."""
+    """Train on the first ``pred.train_days`` days of the log and score ETAs on the rest (with the
+    LightGBM run-time model too when the register selects it)."""
+    from raildss_dss import runtime_model as rm
+
     reg = register or load()
     train_days, test_days = split_days(traces, int(reg.value("pred.train_days")))
     train = set(train_days)
-    process = ProcessTimes.from_log([t for t in traces if t.day in train], directory, reg)
+    learnt = rm.load_model(reg)
+    process = ProcessTimes.from_log([t for t in traces if t.day in train], directory, reg, model=learnt)
+    occupancy = rm.LogOccupancy(traces, directory) if learnt is not None else None
     horizons = sorted(float(h) for h in reg.value("pred.eval_horizons_min"))
     scores = [HorizonScore(h) for h in horizons]
     km = directory.km
@@ -501,14 +595,23 @@ def evaluate(
             if last_s <= 0 or (before.station, origin.station) not in directory.blocks:
                 continue
             speed = abs(km[origin.station] - km[before.station]) / last_s  # km per s, the last block
-            model = sched = dist = 0.0
+            model = sched = dist = light = 0.0
+            standing = rm.stopped(origin)
             for j in range(i + 1, len(tr.calls)):
                 a, b = tr.calls[j - 1], tr.calls[j]
                 if (a.station, b.station) not in directory.blocks:
                     break
                 if j - 1 > i:
-                    model += process.freight_dwell(a.station, tr.loaded).p50
+                    dwell = process.freight_dwell(a.station, tr.loaded).p50
+                    model += dwell
+                    light += dwell
+                    standing = dwell > 0
                 model += process.freight_run(a.station, b.station, tr.loaded).p50
+                if occupancy is not None:
+                    block = directory.blocks[(a.station, b.station)]
+                    when = tau + dt.timedelta(seconds=light)
+                    ctx = rm.log_context(tr, a, b, block, tau, when, occupancy, directory, standing)
+                    light += process.freight_run(a.station, b.station, tr.loaded, ctx).p50
                 sched += process.technical_s(a.station, b.station, cap)
                 dist += abs(km[b.station] - km[a.station])
                 lead_min = (b.arr - tau).total_seconds() / SECONDS_PER_MINUTE
@@ -520,6 +623,8 @@ def evaluate(
                 actual = (b.arr - tau).total_seconds()
                 bin_.n += 1
                 bin_.errors["model"].append((model - actual) / SECONDS_PER_MINUTE)
+                if occupancy is not None:
+                    bin_.errors["lightgbm"].append((light - actual) / SECONDS_PER_MINUTE)
                 bin_.errors["persistence"].append((dist / speed - actual) / SECONDS_PER_MINUTE)
                 bin_.errors["schedule"].append((sched - actual) / SECONDS_PER_MINUTE)
     report = EvalReport(train_days, test_days, len(process.runs) + len(process.dwells), len(test), scores)

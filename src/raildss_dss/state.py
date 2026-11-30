@@ -54,6 +54,7 @@ class PlanDirectory:
     paths: dict[str, list[str]] = field(default_factory=dict)  # run token -> block stations in order
     booked: dict[tuple[str, str, str], dt.datetime] = field(default_factory=dict)  # (run, station, ARR|DEP)
     loaded: dict[str, bool] = field(default_factory=dict)  # freight run token -> loaded
+    wagon_type: dict[str, str] = field(default_factory=dict)  # freight run token -> wagon code (issue #159)
     length_m: dict[str, float] = field(default_factory=dict)  # block id -> length
 
     @classmethod
@@ -79,6 +80,7 @@ class PlanDirectory:
             ends = [ld.entry_point, ld.exit_point]  # type: ignore[attr-defined]
             d.paths[token(ld.load_id)] = d._block_stations(ends)  # type: ignore[attr-defined]
             d.loaded[token(ld.load_id)] = bool(ld.loaded)  # type: ignore[attr-defined]
+            d.wagon_type[token(ld.load_id)] = str(ld.wagon_type or "").strip()  # type: ignore[attr-defined]
         d.length_m = {b.id: float(b.length_m or 0) for b in tables["block_section"]}  # type: ignore[attr-defined]
         d._passenger(tables, ist())
         return d

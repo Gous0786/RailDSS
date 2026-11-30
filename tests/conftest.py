@@ -24,6 +24,7 @@ SLOW_PATHS = (
     "tests/dss/test_kpi.py",
     "tests/dss/test_predict.py",
     "tests/dss/test_predict_degraded.py",
+    "tests/dss/test_runtime_model.py",
     "tests/dss/test_conflicts.py",
     "tests/etl/test_publish.py",
     "tests/etl/test_boundaries.py",

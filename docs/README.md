@@ -25,6 +25,7 @@ The published network is `KTV-PSA-2025-08-r2`.
   its [JSON](kpi/historical-reference-ktv-psa.json).
 - [BL-0 against the historical day](kpi/bl0-reference-check-2025-08-20.md): the K1 reference check.
 - [ETA accuracy on held-out real freight days](dss/eta-evaluation.md).
+- [Freight run-time model: quantile LightGBM per block](dss/freight-runtime-model.md) (DSC-23).
 
 ## Twin and calibration
 
