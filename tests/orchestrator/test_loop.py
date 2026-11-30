@@ -28,6 +28,7 @@ from raildss_verifier import gates
 
 NOW0 = 8 * 3600.0
 MIN = 60.0
+HOUR = 3600.0
 T0 = dt.datetime(2025, 8, 20, 2, 30, tzinfo=dt.UTC)
 
 
@@ -287,3 +288,21 @@ def test_a_controller_reject_and_accept_are_audited_under_a_pseudonym() -> None:
     assert decisions[0].payload["time_to_decision_s"] == 30.0
     assert "ravi" not in "".join(r.model_dump_json() for r in log.records())
     assert log.query(controller="ravi") == decisions
+
+
+def test_a_conflict_of_a_train_under_a_released_recommendation_is_not_a_new_alert() -> None:
+    """The alert manager (DS-14, issue #209): the card of the recommendation already answers it."""
+    orch, dss, _ = make([candidate("greedy", -5.0, hold_until=NOW0 + 600)], auto_accept=False)
+    dss.script = {NOW0: [FakeConflict(2, ("A", "B"), "S1~S2")]}
+    cycle = orch.tick(NOW0)
+    assert cycle is not None and cycle.released  # a recommendation holding A is open
+    assert orch._covered_trains() == {"A"}
+    dss.script[NOW0 + MIN] = [
+        FakeConflict(2, ("A", "C"), "S3~S4"),
+        FakeConflict(2, ("D", "E"), "S5~S6", priority="P1"),
+    ]
+    orch.tick(NOW0 + MIN)
+    k = orch.alert_log.kpis(NOW0, NOW0 + HOUR)
+    assert k.raw_alerts == 3 and k.alerts == 2  # the (A, C) conflict is suppressed, the P1 is shown
+    assert k.handled is not None and k.handled["suppressed"] == 1
+    assert k.by_priority == {"P1": 1, "P2": 1}

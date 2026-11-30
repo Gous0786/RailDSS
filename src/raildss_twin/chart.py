@@ -261,6 +261,7 @@ def document(world: run.World, day: dt.date, plans: list[Plan], sim: Sim, report
         "ui": {
             "delay_badge_thresholds_min": world.register.value("ui.delay_badge_thresholds_min"),
             "palette_coa": world.register.value("ui.palette.coa"),
+            "alert_group_window_min": world.register.value("alert.manager")["group_window_min"],
         },
         "policy": {
             "weights": weights,

@@ -31,10 +31,10 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from raildss_audit.chain import pseudonym
-from raildss_dss.alert_kpi import AlertLog
+from raildss_dss.alert_manager import ManagedAlertLog
 from raildss_dss.conflict_kpi import ConflictLog
 from raildss_hitl.executor import Executor, Option, PlanAction, ReplanRecord, Verdict
-from raildss_hitl.lifecycle import COMMITTED, Lifecycle, Status
+from raildss_hitl.lifecycle import COMMITTED, OPEN, Lifecycle, Status
 from raildss_optimiser.greedy import Decision
 from raildss_params import Register
 from raildss_twin.sim import Closure
@@ -209,7 +209,9 @@ class Orchestrator:
         self.cycles: list[CycleRecord] = []
         origin = getattr(self.dss, "origin", None)  # the DS-5 log needs the scenario clock
         self.conflict_log = ConflictLog(origin) if origin is not None else None
-        self.alert_log = AlertLog(self.register)  # H1, H2 (DSC-09)
+        self.alert_log = ManagedAlertLog(
+            self.register
+        )  # H1, H2 of what the alert manager shows (DSC-09, DS-14)
         self.published: list[tuple[str, dict[str, Any]]] = []
         self._entries: dict[str, _Entry] = {}  # option id -> what it was built on
         self._alternatives: dict[str, list[Option]] = {}  # rec id -> verified options of the same decision
@@ -259,7 +261,7 @@ class Orchestrator:
         self._view = view
         if self.conflict_log is not None:
             self.conflict_log.record(now_s, view.conflicts)
-        self.alert_log.record(now_s, view.conflicts, view.alerts)
+        self.alert_log.record(now_s, view.conflicts, view.alerts, self._covered_trains())
         self._audit_view(view)
         if self._version is not None and view.version != self._version:
             self.executor.state_changed()  # a material change: plans in force diverge
@@ -274,6 +276,16 @@ class Orchestrator:
         self._events -= handled
         self._audit_sweep()
         return record
+
+    def _covered_trains(self) -> set[str]:
+        """The trains under a released recommendation in force: their conflicts are answered by its card."""
+        out: set[str] = set()
+        for rec_id, rec in self.lc.recs.items():
+            if rec.status in OPEN or rec.status in COMMITTED:
+                option = self.executor.options.get(str(rec_id))
+                if option is not None:
+                    out |= {a.run_id for a in option.actions}
+        return out
 
     # ------------------------------------------------------------------ triggers
     def _detect_triggers(self, view: DssView) -> set[str]:

@@ -11,7 +11,7 @@ import type { AuditDoc } from "./audit/audit";
 import type { EvalDoc } from "./evaluation/evaluation";
 import { KpiStrip } from "./ops/KpiStrip";
 import { QueuePanel } from "./ops/QueuePanel";
-import { acknowledge, alertGroups, openCounts } from "./ops/alerts";
+import { GROUP_WINDOW_S, acknowledge, alertGroups, coveredCount, openCounts } from "./ops/alerts";
 import { acceptState, expiresIn } from "./ops/card";
 import { optionForKey } from "./ops/contrast";
 import { kpis } from "./ops/kpi";
@@ -160,8 +160,20 @@ export default function App() {
   const note = useCallback((text: string) => setLog((l) => [`${hhmm(now)}  ${text}`, ...l].slice(0, 6)), [now]);
 
   const groups = useMemo(
-    () => (data ? alertGroups(data.alerts.filter((a) => a.time_s <= now), minPriority, acked) : []),
+    () =>
+      data
+        ? alertGroups(
+            data.alerts.filter((a) => a.time_s <= now),
+            minPriority,
+            acked,
+            (data.ui.alert_group_window_min ?? GROUP_WINDOW_S / 60) * 60,
+          )
+        : [],
     [data, now, minPriority, acked],
+  );
+  const coveredAlerts = useMemo(
+    () => (data ? coveredCount(data.alerts.filter((a) => a.time_s <= now), minPriority) : 0),
+    [data, now, minPriority],
   );
   const counts = useMemo(() => (data ? openCounts(data.alerts, now, acked) : { P1: 0, P2: 0, P3: 0, P4: 0 }), [data, now, acked]);
   const allRows = useMemo(() => (data ? queueRows(data, now, HORIZON_S, acked) : []), [data, now, acked]);
@@ -411,6 +423,7 @@ export default function App() {
           <aside className="side">
             <AlertsPanel
               groups={groups}
+              covered={coveredAlerts}
               now={now}
               acked={acked}
               cursor={cursor}
