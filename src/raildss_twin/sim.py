@@ -776,7 +776,9 @@ class Sim:
                     yield self.env.timeout(detain)
                     t.status = "running"
                 hold = self.directives.holds.get((plan.run_id, node.op))
-                if hold is not None and hold > self.env.now >= self.directives.from_s:  # plan hold (G3)
+                # a plan hold (G3) applies to a departure after the fork, also for a train that was ready to
+                # leave before the fork (it was queueing): only a hold before the fork is history (#166)
+                if hold is not None and hold > self.env.now and hold > self.directives.from_s:
                     # A held train starts from rest; a hold that only rounds the recorded time does not
                     # stop a passing train. It joins the queue for its block line hold_stand_s before the
                     # hold and leaves at the hold, so a replan with frozen decisions keeps the queue order

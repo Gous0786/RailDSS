@@ -985,6 +985,17 @@ parameters:
     owner: rules
     valid_from: 2026-11-08
     notes: Comparison tolerance for plan and trace times (event clocks round to microseconds).
+  - key: ver.frozen_tolerance_s
+    value: 1.0
+    unit: s
+    source: "issue #166 (VER-FRZ-01 after the CP-SAT rolling horizon, issue #152)"
+    status: SA
+    owner: rules
+    valid_from: 2026-11-29
+    notes: >-
+      How far a re-plan may move a frozen departure and still keep it (VER-FRZ-01). A frozen decision is
+      realised in one twin run and reproduced in another (the plan in force, the next plan), which differ by
+      fractions of a second; the CP-SAT model holds frozen decisions to opt.stability.freeze_tolerance_s.
   - key: ver.running_time_resolution_s
     value: 1
     unit: s

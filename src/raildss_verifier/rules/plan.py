@@ -37,10 +37,11 @@ def authority(ctx: Context) -> list[Violation]:
 
 
 def frozen(ctx: Context) -> list[Violation] | None:
-    """VER-FRZ-01: frozen decisions (commit window, line clear granted) are unchanged."""
+    """VER-FRZ-01: frozen decisions (commit window, line clear granted) are unchanged: the same line, and the
+    departure within ``ver.frozen_tolerance_s`` (two twin runs differ by fractions of a second)."""
     if not ctx.plan.frozen:
         return None
-    tol = float(ctx.param("ver.time_tolerance_s"))
+    tol = float(ctx.param("ver.frozen_tolerance_s"))
     trains = {t.run_id: t for t in ctx.plan.trains}
     out = []
     for f in ctx.plan.frozen:
