@@ -1165,6 +1165,26 @@ parameters:
     status: V
     owner: dss
     valid_from: 2026-11-03
+  - key: alert.manager
+    value:
+      dedup_min: 30
+      group_window_min: 45
+      rate_limit: {alerts: 4, window_min: 10}
+      digest_min: 10
+      suppress_covered: true
+    unit: null
+    source: "spec DS-14 alert manager; DSC-09; R02 H1-H2 (EEMUA 191); issue #209"
+    status: SA
+    owner: dss
+    valid_from: 2026-11-30
+    notes: >-
+      Thresholds of the alert manager (raildss_dss.alert_manager). dedup_min: a conflict reported again within
+      this long of the last tick the detector reported it is a repeat across re-plans, not a new alert.
+      group_window_min: a group (a decision and conflict cluster: conflicts sharing a train or a resource)
+      is open this long from when it opened, however many conflicts join; joining it is silent. rate_limit: at most this many
+      notifications other than P1 in this window; the next ones are counted in a digest, one per digest_min.
+      suppress_covered: a conflict whose train is under a released recommendation in force is not an alert.
+      P1 is never grouped, deduplicated, suppressed or rate-limited.
   - key: ui.delay_badge_thresholds_min
     value: {yellow: 5, amber: 15, red: 60, red_premium: 15}
     unit: min

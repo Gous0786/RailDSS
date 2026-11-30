@@ -409,6 +409,31 @@ delay falls against BL-0 on 4 of 5 days with either arm (the exception, 2025-08-
 delay); BL-2 does not beat BL-1 on A5 in this sample (mean +126 train-min, better on 2 days of 5) and its alert load
 is higher.
 
+## Alert manager (DS-14, issue #209)
+
+The detector raised an alert for every conflict of every re-plan: 47 to 54 per controller-hour and 66 to 81 floods a
+day on the nominal days (issue #163), against the DSC-09 targets of 6 and 0. `raildss_dss.alert_manager` turns them
+into what the controller is shown (`ManagedAlertLog`, used by the loop and by `alert-load`). Its thresholds are the
+register parameter `alert.manager`:
+
+- **P1 is always shown**, never grouped, deduplicated, suppressed or rate-limited.
+- **Deduplicate:** a conflict reported again within `dedup_min` (30) of the last tick it was reported is a repeat.
+- **Suppress:** a conflict of a train under a released recommendation in force is answered by its card (the loop passes
+  the covered trains; `suppress_covered`).
+- **Group:** a conflict joins the open cluster it shares a train or a resource with, and a cluster is open
+  `group_window_min` (45) from when it opened, so a busy section cannot chain one group over the day.
+- **Rate-limit:** at most `rate_limit` (4 in 10 min) notifications other than P1; the rest are counted in one digest
+  `digest_min` (10) after the first of them.
+
+On the whole nominal days ([`docs/kpi/alert-load-nominal.md`](docs/kpi/alert-load-nominal.md), no planner, so nothing
+is suppressed as covered): SCN-01 has 3437 raw alerts (143 per controller-hour, 54 flood events) and 123 shown (**5.12
+per hour, 0 floods**); SCN-22 has 3285 raw (137 per hour, 34 floods) and 107 shown (**4.46 per hour, 0 floods**). The raw
+counts are higher than #163's because the twin changed since (freight now halts at stations). The window and rate limit
+were set on these two days, so they meet the target by tuning; whether a controller accepts a 45-minute cluster is a
+question for an SME. In the web queue the alerts are grouped with the same rule (`ui.alert_group_window_min` of the
+export, default 45), a P1 stands alone, and the alerts a recommendation already covers are counted, not listed.
+`python -m raildss_orchestrator alert-load` re-measures it.
+
 ## Audit and replay (issue #85)
 
 `python -m raildss_orchestrator run --from-h 8 --to-h 9 --audit-dir audit` records the loop in an

@@ -1,9 +1,12 @@
-// Alerts and conflicts panel (FR-UI-08): ordering, grouping, acknowledging.
+// Alerts and conflicts panel (FR-UI-08): the alert manager's view (DS-14, issue #209): grouped, P1 always shown,
+// alerts already answered by a recommendation left out and counted.
 
 import type { Alert, Priority } from "../types";
 
 const RANK: Record<Priority, number> = { P1: 0, P2: 1, P3: 2, P4: 3 };
-export const GROUP_GAP_S = 30 * 60; // alerts of one kind at one place within 30 min are one disruption
+// alert.manager.group_window_min of the register: a group is open this long from when it opened. An export may carry
+// its own value (ui.alert_group_window_min).
+export const GROUP_WINDOW_S = 45 * 60;
 
 export interface AlertGroup {
   parent: Alert; // the most urgent, earliest alert of the group
@@ -11,25 +14,53 @@ export interface AlertGroup {
   open: number; // alerts of the group not yet acknowledged
 }
 
-/** Alerts at or above `minPriority`, as groups: P1 first, then by time. Acknowledged ones stay, marked. */
-export function alertGroups(alerts: Alert[], minPriority: Priority, acked: ReadonlySet<string>): AlertGroup[] {
-  const shown = alerts.filter((a) => RANK[a.priority] <= RANK[minPriority]);
-  const byPlace = new Map<string, Alert[]>();
-  for (const a of [...shown].sort((x, y) => x.time_s - y.time_s)) {
-    const key = `${a.type}/${a.location}`;
-    byPlace.set(key, [...(byPlace.get(key) ?? []), a]);
-  }
+/** An alert the manager does not show: not P1, and a released recommendation already answers it. */
+export function covered(a: Alert): boolean {
+  return a.priority !== "P1" && a.recommendation !== null;
+}
+
+/** How many of the alerts at or above `minPriority` a recommendation already covers (they stay off the queue). */
+export function coveredCount(alerts: Alert[], minPriority: Priority): number {
+  return alerts.filter((a) => RANK[a.priority] <= RANK[minPriority] && covered(a)).length;
+}
+
+interface Open {
+  alerts: Alert[];
+  opened: number;
+  trains: Set<string>;
+  places: Set<string>;
+}
+
+/**
+ * Alerts at or above `minPriority`, as groups: P1 first, then by time. A P1 is never grouped. Any other alert joins
+ * the open group it shares a train or a place with; a group is open `windowS` from when it opened, however many
+ * alerts join, so a busy section cannot chain one group over the day. Acknowledged ones stay, marked.
+ */
+export function alertGroups(
+  alerts: Alert[],
+  minPriority: Priority,
+  acked: ReadonlySet<string>,
+  windowS: number = GROUP_WINDOW_S,
+): AlertGroup[] {
+  const shown = alerts.filter((a) => RANK[a.priority] <= RANK[minPriority] && !covered(a));
   const groups: Alert[][] = [];
-  for (const list of byPlace.values()) {
-    let current: Alert[] = [];
-    for (const a of list) {
-      if (current.length > 0 && a.time_s - current[current.length - 1].time_s > GROUP_GAP_S) {
-        groups.push(current);
-        current = [];
-      }
-      current.push(a);
+  let open: Open[] = [];
+  for (const a of [...shown].sort((x, y) => x.time_s - y.time_s)) {
+    if (a.priority === "P1") {
+      groups.push([a]);
+      continue;
     }
-    if (current.length > 0) groups.push(current);
+    open = open.filter((g) => a.time_s - g.opened <= windowS);
+    const g = open.find((o) => a.trains.some((t) => o.trains.has(t)) || o.places.has(a.location));
+    if (g) {
+      g.alerts.push(a);
+      a.trains.forEach((t) => g.trains.add(t));
+      g.places.add(a.location);
+    } else {
+      const fresh = { alerts: [a], opened: a.time_s, trains: new Set(a.trains), places: new Set([a.location]) };
+      open.push(fresh);
+      groups.push(fresh.alerts);
+    }
   }
   return groups
     .map((g) => {

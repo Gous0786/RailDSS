@@ -10,8 +10,8 @@
 An **alert** is what interrupts the controller: a conflict that the detector (DS-5) newly reports with
 priority P1 to P3 (P4 is informational, as in the loop), and a data-quality alert of the ingestor of the same
 priorities. A conflict stays one alert while the detector keeps reporting it; one that goes away and comes
-back is a new alert (as for D2). There is no alert manager (DS-14) yet: no grouping and no suppression, so
-these are the raw alerts a controller would get, an upper bound for the managed alert load.
+back is a new alert (as for D2). This log counts the raw alerts, an upper bound for the managed alert load;
+:class:`raildss_dss.alert_manager.ManagedAlertLog` counts what the alert manager (DS-14) shows instead.
 """
 
 from __future__ import annotations
@@ -51,13 +51,19 @@ class AlertKpis:
     by_priority: dict[str, int]
     from_conflicts: int
     from_data_quality: int
+    # set by the alert manager (DS-14, issue #209): the alerts as raised, before grouping and suppression, and
+    # how many the manager folded away by rule
+    raw_alerts: int | None = None
+    raw_per_controller_hour: float | None = None
+    raw_flood_events: int | None = None
+    handled: dict[str, int] | None = None
 
     @property
     def within_budget(self) -> bool:
         return self.per_controller_hour is not None and self.per_controller_hour <= self.budget_per_hour
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "alerts": self.alerts,
             "hours": self.hours,
             "controllers": self.controllers,
@@ -70,6 +76,14 @@ class AlertKpis:
             "from_conflicts": self.from_conflicts,
             "from_data_quality": self.from_data_quality,
         }
+        if self.raw_alerts is not None:
+            out["raw"] = {
+                "alerts": self.raw_alerts,
+                "H1_alerts_per_controller_hour": self.raw_per_controller_hour,
+                "H2_flood_events": self.raw_flood_events,
+            }
+            out["handled"] = dict(self.handled or {})
+        return out
 
 
 class AlertLog:
@@ -77,6 +91,7 @@ class AlertLog:
 
     def __init__(self, register: Register | None = None) -> None:
         reg = register or load()
+        self.register = reg
         flood = reg.value("alert.flood")
         self.flood_alerts = int(flood["alerts"])
         self.flood_window_s = float(flood["window_min"]) * SECONDS_PER_MINUTE

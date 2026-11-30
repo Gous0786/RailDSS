@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/2025-08-20.json";
 import type { Alert, ChartData } from "../types";
-import { acknowledge, alertGroups, leadMin, openCounts } from "./alerts";
+import { GROUP_WINDOW_S, acknowledge, alertGroups, coveredCount, leadMin, openCounts } from "./alerts";
 import { acceptState, countdown, expiresIn, signedMin, topAffected, weightsUsed } from "./card";
 import { kpis } from "./kpi";
 import { NO_FILTER, filterRows, kmAt, queueRows, sortRows, timeAtKm } from "./queue";
@@ -70,30 +70,54 @@ describe("train queue (FR-UI-07)", () => {
   });
 });
 
-describe("alerts and conflicts (FR-UI-08)", () => {
-  const mk = (id: string, priority: Alert["priority"], type: string, location: string, time_s: number): Alert => ({
-    id, priority, type, trains: [id], location, km: 0, time_s, lead_min: 0, recommendation: null, state: "open", raised_by: "test", detail: "",
+describe("alerts and conflicts (FR-UI-08, alert manager DS-14)", () => {
+  const mk = (
+    id: string,
+    priority: Alert["priority"],
+    location: string,
+    time_s: number,
+    trains: string[] = [id],
+    recommendation: string | null = null,
+  ): Alert => ({
+    id, priority, type: "held", trains, location, km: 0, time_s, lead_min: 0, recommendation, state: "open", raised_by: "test", detail: "",
   });
   const sample = [
-    mk("a", "P2", "held", "CPP", 1000),
-    mk("b", "P1", "held", "CPP", 1500), // same place within 30 min: one disruption
-    mk("c", "P3", "held", "CPP", 9000), // same place, much later: another
-    mk("d", "P2", "delay", "VZM", 500),
+    mk("a", "P2", "CPP", 1000),
+    mk("b", "P1", "CPP", 1500), // a P1 is never grouped
+    mk("c", "P3", "CPP", 9000), // same place, much later: another group
+    mk("d", "P2", "VZM", 500),
+    mk("e", "P3", "NML", 1200, ["a", "x"]), // shares the train of a: joins its group
   ];
 
-  it("groups one disruption as parent and children and orders P1 first", () => {
+  it("groups a cluster as parent and children, never groups a P1 and orders P1 first", () => {
     const g = alertGroups(sample, "P3", new Set());
-    expect(g.map((x) => x.parent.id)).toEqual(["b", "d", "c"]);
-    expect(g[0].children.map((c) => c.id)).toEqual(["a"]);
+    expect(g.map((x) => x.parent.id)).toEqual(["b", "d", "a", "c"]);
+    expect(g[0].children).toEqual([]); // the P1 stands alone
+    expect(g[2].children.map((c) => c.id)).toEqual(["e"]); // shares train a with e
+  });
+
+  it("opens a group for a window from when it opened, so a chain cannot grow over the day", () => {
+    const chain = [0, 1, 2, 3, 4].map((i) => mk(`c${i}`, "P2", `L${i}`, i * 1500, [`T${i}`, `T${i + 1}`]));
+    const g = alertGroups(chain, "P3", new Set(), GROUP_WINDOW_S);
+    expect(g.length).toBeGreaterThan(1);
+    expect(Math.max(...g.map((x) => x.children.length + 1))).toBeLessThan(chain.length);
+    expect(alertGroups(chain, "P3", new Set(), 10 * GROUP_WINDOW_S)).toHaveLength(1); // a wider window: one cluster
+  });
+
+  it("leaves alerts a released recommendation covers off the list, counts them, and keeps a covered P1", () => {
+    const withRec = [...sample, mk("f", "P2", "KUK", 2000, ["f"], "R-1"), mk("g", "P1", "KUK", 2100, ["g"], "R-1")];
+    expect(alertGroups(withRec, "P3", new Set()).map((x) => x.parent.id)).toEqual(["b", "g", "d", "a", "c"]);
+    expect(coveredCount(withRec, "P3")).toBe(1);
+    expect(coveredCount(withRec, "P1")).toBe(0);
   });
 
   it("filters by priority and acknowledges a whole group in one action", () => {
-    expect(alertGroups(sample, "P2", new Set()).map((x) => x.parent.id)).toEqual(["b", "d"]);
+    expect(alertGroups(sample, "P2", new Set()).map((x) => x.parent.id)).toEqual(["b", "d", "a"]);
     const g = alertGroups(sample, "P3", new Set());
-    const acked = acknowledge(new Set(), g[0]);
-    expect([...acked].sort()).toEqual(["a", "b"]);
-    expect(alertGroups(sample, "P3", acked)[0].open).toBe(0);
-    expect(openCounts(sample, 2000, acked)).toEqual({ P1: 0, P2: 1, P3: 0, P4: 0 });
+    const acked = acknowledge(new Set(), g[2]);
+    expect([...acked].sort()).toEqual(["a", "e"]);
+    expect(alertGroups(sample, "P3", acked)[2].open).toBe(0);
+    expect(openCounts(sample, 2000, acked)).toEqual({ P1: 1, P2: 1, P3: 0, P4: 0 });
     expect(leadMin(sample[0], 400)).toBe(10);
   });
 

@@ -190,7 +190,11 @@ export interface ChartData {
   scenario_id: string;
   trace_hash: string;
   completed: boolean;
-  ui: { delay_badge_thresholds_min: Record<string, number>; palette_coa: Record<string, string> };
+  ui: {
+    delay_badge_thresholds_min: Record<string, number>;
+    palette_coa: Record<string, string>;
+    alert_group_window_min?: number; // alert.manager.group_window_min (issue #209)
+  };
   policy: { weights: Record<string, number>; hard_rules: string[]; weights_in_explanations: boolean };
   alerts: Alert[];
   stations: Station[];

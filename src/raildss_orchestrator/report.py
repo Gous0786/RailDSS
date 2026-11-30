@@ -29,18 +29,31 @@ def conflict_rows(k: dict[str, Any]) -> list[str]:
 
 
 def alert_rows(k: dict[str, Any]) -> list[str]:
-    """The H1 / H2 table of a run (DSC-09)."""
+    """The H1 / H2 table of a run (DSC-09): what the controller is shown, and the raw alerts if managed."""
     per_hour = k["H1_alerts_per_controller_hour"]
-    return [
+    shown = "Alerts shown" if "raw" in k else "Alerts"
+    rows = [
         "| KPI | Value | Target |",
         "|---|---:|---|",
-        f"| Alerts | {k['alerts']} ({k['from_conflicts']} conflicts, "
+        f"| {shown} | {k['alerts']} ({k['from_conflicts']} conflicts, "
         f"{k['from_data_quality']} data quality) | |",
         f"| H1 alerts per controller-hour | {'-' if per_hour is None else f'{per_hour:g}'} "
         f"({k['hours']:g} h, {k['controllers']} controller) | <= {k['budget_per_hour']:g} (DSC-09) |",
         f"| H2 flood events | {k['H2_flood_events']} (most alerts in one window: {k['max_in_flood_window']}) "
         "| 0 (DSC-09) |",
     ]
+    raw = k.get("raw")
+    if raw is not None:
+        raw_h1 = raw["H1_alerts_per_controller_hour"]
+        h = k["handled"]
+        rows += [
+            f"| Raw alerts of the detector | {raw['alerts']} | |",
+            f"| Raw H1 / H2 | {'-' if raw_h1 is None else f'{raw_h1:g}'} per controller-hour / "
+            f"{raw['H2_flood_events']} flood events | |",
+            f"| Folded away by the manager | {h['deduplicated']} repeats, {h['suppressed']} covered by a "
+            f"recommendation, {h['folded']} grouped, {h['rate_limited']} rate-limited | |",
+        ]
+    return rows
 
 
 def render(

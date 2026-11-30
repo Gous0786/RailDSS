@@ -6,6 +6,7 @@ import { type AlertGroup, leadMin } from "./alerts";
 
 interface Props {
   groups: AlertGroup[];
+  covered?: number; // alerts a released recommendation already answers, kept off the list
   now: number;
   acked: ReadonlySet<string>;
   cursor: number; // index of the focused group
@@ -16,7 +17,7 @@ interface Props {
   onCursor: (i: number) => void;
 }
 
-export function AlertsPanel({ groups, now, acked, cursor, minPriority, onMinPriority, onFocus, onAck, onCursor }: Props) {
+export function AlertsPanel({ groups, covered = 0, now, acked, cursor, minPriority, onMinPriority, onFocus, onAck, onCursor }: Props) {
   return (
     <section className="alerts-panel" aria-label="Alerts and conflicts">
       <h3>
@@ -31,6 +32,12 @@ export function AlertsPanel({ groups, now, acked, cursor, minPriority, onMinPrio
         <kbd>J</kbd>/<kbd>K</kbd> move · <kbd>Enter</kbd> focus on the chart · <kbd>X</kbd> acknowledge
       </p>
       {groups.length === 0 && <p className="muted">No open alerts.</p>}
+      {(groups.length > 0 || covered > 0) && (
+        <p className="muted" data-testid="alert-summary">
+          {groups.length} {groups.length === 1 ? "group" : "groups"} of {groups.reduce((n, g) => n + 1 + g.children.length, 0)} alerts
+          {covered > 0 ? ` · ${covered} covered by a released recommendation` : ""}
+        </p>
+      )}
       <ul className="alert-list">
         {groups.slice(0, 40).map((g, i) => {
           const a = g.parent;
@@ -42,7 +49,7 @@ export function AlertsPanel({ groups, now, acked, cursor, minPriority, onMinPrio
                 <span className="muted">
                   {" "}
                   · {hhmm(a.time_s)} · {a.type}
-                  {g.children.length > 0 ? ` · +${g.children.length} related` : ""}
+                  {g.children.length > 0 ? ` · +${g.children.length} grouped` : ""}
                   {a.time_s > now ? ` · in ${Math.round(leadMin(a, now))} min` : ""}
                 </span>
               </button>
