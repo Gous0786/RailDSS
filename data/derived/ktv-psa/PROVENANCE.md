@@ -26,3 +26,16 @@
 | Integrity | `MANIFEST.sha256`, verified in CI |
 | Licence | The alignment and curve files are a derivative database of OpenStreetMap and are offered under the ODbL 1.0. The gradient file is adapted Copernicus DEM data and also uses OSM positions |
 | Attribution | © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0 (https://www.openstreetmap.org/copyright). The gradient profiles were produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30. |
+
+# Provenance card: freight run-time model, quantile LightGBM (issue #159)
+
+| Field (spec FR-DATA-03) | Value |
+|---|---|
+| File | `ktv_psa_freight_runtime_lgbm.json`: three LightGBM boosters (P10, P50, P90, in LightGBM's text model format), the feature categories, the wagon code to family map, the conformal widening of the P10-P90 interval and the training runs per block |
+| Real / synthetic | **Model fitted on real data**: the first 20 days of the Aug 2025 freight log (`pred.train_days`) |
+| Method | One row per load per block: the running time and what DS-3 shows when the load starts the block (block, direction, loaded, wagon family, hour, day of week, congestion and occupancy, starting from a stop, path ends and place). Quantile loss, `pred.freight_lgbm`; the last 3 training days calibrate the interval (split conformalised quantile regression), then the models are refitted on all 20 days. `python -m raildss_dss runtime-model --train` |
+| Evaluation | `docs/dss/freight-runtime-model.md` (DSC-23, on the 7 held-out days) |
+| Seed / generator version | `pred.freight_lgbm.seed` = 7; deterministic single-thread training; the LightGBM version is in the file's `meta` |
+| Integrity | `MANIFEST.sha256`, verified in CI |
+| Raw inputs | `data/raw/ktv-psa/` freight log (via stage 1), the published network `KTV-PSA-2025-08-r2` |
+| Licence | Derived from the KTV-PSA dataset (see its card) |

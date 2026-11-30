@@ -754,6 +754,30 @@ parameters:
     bounds: {low: {bias_min: 0.0, spread_frac: 0.05}, high: {bias_min: 10.0, spread_frac: 0.4}}
     valid_from: 2026-11-20
     notes: "Noise of the BL-3 arm on every DS-4 ETA: a constant bias plus a seeded normal error whose sigma is spread_frac times the lead time (raildss_dss.predict.DegradedPredictor)."
+  - key: pred.freight_runtime_model
+    value: lightgbm
+    unit: null
+    source: "spec FR-PRED-11 (freight run-time model; issue #159)"
+    status: SA
+    owner: dss
+    valid_from: 2026-11-30
+    notes: "DS-4 freight running times: lightgbm (the quantile LightGBM model, data/derived/ktv-psa/ktv_psa_freight_runtime_lgbm.json, for a block with at least runtime.calibration.min_samples training runs; else the empirical table) or empirical (the per-block tables of ProcessTimes only)."
+  - key: pred.freight_lgbm
+    value: {rounds: 300, learning_rate: 0.05, num_leaves: 15, min_data_in_leaf: 50, feature_fraction: 0.8, seed: 7, calibration_days: 3, coverage: 0.8}
+    unit: rounds and leaves in count; calibration_days in days; coverage as a fraction
+    source: "spec FR-PRED-11, DSC-23 (issue #159); chosen on the training days and checked on the held-out days"
+    status: SA
+    owner: dss
+    valid_from: 2026-11-30
+    notes: "Quantile LightGBM (P10/P50/P90) per block run. The last calibration_days training days calibrate the P10-P90 interval to coverage (split conformalised quantile regression); then the three models are refitted on all the training days (raildss_dss.runtime_model.train)."
+  - key: pred.dsc23
+    value: {mae_gain: 0.10, coverage_low: 0.75, coverage_high: 0.85, long_run_min: 60}
+    unit: fractions; long_run_min in min
+    source: spec DSC-23 (P50 MAE >= 10 % better than the empirical per-block median; P10-P90 coverage 75-85 % on the held-out days)
+    status: SA
+    owner: dss
+    valid_from: 2026-11-30
+    notes: long_run_min only splits the error analysis of docs/dss/freight-runtime-model.md (a run longer than it is a long hold).
 
   # ------------------------------------------------------------------ conflict detection and optimiser
   - key: cd.horizon_min

@@ -4,6 +4,7 @@ python -m raildss_dss ingest --trace run.jsonl     # replay a twin trace (railds
 python -m raildss_dss ingest --kafka [--speed 60]  # consume obs.* / ops.* live as the ``dss`` principal
 python -m raildss_dss state --trace run.jsonl --every-min 10   # DS-3 snapshots S_t of a replayed trace
 python -m raildss_dss predict-eval [--write]                   # DS-4 ETA accuracy on held-out log days
+python -m raildss_dss runtime-model [--train] [--write]        # freight LightGBM run-time model (DSC-23)
 python -m raildss_dss conflicts --trace run.jsonl --at-h 3     # DS-5 conflicts at a time of the trace
 
 Both print the per-source data-quality metrics, the data-quality alerts and the stale trains at the end
@@ -141,6 +142,9 @@ def main(argv: list[str] | None = None) -> int:
     p_cf.add_argument("--at-h", type=float, default=1.0, help="hours after the trace's first hour")
     p_ev = sub.add_parser("predict-eval", help="ETA accuracy on the held-out freight-log days (issue #72)")
     p_ev.add_argument("--write", action="store_true", help="write docs/dss/eta-evaluation.md")
+    p_rm = sub.add_parser("runtime-model", help="freight LightGBM run-time model, DSC-23 (issue #159)")
+    p_rm.add_argument("--train", action="store_true", help="refit the model on the training days and save it")
+    p_rm.add_argument("--write", action="store_true", help="write docs/dss/freight-runtime-model.md")
     args = ap.parse_args(argv)
 
     if args.cmd == "conflicts":
@@ -156,6 +160,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"wrote {EVAL_DOC}")
         else:
             sys.stdout.write(doc)
+        return 0
+    if args.cmd == "runtime-model":
+        from raildss_dss import runtime_model
+
+        ev = runtime_model.run(write=args.write, retrain=args.train)
+        for k, v in ev.metrics.items():
+            print(f"{k}: {v:.4f}")
         return 0
     if args.cmd == "state":
         _state(args.trace, args.every_min, args.out)
