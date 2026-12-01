@@ -72,6 +72,21 @@ plan changed by more than `opt.stability.churn_s`). See `docs/kpi/replay-cpsat-k
 - **Evidence.** `python -m raildss_orchestrator scenarios SCN-04 SCN-08 SCN-09 SCN-10 --arm BL-1 --span-min 30 --report docs/kpi/scenarios-disruption-options.md`.
 - **G3 under the incidents.** The G3 replay of a plan now applies the standing incidents, late entries and terminations, as its baseline does.
 
+**Following up the orders, and the per-train bound** (issue #161; FR-HITL-08, FR-OPT-05; face-validity FV-04, FV-05):
+
+- **Why most recommendations ended DIVERGED.** The loop told the lifecycle about a material state change whenever DS-3's version changed. That version changes whenever a train moves to its next block or station, so every plan in force diverged within a minute or two of its orders, however well they were executed. The lifecycle (TLA+ checked) was right; the trigger was too broad.
+- **Material change.** Only a change the plans in force did not foresee now diverges them all: a disruption or incident announced (or its end revised), or a train named by an order in force lost by DS-3 (stale). A train moving on as planned is not one.
+- **Follow-up.** Each tick, every recommendation in execution is checked against the station calls the feed reports (`DssView.observed`). It is COMPLETED when every order was executed as issued, and DIVERGED as soon as one was not:
+  - a hold: the train left before the hold time (beyond the COA resolution, `obs.station_event_resolution_s`);
+  - a line: the train was received on another line;
+  - any order: the train left further than `hitl.divergence_eta_tolerance_min` from the plan's departure;
+  - a short-termination: the train left the station after it.
+  The run summary keeps each outcome (`follow_up`) and the report shows "orders executed as issued" next to the final statuses.
+- **Rivals.** A recommendation's blocks are now the (train, station) pairs its orders command, not the stations. Two orders conflict only over the same train at the same station; a hold at a station no longer blocks an unrelated order there while it is in execution.
+- **Revisions.** A hold re-decided within `hitl.divergence_eta_tolerance_min` of the one in force is that order and is not recommended again. An accepted plan that does change an order of a recommendation in execution means that plan no longer stands: it diverges (`revised by REC-...`) and the new orders are issued. One whose orders are not acknowledged yet cannot diverge (TLA+ `Diverge` is from EXECUTING), so the new recommendation is superseded before execution, as before.
+- **Per-train bound.** The planner measures each option against BL-0 as it knows it (the day with the announced disruptions and no order; one run, cached): per train, the most minutes the option makes it leave a station later (`Candidate.later_min`). Options that make a train of the decision more than `opt.per_train_later_cap_min` (30 min) later rank after the ones that do not. One offered anyway carries the reason (`OptionRecord.reason`), and once accepted the reason is kept per train (`RunSummary.later_reasons`). The replay report lists every train more than the bound later than BL-0 over the day, with its recorded reason.
+- **Later after the window.** The day's KPI arms run the whole day: after the loop's window the twin dispatches as BL-0 does, under the orders accepted in the window. A train can be on BL-0's times when the window ends and fall far behind hours later, when a few minutes' shift of another train makes it miss a path (on 2025-08-20, 20 of the 21 trains more than 30 min later were on BL-0's times at 10:00). The replay finds where each such train first went past the bound against BL-0 (`later_attribution`): after the window, that is its reason, with how late it was when the window ended. A train past the bound inside the window without a reason recorded at acceptance is reported as such.
+
 Limits: the planner forks the twin, so its state equals the DSS estimate only while nothing diverges; the
 CP-SAT instance does not model OHE outages, loco failures or crew holds (G3 judges them in the twin); CP-SAT needs about
 6 s to build its model, so `opt.time_limit_s.routine` (15 s) leaves it about 9 s to improve the hint.

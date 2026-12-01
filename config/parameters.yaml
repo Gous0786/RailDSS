@@ -1224,6 +1224,15 @@ parameters:
     status: SA
     owner: dss
     valid_from: 2026-11-03
+    notes: "A recommendation in execution diverges when a train it gives orders to leaves the station further than this from the plan (beyond the COA resolution), is received on another line or leaves before its hold (raildss_orchestrator.loop, issue #161)."
+  - key: opt.per_train_later_cap_min
+    value: 30
+    unit: min
+    source: "DR-0008 M2-04, face-validity FV-05 (issue #161): no train much later than BL-0 without a reason"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-01
+    notes: "Options of a decision that make one of its trains leave a station more than this later than BL-0 (the day with the known disruptions and no orders) are ranked after the ones that do not; one offered anyway carries the reason."
 
   # ------------------------------------------------------------------ dummy-data catalogue (issue #24)
   # Every entry below is catalogued in docs/data/dummy-data-catalogue.md (spec C-14, §6.3-6.4).

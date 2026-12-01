@@ -32,16 +32,30 @@ class ConflictLike(Protocol):
 
 
 @dataclass
+class Observed:
+    """A train's call at a station as the feed reported it (seconds of the day; issue #161)."""
+
+    arr_s: float | None = None
+    dep_s: float | None = None
+    line: str | None = None  # the line it was received on
+
+
+@dataclass
 class DssView:
     """What the DSS chain knows at one tick: ``S_t`` (as G0 sees it) and the conflicts it predicts."""
 
     now_s: float
-    version: int  # estimator version: changes only on a material state change
+    version: int  # estimator version: bumps whenever a train changes resource (a new S_t)
     snapshot: StateSnapshot
     known_trains: frozenset[str]
     conflicts: list[ConflictLike]
     state_hash: str = ""  # hash of the estimated state S_t (FR-PRED-02)
     alerts: list[dict[str, Any]] = field(default_factory=list)  # data-quality alerts new at this tick
+    # trains whose position S_t no longer knows (issue #161: a material change the plans did not foresee)
+    stale: frozenset[str] = frozenset()
+    # the station calls reported so far, (run token, station) -> call: what the orders in force are checked
+    # against (issue #161, FR-HITL-08)
+    observed: Mapping[tuple[str, str], Observed] = field(default_factory=dict)
 
 
 @dataclass
@@ -86,6 +100,13 @@ class Candidate:
     terminations: dict[str, str] = field(default_factory=dict)
     cancelled: frozenset[str] = frozenset()
     penalty_min: float = 0.0
+    # issue #161 (FV-05): run id -> how much later than BL-0 (the day with no orders) the plan makes the train
+    # leave a station in the window, worst case, min; trains no later are left out
+    later_min: dict[str, float] = field(default_factory=dict)
+
+    def over_cap(self, trains: Sequence[str], cap_min: float) -> dict[str, float]:
+        """The trains of ``trains`` the plan makes more than ``cap_min`` later than BL-0, and by how much."""
+        return {t: v for t, v in self.later_min.items() if t in trains and v > cap_min}
 
     @property
     def fail_rules(self) -> list[str]:

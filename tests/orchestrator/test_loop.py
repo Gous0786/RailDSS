@@ -18,6 +18,7 @@ from raildss_orchestrator.model import (
     MAX_OPTIONS,
     Candidate,
     DssView,
+    Observed,
     PlanContext,
     PlanSet,
 )
@@ -87,6 +88,8 @@ class FakeDss:
         self.fix_age = 10.0
         self.version = 1
         self.commits = 0
+        self.observed: dict[tuple[str, str], Observed] = {}  # station calls the feed reported (issue #161)
+        self.stale: frozenset[str] = frozenset()
 
     def advance(self, now_s: float) -> DssView:
         conflicts = [c for t, cs in sorted(self.script.items()) if t <= now_s for c in cs]
@@ -95,8 +98,15 @@ class FakeDss:
             snapshot_hash="x", network_version="N", taken_at_s=now_s, train_last_fix_s=fixes
         )
         return DssView(
-            now_s, self.version, snap, frozenset(fixes), conflicts, state_hash=f"hash-v{self.version}"
-        )  # type: ignore[arg-type]
+            now_s,
+            self.version,
+            snap,
+            frozenset(fixes),
+            conflicts,  # type: ignore[arg-type]
+            state_hash=f"hash-v{self.version}",
+            stale=self.stale,
+            observed=self.observed,
+        )
 
     def commit(self, holds: Any, lines: Any, terminations: Any = None) -> None:
         self.commits += 1

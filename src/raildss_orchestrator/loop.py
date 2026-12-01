@@ -15,6 +15,11 @@ conflict detection) and looks for trigger events. When a re-plan is due (a trigg
 4. **Execute.** A controller accepts; in headless evaluation runs the best option is accepted automatically
    (``auto_accept``, evaluation mode only). The executor re-verifies (G0 before execution), issues the control
    orders and the station masters acknowledge or decline them in time (``hitl.sm_ack_latency_s``).
+5. **Follow up** (FR-HITL-08, issue #161). Each executing recommendation is checked against the station calls
+   the feed reports: COMPLETED once every order was executed as issued (the line ordered, not before the
+   hold, within ``hitl.divergence_eta_tolerance_min`` of the plan), DIVERGED as soon as one was not. A
+   material change the plans did not foresee (a disruption announced, a train of an order in force lost)
+   diverges every plan in force; a train that moves on as planned is not one.
 
 Triggers (``opt.replan_triggers``): ``new_conflict``, ``disruption`` (a closure is announced),
 ``controller_action`` (an option is accepted or rejected), ``order_decline``.
@@ -34,10 +39,10 @@ from raildss_audit.chain import pseudonym
 from raildss_dss.alert_manager import ManagedAlertLog
 from raildss_dss.conflict_kpi import ConflictLog
 from raildss_hitl.executor import Executor, Option, PlanAction, ReplanRecord, Verdict
-from raildss_hitl.lifecycle import COMMITTED, OPEN, Lifecycle, Status
+from raildss_hitl.lifecycle import AUTHORITY, COMMITTED, OPEN, Lifecycle, Status
 from raildss_optimiser.greedy import Decision
 from raildss_params import Register
-from raildss_twin.sim import Closure
+from raildss_twin.sim import Closure, token
 from raildss_verifier import gates
 
 from .auditing import EVALUATION_POLICY, AuditRecorder
@@ -58,6 +63,7 @@ from .model import (
 SECONDS_PER_MIN = 60
 OPEN_CONFLICT_PRIORITIES = ("P1", "P2", "P3")  # P4 is informational
 END_KINDS = ("short_terminate", "cancel")  # orders that end a train's run (issue #156)
+EXECUTED = "executed as issued"  # the follow-up of an order that went as ordered (issue #161)
 
 
 @dataclass(frozen=True)
@@ -77,6 +83,10 @@ class OptionRecord(BaseModel):
     kpi_delta: dict[str, float]
     status: str
     warn: list[str] = Field(default_factory=list)
+    # issue #161 (FV-05): trains of the decision it makes more than opt.per_train_later_cap_min later than
+    # BL-0 (min), and why it is still offered
+    later_min: dict[str, float] = Field(default_factory=dict)
+    reason: str | None = None
 
 
 class CandidateRecord(BaseModel):
@@ -163,6 +173,13 @@ class RunSummary(BaseModel):
     replans: list[dict[str, Any]]
     statuses: dict[str, int]
     max_options_per_decision: int
+    # issue #161: how each executing recommendation ended (executed as issued, or what went otherwise) and the
+    # material state changes that diverged every plan in force
+    follow_up: dict[str, str] = Field(default_factory=dict)
+    material_changes: int = 0
+    # FV-05: run id -> why an accepted option made it more than the cap later than BL-0
+    later_reasons: dict[str, str] = Field(default_factory=dict)
+    later_cap_min: float = 0.0
 
 
 @dataclass
@@ -228,6 +245,16 @@ class Orchestrator:
         self._last_plan: list[Decision] = []
         self._view: DssView | None = None
         self._version: int | None = None
+        # follow-up of the orders (issue #161): rec id -> how it ended (executed as issued, or why not)
+        self.follow_up: dict[str, str] = {}
+        self.material_changes = 0
+        # FV-05 (issue #161): an option making a train of its decision more than this later than BL-0 is
+        # ranked after the ones that do not; offered anyway, it carries the reason
+        self.cap_min = float(self.register.value("opt.per_train_later_cap_min"))
+        self.later_reasons: dict[str, str] = {}
+        self._known = 0  # disruptions and incidents known so far (a new one is a material change)
+        self._tolerance_s = order_tolerance_s(self.register)
+        self._resolution_s = float(self.register.value("obs.station_event_resolution_s"))
         self._ids = 0
         self._cycle_expired: list[str] = []
         self.ticks = 0
@@ -263,11 +290,13 @@ class Orchestrator:
             self.conflict_log.record(now_s, view.conflicts)
         self.alert_log.record(now_s, view.conflicts, view.alerts, self._covered_trains())
         self._audit_view(view)
-        if self._version is not None and view.version != self._version:
-            self.executor.state_changed()  # a material change: plans in force diverge
-        self._version = view.version
-        self._cycle_expired += [str(r) for r in self.lc.expire_due()]
         events = self._detect_triggers(view)
+        if self._material(view):
+            self.material_changes += 1
+            self.executor.state_changed()  # a change the plans in force did not foresee: they diverge
+        self._version = view.version
+        self._follow_up(view)
+        self._cycle_expired += [str(r) for r in self.lc.expire_due()]
         if not self.cadence.due(now_s, events):
             self._audit_sweep()
             return None
@@ -310,6 +339,63 @@ class Orchestrator:
                     self._reopen = True
         self._events = events
         return events
+
+    # ------------------------------------------------------------------ follow-up of the orders (#161)
+    def _material(self, view: DssView) -> bool:
+        """A material state change for the plans in force: a disruption or incident becomes known (or its end
+        changes), or a train they give orders to is lost (stale). A train moving on as planned is not one: a
+        new ``S_t`` is what the plans predicted, and the follow-up checks them against it."""
+        known = len(self._announced) + len(self._announced_incidents) + len(self._revised_incidents)
+        news, self._known = known > self._known, known
+        ordered = {
+            token(self.executor.orders[oid].action.run_id)
+            for rec_id, oids in self.executor.current.items()
+            if rec_id in self.lc.recs and self.lc.recs[rec_id].status in AUTHORITY
+            for oid in oids
+        }
+        return news or bool(ordered & {token(r) for r in view.stale})
+
+    def _follow_up(self, view: DssView) -> None:
+        """Complete or diverge each executing recommendation by what the feed reports (FR-HITL-08)."""
+        for rec_id, oids in self.executor.current.items():
+            rec = self.lc.recs.get(rec_id)
+            if rec is None or rec.status is not Status.EXECUTING:
+                continue
+            outcomes = [self._executed(oid, view) for oid in oids]
+            wrong = next((o for o in outcomes if o is not None and o != EXECUTED), None)
+            if wrong is not None:
+                self.lc.diverged(rec_id)
+                self.follow_up[rec_id] = wrong
+            elif all(o == EXECUTED for o in outcomes):
+                self.lc.completed(rec_id)
+                self.follow_up[rec_id] = EXECUTED
+
+    def _executed(self, order_id: str, view: DssView) -> str | None:
+        """How an order was executed: :data:`EXECUTED`, what went otherwise, or None while not yet seen."""
+        a = self.executor.orders[order_id].action
+        if order_id in self._withdrawn:
+            return "withdrawn (an incident re-opened the commit window)"
+        if a.kind == "cancel":  # nothing to observe: the train does not enter
+            return EXECUTED
+        call = view.observed.get((token(a.run_id), a.station))
+        if a.kind == "short_terminate":
+            if call is None or call.arr_s is None:
+                return None
+            if call.dep_s is not None:
+                return f"{a.run_id} left {a.station} after its short-termination"
+            return EXECUTED
+        if call is None or call.dep_s is None:
+            return None
+        if a.kind == "hold_until" and a.until_s is not None and call.dep_s < a.until_s - self._resolution_s:
+            early = (a.until_s - call.dep_s) / SECONDS_PER_MIN
+            return f"{a.run_id} left {a.station} {early:.0f} min before its hold"
+        if a.kind == "receive_on_line" and call.line is not None and call.line != str(a.line_no):
+            return f"{a.run_id} was received at {a.station} on line {call.line}, not {a.line_no}"
+        planned = self._decisions.get(order_id)
+        if planned is not None and abs(call.dep_s - planned.dep_s) > self._tolerance_s + self._resolution_s:
+            off = (call.dep_s - planned.dep_s) / SECONDS_PER_MIN
+            return f"{a.run_id} left {a.station} {off:+.0f} min from the plan"
+        return EXECUTED
 
     def _known_closures(self) -> list[Closure]:
         return [d.closure for d in self.disruptions if d.announced_s <= self.now_s]
@@ -535,11 +621,14 @@ class Orchestrator:
                 every = cand.actions_for(conflict.trains, conflict.resource)
                 if every:
                     addressing.append(cand)
-                actions = [x for x in every if not self._in_orders(x, holds, lines)]
+                actions = [x for x in every if not self._in_orders(x, holds, lines, self._tolerance_s)]
                 sig = "|".join(sorted(a.model_dump_json() for a in actions))
                 if actions and sig not in seen:
                     seen.add(sig)
                     options.append((cand, actions))
+            # FV-05: no train of the decision much later than BL-0 without a reason. The options within the
+            # bound come first (stable: by KPI delta within), the others by how far they go past it
+            options.sort(key=lambda o: _excess(o[0].over_cap(conflict.trains, self.cap_min), self.cap_min))
             options = options[:MAX_OPTIONS]
             # the precedences on offer: the released options and the orders already in force (issue #196)
             firsts = {order_of(c.decisions, conflict.trains, conflict.resource)[0] for c in addressing}
@@ -565,14 +654,19 @@ class Orchestrator:
                 )
                 built.append((rank, cand, option))
             ids: dict[int, str] = {}
+            within = any(not c.over_cap(conflict.trains, self.cap_min) for _, c, _ in built)
             for rank, cand, option in built:
                 self._ids += 1
                 rec_id = f"REC-{self._ids:04d}"
                 ids[rank] = rec_id
                 self._alternatives[rec_id] = [o for r, _, o in built if r != rank]
                 context: Hashable = self._context(conflict, f"opt{rank}")
-                verdict = self.executor.present(rec_id, context, option)
+                # what it commands: each train at each station (two orders conflict only on the same one;
+                # a station is not a block, issue #161)
+                blocks = {(x.run_id, x.station) for x in option.actions}
+                verdict = self.executor.present(rec_id, context, option, blocks)
                 rec = self.lc.recs[rec_id]
+                over = cand.over_cap(conflict.trains, self.cap_min)
                 out.append(
                     OptionRecord(
                         rec_id=rec_id,
@@ -583,6 +677,8 @@ class Orchestrator:
                         kpi_delta=cand.delta,
                         status=str(rec.status),
                         warn=verdict.warn,
+                        later_min=over,
+                        reason=self._later_reason(over, within) if over else None,
                     )
                 )
             self._audit_recommendations(conflict, built, ids, out, view)
@@ -590,15 +686,47 @@ class Orchestrator:
                 self._accept(ids[1], out)
         return out
 
+    def _later_reason(self, over: Mapping[str, float], within: bool) -> str:
+        worst = ", ".join(f"{t} +{v:g} min" for t, v in sorted(over.items()))
+        why = (
+            "a verified option within the bound exists and is ranked first"
+            if within
+            else "no verified option for this decision keeps it within the bound"
+        )
+        return f"{worst} later than BL-0 (bound {self.cap_min:g} min): {why}"
+
     @staticmethod
     def _in_orders(
-        a: PlanAction, holds: Mapping[tuple[str, str], float], lines: Mapping[tuple[str, str], int]
+        a: PlanAction,
+        holds: Mapping[tuple[str, str], float],
+        lines: Mapping[tuple[str, str], int],
+        tolerance_s: float = 0.0,
     ) -> bool:
-        """An order already in force is not recommended again."""
+        """An order already in force is not recommended again. A hold re-decided within ``tolerance_s``
+        (``hitl.divergence_eta_tolerance_min``, what the follow-up accepts) is that order (issue #161)."""
         key = (a.run_id, a.station)
         if a.kind in END_KINDS:
             return False  # a train is short-terminated by one order only: its option is not rebuilt
-        return holds.get(key) == a.until_s if a.kind == "hold_until" else lines.get(key) == a.line_no
+        if a.kind == "hold_until":
+            held = holds.get(key)
+            return held is not None and a.until_s is not None and abs(held - a.until_s) <= tolerance_s
+        return lines.get(key) == a.line_no
+
+    def _revise(self, rec_id: str) -> None:
+        """An accepted plan re-decides a train at a station an executing recommendation gives orders to: that
+        plan no longer stands, it diverges (issue #161). One whose orders are not yet acknowledged cannot
+        (TLA+ ``Diverge`` is from EXECUTING): the new one is then superseded before execution, as before."""
+        keys = {(a.run_id, a.station) for a in self.executor.options[rec_id].actions}
+        for other, oids in self.executor.current.items():
+            rec = self.lc.recs.get(other)
+            if rec is None or rec.status is not Status.EXECUTING:
+                continue
+            ordered = {
+                (self.executor.orders[o].action.run_id, self.executor.orders[o].action.station) for o in oids
+            }
+            if ordered & keys:
+                self.lc.diverged(other)
+                self.follow_up[other] = f"revised by {rec_id}"
 
     def accept(self, rec_id: str, controller: str, warn_reason: str | None = None) -> Status:
         """A controller accepts (FR-HITL-03); the audit trail names them only by pseudonym."""
@@ -628,6 +756,8 @@ class Orchestrator:
         reason = warn_reason or (
             "auto-accept (evaluation)" if verdict.warn and actor == EVALUATION_POLICY else None
         )
+        self.lc.advance(self.now_s)
+        self._revise(rec_id)
         status = self.executor.accept(rec_id, reason)
         self._audit_decision(
             rec_id,
@@ -639,6 +769,9 @@ class Orchestrator:
         for o in out:
             if o.rec_id == rec_id:
                 o.status = str(status)
+                if status is Status.ORDER_ISSUED and o.reason:  # the reason travels with the orders (FV-05)
+                    for t in o.later_min:
+                        self.later_reasons.setdefault(t, f"{rec_id}: {o.reason}")
         self._events.add("controller_action")
         if status is Status.ORDER_ISSUED:
             entry = self._entries[self.executor.options[rec_id].option_id]
@@ -874,7 +1007,23 @@ class Orchestrator:
             replans=[r.model_dump() for r in replans],
             statuses=statuses,
             max_options_per_decision=self.max_options,
+            follow_up=dict(self.follow_up),
+            material_changes=self.material_changes,
+            later_reasons=dict(self.later_reasons),
+            later_cap_min=self.cap_min,
         )
+
+
+def order_tolerance_s(register: Register) -> float:
+    """How far a re-decided hold may move and still be the order in force, and an order's train leave off the
+    plan and still be executed as issued (``hitl.divergence_eta_tolerance_min``, issue #161). The audit
+    replay rebuilds a recommendation's orders with it too."""
+    return float(register.value("hitl.divergence_eta_tolerance_min")) * SECONDS_PER_MIN
+
+
+def _excess(over: Mapping[str, float], cap_min: float) -> float:
+    """Minutes past the per-train bound, summed over the trains (0 when every train is within it)."""
+    return round(sum(v - cap_min for v in over.values()), 1)
 
 
 def _revealed(d: Any, now_s: float) -> bool:

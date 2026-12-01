@@ -365,5 +365,16 @@ def replay(
     )
 
 
+def departures(
+    sim: Sim, day: dt.date, net: network.Network, register: Register
+) -> dict[tuple[str, str], float]:
+    """(train, station) -> the time it left the station in a run, read from the trace as G3 reads a replayed
+    plan's departures (issue #161: the BL-0 reference of the per-train bound)."""
+    realised = plan_from_trace(
+        sim.events, train_meta(sim), network.as_worked(net, sim.slw_log), day_start(day), register=register
+    )
+    return {(token(t.run_id), c.op): c.dep_s for t in realised.trains for c in t.calls[:-1]}
+
+
 def _delta(a: Mapping[str, float], b: Mapping[str, float]) -> dict[str, Any]:
     return {k: round(a[k] - b[k], 1) for k in sorted(a)}

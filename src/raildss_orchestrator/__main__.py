@@ -22,7 +22,7 @@ from typing import Any
 
 from raildss_dss.conflict_kpi import gt_occurrence
 from raildss_orchestrator.loop import Disruption, Orchestrator
-from raildss_orchestrator.twin import TwinDss, TwinPlanner, day_kpis
+from raildss_orchestrator.twin import TwinDss, TwinPlanner, day_kpis, later_attribution
 from raildss_twin import run
 from raildss_twin.sim import Closure
 
@@ -367,9 +367,28 @@ def main(argv: list[str] | None = None) -> int:
     if args.kpis:
         holds, lines = loop.commitments()
         gt: list[Any] = []
+        sims: dict[str, Any] = {}
         doc["kpis"] = day_kpis(
-            world, day, closures=closures, exit_windows=exits, holds=holds, lines=lines, events_out=gt
+            world,
+            day,
+            closures=closures,
+            exit_windows=exits,
+            holds=holds,
+            lines=lines,
+            events_out=gt,
+            sims_out=sims,
         )
+        # FV-05 (issue #161): why each train much later than BL-0 is so
+        summary.later_reasons = later_attribution(
+            doc["kpis"]["deltas"]["BL-0"]["later"],
+            sims,
+            day,
+            world.register,
+            cap_min=summary.later_cap_min,
+            window_end_s=to_s,
+            reasons=summary.later_reasons,
+        )
+        doc["later_reasons"] = summary.later_reasons
         doc["alert_kpis"] = loop.alert_log.kpis(from_s, to_s).as_dict()  # H1, H2 (DSC-09)
         if loop.conflict_log is not None:  # D1 and D2 (DSC-05, DSC-04): the DS-5 log against the ground truth
             doc["conflict_kpis"] = loop.conflict_log.kpis(
