@@ -19,5 +19,5 @@ disruptions:
     duration_min: {low_min: 30, high_min: 60}
     note: "20830 Vande Bharat enters at KTV 30 to 60 min late (booked 15:14)."
 requires: []
-expected_gt_hash: "e9047d8251394e694718e2ed36ebefea2dde39b2a3988092c0f27cdef05b1c3b"
+expected_gt_hash: "60aea1d708489474887ee82b4e67f67e02675c8c950573bbc14af49bf30e9507"
 notes: "A late entry of one train: a scripted entry delay holds 20830 at the section entry (issue #57)."

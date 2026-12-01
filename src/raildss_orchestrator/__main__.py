@@ -146,6 +146,43 @@ def _evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _benchmark(args: argparse.Namespace) -> int:
+    """Issue #158: latency per scenario (batches), curves of the captured instances, and the report."""
+    import tempfile
+
+    from raildss_orchestrator import benchmark
+    from raildss_twin import scenario
+
+    doc = benchmark.load_data()
+    where = args.instances_dir or Path(tempfile.gettempdir()) / "raildss-time-to-quality"
+    world = run.load_world()
+    if args.action == "latency":
+        ids = args.ids or [s.id for s in scenario.load_library_v1() if s.executable]
+        span_s = args.span_min * SECONDS_PER_MIN
+        benchmark.run_latency(
+            world,
+            ids,
+            span_s=span_s,
+            per_scenario=args.per_scenario,
+            instances_dir=where,
+            doc=doc,
+            save=benchmark.DATA_JSON,
+        )
+    elif args.action == "curves":
+        names = args.instances
+        if names is None:
+            names = [n for r in doc["latency"].values() for n in r["instances"] if n not in doc["curves"]]
+        ttq = world.register.value("opt.time_to_quality")
+        workers = int(world.register.value("opt.workers"))
+        benchmark.run_curves(
+            names, instances_dir=where, limit_s=float(ttq["curve_s"]), workers=workers, doc=doc
+        )
+    benchmark.save_data(doc)
+    benchmark.REPORT_MD.write_text(benchmark.render(doc, world.register), encoding="utf-8", newline=NEWLINE)
+    print(f"wrote {benchmark.DATA_JSON} and {benchmark.REPORT_MD}")
+    return 0
+
+
 def _multiday(args: argparse.Namespace) -> int:
     """Issue #169: one (day, arm) run of the multi-day replay, or the report and export of the runs."""
     from raildss_orchestrator import multiday
@@ -278,9 +315,24 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--arm", action="append", choices=["BL-0", "BL-1", "BL-2", "BL-3", "BL-5"])
     ev.add_argument("--span-min", type=float, default=30.0, help="loop window length, min")
     ev.add_argument("--out-dir", type=Path, default=Path("docs/kpi/evaluation"), help="where to write")
+    bm = sub.add_parser("benchmark", help="latency on the full section and time-to-quality curves (#158)")
+    bm.add_argument("action", choices=["latency", "curves", "report"])
+    bm.add_argument(
+        "ids", nargs="*", help="latency: scenario ids (default every executable one of library v1)"
+    )
+    bm.add_argument("--span-min", type=float, default=20.0, help="latency: loop window length, min")
+    bm.add_argument("--per-scenario", type=int, default=2, help="latency: CP-SAT instances kept per scenario")
+    bm.add_argument(
+        "--instances", nargs="*", default=None, help="curves: instance names (default not yet run)"
+    )
+    bm.add_argument(
+        "--instances-dir", type=Path, default=None, help="captured instances (default: the system temp dir)"
+    )
     args = ap.parse_args(argv)
     if args.cmd == "evaluate":
         return _evaluate(args)
+    if args.cmd == "benchmark":
+        return _benchmark(args)
     if args.cmd == "multiday":
         return _multiday(args)
     if args.cmd == "whatif":

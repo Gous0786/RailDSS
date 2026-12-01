@@ -1,0 +1,5932 @@
+{
+ "latency": {
+  "SCN-01": {
+   "day": "2025-08-01",
+   "from_s": 0.0,
+   "to_s": 1200.0,
+   "run_wall_s": 88.1,
+   "cycles": [
+    {
+     "now_s": 720.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 3.14,
+     "wall_s": 51.14,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 200358.0,
+      "bound": 5190.0,
+      "wall_s": 15.097,
+      "warm_started": true,
+      "hint_objective": 217075.0,
+      "trains": 28,
+      "primary": true,
+      "capped": true,
+      "fixed": 7,
+      "fixed_outside_ir": 0,
+      "stability": 1318.0
+     }
+    },
+    {
+     "now_s": 1200.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 3.79,
+     "wall_s": 33.81,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 202240.0,
+      "bound": 14625.0,
+      "wall_s": 15.075,
+      "warm_started": true,
+      "hint_objective": 250905.0,
+      "trains": 27,
+      "primary": true,
+      "capped": true,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 3093.0
+     }
+    }
+   ],
+   "instances": [
+    "SCN-01-0",
+    "SCN-01-1"
+   ]
+  },
+  "SCN-02": {
+   "day": "2025-08-05",
+   "from_s": 53940,
+   "to_s": 55140.0,
+   "run_wall_s": 1005.8,
+   "cycles": [
+    {
+     "now_s": 53940.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 10.44,
+     "wall_s": 69.35,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 918142.0,
+      "bound": 1480.0,
+      "wall_s": 15.159,
+      "warm_started": true,
+      "hint_objective": 967315.0,
+      "trains": 39,
+      "primary": true,
+      "capped": true,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 0.0
+     }
+    },
+    {
+     "now_s": 54060.0,
+     "triggers": [
+      "controller_action"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 10.65,
+     "wall_s": 66.45,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 994982.0,
+      "bound": 1.0,
+      "wall_s": 15.301,
+      "warm_started": true,
+      "hint_objective": 1006999.0,
+      "trains": 40,
+      "primary": true,
+      "capped": true,
+      "fixed": 13,
+      "fixed_outside_ir": 0,
+      "stability": 0.0
+     }
+    },
+    {
+     "now_s": 54300.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 28.68,
+     "wall_s": 106.3,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 957581.0,
+      "bound": 1.0,
+      "wall_s": 15.182,
+      "warm_started": true,
+      "hint_objective": 1000413.0,
+      "trains": 39,
+      "primary": true,
+      "capped": true,
+      "fixed": 16,
+      "fixed_outside_ir": 0,
+      "stability": 17.0
+     }
+    },
+    {
+     "now_s": 54420.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 28.83,
+     "wall_s": 90.85,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 999688.0,
+      "bound": 39.0,
+      "wall_s": 15.198,
+      "warm_started": true,
+      "hint_objective": 1000413.0,
+      "trains": 39,
+      "primary": true,
+      "capped": true,
+      "fixed": 14,
+      "fixed_outside_ir": 0,
+      "stability": 644.0
+     }
+    },
+    {
+     "now_s": 54540.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 48.15,
+     "wall_s": 193.34,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1054721.0,
+      "bound": 39.0,
+      "wall_s": 15.412,
+      "warm_started": true,
+      "hint_objective": 1054721.0,
+      "trains": 40,
+      "primary": true,
+      "capped": true,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 636.0
+     }
+    },
+    {
+     "now_s": 54660.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 48.32,
+     "wall_s": 169.92,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1054669.0,
+      "bound": 39.0,
+      "wall_s": 15.297,
+      "warm_started": true,
+      "hint_objective": 1054721.0,
+      "trains": 40,
+      "primary": true,
+      "capped": true,
+      "fixed": 14,
+      "fixed_outside_ir": 0,
+      "stability": 34.0
+     }
+    },
+    {
+     "now_s": 54780.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 51.24,
+     "wall_s": 153.79,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1122362.0,
+      "bound": 39.0,
+      "wall_s": 15.179,
+      "warm_started": true,
+      "hint_objective": 1126859.0,
+      "trains": 41,
+      "primary": true,
+      "capped": true,
+      "fixed": 17,
+      "fixed_outside_ir": 0,
+      "stability": 345.0
+     }
+    },
+    {
+     "now_s": 54900.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 18.54,
+     "wall_s": 62.54,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1125605.0,
+      "bound": 41.0,
+      "wall_s": 15.119,
+      "warm_started": true,
+      "hint_objective": 1127074.0,
+      "trains": 41,
+      "primary": true,
+      "capped": true,
+      "fixed": 18,
+      "fixed_outside_ir": 0,
+      "stability": 29.0
+     }
+    },
+    {
+     "now_s": 55020.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 14.17,
+     "wall_s": 43.77,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1124594.0,
+      "bound": 0.0,
+      "wall_s": 15.151,
+      "warm_started": true,
+      "hint_objective": 1127035.0,
+      "trains": 41,
+      "primary": true,
+      "capped": true,
+      "fixed": 17,
+      "fixed_outside_ir": 0,
+      "stability": 157.0
+     }
+    },
+    {
+     "now_s": 55140.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 15.87,
+     "wall_s": 46.41,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1126679.0,
+      "bound": 0.0,
+      "wall_s": 15.281,
+      "warm_started": true,
+      "hint_objective": 1127035.0,
+      "trains": 41,
+      "primary": true,
+      "capped": true,
+      "fixed": 16,
+      "fixed_outside_ir": 0,
+      "stability": 29.0
+     }
+    }
+   ],
+   "instances": [
+    "SCN-02-0",
+    "SCN-02-1"
+   ]
+  },
+  "SCN-03": {
+   "day": "2025-08-06",
+   "from_s": 31500,
+   "to_s": 32700.0,
+   "run_wall_s": 1977.0,
+   "cycles": [
+    {
+     "now_s": 31500.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 11.69,
+     "wall_s": 198.61,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1118842.0,
+      "bound": 4741.0,
+      "wall_s": 15.342,
+      "warm_started": true,
+      "hint_objective": 1118920.0,
+      "trains": 38,
+      "primary": true,
+      "capped": true,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 0.0
+     }
+    },
+    {
+     "now_s": 31620.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 117.37,
+     "wall_s": 163.05,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1117021.0,
+      "bound": 12612.0,
+      "wall_s": 15.266,
+      "warm_started": true,
+      "hint_objective": 1116077.0,
+      "trains": 39,
+      "primary": true,
+      "capped": false,
+      "fixed": 18,
+      "fixed_outside_ir": 0,
+      "stability": 1130.0
+     }
+    },
+    {
+     "now_s": 31740.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 119.72,
+     "wall_s": 155.23,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1116289.0,
+      "bound": 12732.0,
+      "wall_s": 15.248,
+      "warm_started": true,
+      "hint_objective": 1116077.0,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 21,
+      "fixed_outside_ir": 0,
+      "stability": 4121.0
+     }
+    },
+    {
+     "now_s": 31860.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 141.54,
+     "wall_s": 159.54,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1116869.0,
+      "bound": 16586.0,
+      "wall_s": 15.284,
+      "warm_started": true,
+      "hint_objective": 1116077.0,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 20,
+      "fixed_outside_ir": 0,
+      "stability": 4115.0
+     }
+    },
+    {
+     "now_s": 31980.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 118.33,
+     "wall_s": 152.45,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1116650.0,
+      "bound": 16589.0,
+      "wall_s": 15.329,
+      "warm_started": true,
+      "hint_objective": 1116077.0,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 18,
+      "fixed_outside_ir": 0,
+      "stability": 4286.0
+     }
+    },
+    {
+     "now_s": 32100.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 141.31,
+     "wall_s": 158.82,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1086571.0,
+      "bound": 18724.0,
+      "wall_s": 15.303,
+      "warm_started": true,
+      "hint_objective": 1109553.0,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 19,
+      "fixed_outside_ir": 0,
+      "stability": 5310.0
+     }
+    },
+    {
+     "now_s": 32220.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 139.9,
+     "wall_s": 175.41,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1109411.0,
+      "bound": 18737.0,
+      "wall_s": 15.246,
+      "warm_started": true,
+      "hint_objective": 1109553.0,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 19,
+      "fixed_outside_ir": 0,
+      "stability": 5333.0
+     }
+    },
+    {
+     "now_s": 32340.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 94.43,
+     "wall_s": 94.46,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1110233.0,
+      "bound": 19128.0,
+      "wall_s": 15.336,
+      "warm_started": true,
+      "hint_objective": 1109553.0,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 20,
+      "fixed_outside_ir": 0,
+      "stability": 5284.0
+     }
+    },
+    {
+     "now_s": 32460.0,
+     "triggers": [
+      "disruption",
+      "new_conflict"
+     ],
+     "disruption": true,
+     "candidates": 5,
+     "first_plan_s": 36.36,
+     "wall_s": 408.1,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1927763.0,
+      "bound": 185408.0,
+      "wall_s": 60.225,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 40,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 79597.0
+     }
+    },
+    {
+     "now_s": 32580.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 35.82,
+     "wall_s": 180.88,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 32700.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": null,
+     "wall_s": 127.01,
+     "planner": "greedy",
+     "cpsat": null
+    }
+   ],
+   "instances": [
+    "SCN-03-0",
+    "SCN-03-1"
+   ]
+  },
+  "SCN-04": {
+   "day": "2025-08-11",
+   "from_s": 27900,
+   "to_s": 29100.0,
+   "run_wall_s": 1324.5,
+   "cycles": [
+    {
+     "now_s": 27900.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 29.3,
+     "wall_s": 184.26,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1026300.0,
+      "bound": 985.0,
+      "wall_s": 15.438,
+      "warm_started": true,
+      "hint_objective": 1026869.0,
+      "trains": 40,
+      "primary": true,
+      "capped": true,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 0.0
+     }
+    },
+    {
+     "now_s": 28020.0,
+     "triggers": [
+      "controller_action"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 30.47,
+     "wall_s": 99.58,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1028523.0,
+      "bound": 1001.0,
+      "wall_s": 15.312,
+      "warm_started": true,
+      "hint_objective": 1029038.0,
+      "trains": 40,
+      "primary": true,
+      "capped": true,
+      "fixed": 11,
+      "fixed_outside_ir": 0,
+      "stability": 1062.0
+     }
+    },
+    {
+     "now_s": 28140.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 30.09,
+     "wall_s": 112.43,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1028989.0,
+      "bound": 977.0,
+      "wall_s": 15.304,
+      "warm_started": true,
+      "hint_objective": 1029014.0,
+      "trains": 40,
+      "primary": true,
+      "capped": true,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 35.0
+     }
+    },
+    {
+     "now_s": 28260.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 31.79,
+     "wall_s": 123.34,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1029000.0,
+      "bound": 2987.0,
+      "wall_s": 15.346,
+      "warm_started": true,
+      "hint_objective": 1029014.0,
+      "trains": 41,
+      "primary": true,
+      "capped": true,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 39.0
+     }
+    },
+    {
+     "now_s": 28500.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 31.63,
+     "wall_s": 88.39,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1098440.0,
+      "bound": 4298.0,
+      "wall_s": 15.319,
+      "warm_started": true,
+      "hint_objective": 1098464.0,
+      "trains": 41,
+      "primary": true,
+      "capped": true,
+      "fixed": 14,
+      "fixed_outside_ir": 0,
+      "stability": 37.0
+     }
+    },
+    {
+     "now_s": 28740.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 113.22,
+     "wall_s": 128.53,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1097861.0,
+      "bound": 4955.0,
+      "wall_s": 15.459,
+      "warm_started": true,
+      "hint_objective": 1098329.0,
+      "trains": 41,
+      "primary": true,
+      "capped": true,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 45.0
+     }
+    },
+    {
+     "now_s": 28860.0,
+     "triggers": [
+      "controller_action",
+      "disruption",
+      "new_conflict"
+     ],
+     "disruption": true,
+     "candidates": 4,
+     "first_plan_s": 31.81,
+     "wall_s": 323.19,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 4578830.0,
+      "bound": 863.0,
+      "wall_s": 60.416,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 39,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 145896.0
+     }
+    },
+    {
+     "now_s": 28980.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 30.48,
+     "wall_s": 120.06,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 4068744.0,
+      "bound": 2805.0,
+      "wall_s": 15.315,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 39,
+      "primary": true,
+      "capped": false,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 49344.0
+     }
+    },
+    {
+     "now_s": 29100.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 31.81,
+     "wall_s": 137.84,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 4248001.0,
+      "bound": 4130.0,
+      "wall_s": 15.343,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 39,
+      "primary": true,
+      "capped": false,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 143322.0
+     }
+    }
+   ],
+   "instances": [
+    "SCN-04-0",
+    "SCN-04-1"
+   ]
+  },
+  "SCN-05": {
+   "day": "2025-08-07",
+   "from_s": 35100,
+   "to_s": 36300.0,
+   "run_wall_s": 1210.8,
+   "cycles": [
+    {
+     "now_s": 35100.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 39.94,
+     "wall_s": 176.8,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 2544901.0,
+      "bound": 71950.0,
+      "wall_s": 15.3,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 32,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 0.0
+     }
+    },
+    {
+     "now_s": 35220.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 85.88,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 824186.0,
+      "bound": 66965.0,
+      "wall_s": 15.188,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 32,
+      "primary": true,
+      "capped": false,
+      "fixed": 16,
+      "fixed_outside_ir": 0,
+      "stability": 28000.0
+     }
+    },
+    {
+     "now_s": 35340.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 60.63,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 897501.0,
+      "bound": 66776.0,
+      "wall_s": 15.165,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 32,
+      "primary": true,
+      "capped": false,
+      "fixed": 17,
+      "fixed_outside_ir": 0,
+      "stability": 54021.0
+     }
+    },
+    {
+     "now_s": 35460.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 61.32,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 947549.0,
+      "bound": 66781.0,
+      "wall_s": 15.288,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 32,
+      "primary": true,
+      "capped": false,
+      "fixed": 17,
+      "fixed_outside_ir": 0,
+      "stability": 54484.0
+     }
+    },
+    {
+     "now_s": 35580.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 61.35,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1314543.0,
+      "bound": 64278.0,
+      "wall_s": 15.214,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 33,
+      "primary": true,
+      "capped": false,
+      "fixed": 19,
+      "fixed_outside_ir": 0,
+      "stability": 57348.0
+     }
+    },
+    {
+     "now_s": 35700.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 90.77,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1387723.0,
+      "bound": 57259.0,
+      "wall_s": 15.143,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 34,
+      "primary": true,
+      "capped": false,
+      "fixed": 18,
+      "fixed_outside_ir": 0,
+      "stability": 93403.0
+     }
+    },
+    {
+     "now_s": 35820.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 75.2,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1419710.0,
+      "bound": 51145.0,
+      "wall_s": 15.2,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 34,
+      "primary": true,
+      "capped": false,
+      "fixed": 18,
+      "fixed_outside_ir": 0,
+      "stability": 59864.0
+     }
+    },
+    {
+     "now_s": 35940.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 60.68,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1386738.0,
+      "bound": 65337.0,
+      "wall_s": 15.228,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 34,
+      "primary": true,
+      "capped": false,
+      "fixed": 16,
+      "fixed_outside_ir": 0,
+      "stability": 63893.0
+     }
+    },
+    {
+     "now_s": 36060.0,
+     "triggers": [
+      "disruption",
+      "new_conflict"
+     ],
+     "disruption": true,
+     "candidates": 6,
+     "first_plan_s": 21.12,
+     "wall_s": 266.54,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1197261.0,
+      "bound": 125395.0,
+      "wall_s": 60.279,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 34,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 45140.0
+     }
+    },
+    {
+     "now_s": 36180.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 22.41,
+     "wall_s": 137.49,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1289308.0,
+      "bound": 16495.0,
+      "wall_s": 15.125,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 34,
+      "primary": true,
+      "capped": false,
+      "fixed": 15,
+      "fixed_outside_ir": 0,
+      "stability": 65946.0
+     }
+    },
+    {
+     "now_s": 36300.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 23.22,
+     "wall_s": 127.19,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1249938.0,
+      "bound": 18383.0,
+      "wall_s": 15.427,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 34,
+      "primary": true,
+      "capped": false,
+      "fixed": 22,
+      "fixed_outside_ir": 0,
+      "stability": 46897.0
+     }
+    }
+   ],
+   "instances": [
+    "SCN-05-0",
+    "SCN-05-1"
+   ]
+  },
+  "SCN-06": {
+   "day": "2025-08-08",
+   "from_s": 27900,
+   "to_s": 29100.0,
+   "run_wall_s": 1302.9,
+   "cycles": [
+    {
+     "now_s": 27900.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 18.49,
+     "wall_s": 732.79,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 4917036.0,
+      "bound": 1107.0,
+      "wall_s": 15.217,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 0.0
+     }
+    },
+    {
+     "now_s": 28020.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 1,
+     "first_plan_s": null,
+     "wall_s": 22.48,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 28380.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 1,
+     "first_plan_s": null,
+     "wall_s": 22.34,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 28500.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 1,
+     "first_plan_s": null,
+     "wall_s": 36.82,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 28620.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 65.54,
+     "wall_s": 85.26,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1031839.0,
+      "bound": 2051.0,
+      "wall_s": 15.197,
+      "warm_started": true,
+      "hint_objective": 1033074.0,
+      "trains": 37,
+      "primary": true,
+      "capped": true,
+      "fixed": 9,
+      "fixed_outside_ir": 0,
+      "stability": 41.0
+     }
+    },
+    {
+     "now_s": 28740.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 60.5,
+     "wall_s": 60.52,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1031724.0,
+      "bound": 2059.0,
+      "wall_s": 15.198,
+      "warm_started": true,
+      "hint_objective": 1033074.0,
+      "trains": 37,
+      "primary": true,
+      "capped": true,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 2485.0
+     }
+    },
+    {
+     "now_s": 28860.0,
+     "triggers": [
+      "disruption",
+      "new_conflict"
+     ],
+     "disruption": true,
+     "candidates": 3,
+     "first_plan_s": 192.41,
+     "wall_s": 230.99,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 3737071.0,
+      "bound": 1349.0,
+      "wall_s": 60.314,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 27559.0
+     }
+    },
+    {
+     "now_s": 28980.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 46.65,
+     "wall_s": 53.74,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 969741.0,
+      "bound": 2096.0,
+      "wall_s": 15.144,
+      "warm_started": true,
+      "hint_objective": 1038864.0,
+      "trains": 38,
+      "primary": true,
+      "capped": true,
+      "fixed": 12,
+      "fixed_outside_ir": 0,
+      "stability": 35203.0
+     }
+    },
+    {
+     "now_s": 29100.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 5,
+     "first_plan_s": 9.1,
+     "wall_s": 54.29,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 997760.0,
+      "bound": 2058.0,
+      "wall_s": 15.135,
+      "warm_started": true,
+      "hint_objective": 1038825.0,
+      "trains": 38,
+      "primary": true,
+      "capped": true,
+      "fixed": 13,
+      "fixed_outside_ir": 0,
+      "stability": 4722.0
+     }
+    }
+   ],
+   "instances": [
+    "SCN-06-0",
+    "SCN-06-1"
+   ]
+  },
+  "SCN-07": {
+   "day": "2025-08-12",
+   "from_s": 33300,
+   "to_s": 34500.0,
+   "run_wall_s": 592.2,
+   "cycles": [
+    {
+     "now_s": 33300.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 9.52,
+     "wall_s": 71.75,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 2522011.0,
+      "bound": 98084.0,
+      "wall_s": 15.235,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 0.0
+     }
+    },
+    {
+     "now_s": 33420.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 8.09,
+     "wall_s": 57.25,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1370538.0,
+      "bound": 31612.0,
+      "wall_s": 15.147,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 39,
+      "primary": true,
+      "capped": false,
+      "fixed": 17,
+      "fixed_outside_ir": 0,
+      "stability": 5052.0
+     }
+    },
+    {
+     "now_s": 33540.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 4,
+     "first_plan_s": 9.3,
+     "wall_s": 62.6,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 2218299.0,
+      "bound": 91081.0,
+      "wall_s": 15.196,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 19,
+      "fixed_outside_ir": 0,
+      "stability": 238361.0
+     }
+    },
+    {
+     "now_s": 33660.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 13.1,
+     "wall_s": 58.71,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1647513.0,
+      "bound": 9563.0,
+      "wall_s": 15.129,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 23,
+      "fixed_outside_ir": 0,
+      "stability": 18312.0
+     }
+    },
+    {
+     "now_s": 33780.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 38.27,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1718759.0,
+      "bound": 133117.0,
+      "wall_s": 15.126,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 23,
+      "fixed_outside_ir": 0,
+      "stability": 36732.0
+     }
+    },
+    {
+     "now_s": 33900.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 39.17,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 2077676.0,
+      "bound": 52394.0,
+      "wall_s": 15.128,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 23,
+      "fixed_outside_ir": 0,
+      "stability": 83683.0
+     }
+    },
+    {
+     "now_s": 34020.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 38.65,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1937295.0,
+      "bound": 124048.0,
+      "wall_s": 15.156,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 23,
+      "fixed_outside_ir": 0,
+      "stability": 38414.0
+     }
+    },
+    {
+     "now_s": 34140.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 38.36,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 2029011.0,
+      "bound": 66491.0,
+      "wall_s": 15.131,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 24,
+      "fixed_outside_ir": 0,
+      "stability": 78022.0
+     }
+    },
+    {
+     "now_s": 34260.0,
+     "triggers": [
+      "disruption",
+      "new_conflict"
+     ],
+     "disruption": true,
+     "candidates": 4,
+     "first_plan_s": 8.06,
+     "wall_s": 80.17,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 34380.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 8.62,
+     "wall_s": 61.59,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 2620183.0,
+      "bound": 84863.0,
+      "wall_s": 15.113,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 18,
+      "fixed_outside_ir": 0,
+      "stability": 8743.0
+     }
+    },
+    {
+     "now_s": 34500.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 43.59,
+     "wall_s": 43.6,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 2669113.0,
+      "bound": 149473.0,
+      "wall_s": 15.139,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 38,
+      "primary": true,
+      "capped": false,
+      "fixed": 21,
+      "fixed_outside_ir": 0,
+      "stability": 7121.0
+     }
+    }
+   ],
+   "instances": [
+    "SCN-07-0",
+    "SCN-07-1"
+   ]
+  },
+  "SCN-08": {
+   "day": "2025-08-13",
+   "from_s": 35100,
+   "to_s": 36300.0,
+   "run_wall_s": 513.6,
+   "cycles": [
+    {
+     "now_s": 35100.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 8.51,
+     "wall_s": 70.58,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1159349.0,
+      "bound": 64090.0,
+      "wall_s": 15.2,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 32,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 0.0
+     }
+    },
+    {
+     "now_s": 35220.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 8.46,
+     "wall_s": 47.47,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 1265655.0,
+      "bound": 102423.0,
+      "wall_s": 15.12,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 32,
+      "primary": true,
+      "capped": false,
+      "fixed": 17,
+      "fixed_outside_ir": 0,
+      "stability": 42919.0
+     }
+    },
+    {
+     "now_s": 35340.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": 8.98,
+     "wall_s": 43.11,
+     "planner": "greedy",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 671401.0,
+      "bound": 104988.0,
+      "wall_s": 15.129,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 32,
+      "primary": true,
+      "capped": false,
+      "fixed": 19,
+      "fixed_outside_ir": 0,
+      "stability": 35169.0
+     }
+    },
+    {
+     "now_s": 35460.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 3,
+     "first_plan_s": 8.89,
+     "wall_s": 57.05,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 615729.0,
+      "bound": 132194.0,
+      "wall_s": 15.117,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 32,
+      "primary": true,
+      "capped": false,
+      "fixed": 21,
+      "fixed_outside_ir": 0,
+      "stability": 44289.0
+     }
+    },
+    {
+     "now_s": 35580.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 1,
+     "first_plan_s": null,
+     "wall_s": 22.33,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 35700.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 1,
+     "first_plan_s": null,
+     "wall_s": 23.09,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 35820.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 1,
+     "first_plan_s": null,
+     "wall_s": 21.91,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 35940.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 1,
+     "first_plan_s": null,
+     "wall_s": 15.59,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 36060.0,
+     "triggers": [
+      "disruption",
+      "new_conflict"
+     ],
+     "disruption": true,
+     "candidates": 5,
+     "first_plan_s": 9.28,
+     "wall_s": 150.76,
+     "planner": "cpsat",
+     "cpsat": {
+      "status": "FEASIBLE",
+      "objective": 640368.0,
+      "bound": 107931.0,
+      "wall_s": 60.205,
+      "warm_started": false,
+      "hint_objective": null,
+      "trains": 35,
+      "primary": true,
+      "capped": false,
+      "fixed": 0,
+      "fixed_outside_ir": 0,
+      "stability": 24410.0
+     }
+    },
+    {
+     "now_s": 36180.0,
+     "triggers": [
+      "controller_action",
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 31.22,
+     "planner": "greedy",
+     "cpsat": null
+    },
+    {
+     "now_s": 36300.0,
+     "triggers": [
+      "new_conflict"
+     ],
+     "disruption": false,
+     "candidates": 2,
+     "first_plan_s": null,
+     "wall_s": 28.5,
+     "planner": "greedy",
+     "cpsat": null
+    }
+   ],
+   "instances": [
+    "SCN-08-0",
+    "SCN-08-1"
+   ]
+  }
+ },
+ "curves": {
+  "SCN-01-0": {
+   "scenario": "SCN-01",
+   "now_s": 720.0,
+   "disruption": false,
+   "trains": 28,
+   "operations": 1855,
+   "greedy": 217075.0,
+   "build_s": 0.229,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     1.501,
+     216965.0
+    ],
+    [
+     1.577,
+     216963.0
+    ],
+    [
+     2.719,
+     216904.0
+    ],
+    [
+     2.94,
+     216834.0
+    ],
+    [
+     3.017,
+     192414.0
+    ],
+    [
+     3.02,
+     192290.0
+    ],
+    [
+     3.036,
+     191845.0
+    ],
+    [
+     3.19,
+     191725.0
+    ],
+    [
+     4.332,
+     191620.0
+    ],
+    [
+     6.987,
+     189193.0
+    ],
+    [
+     9.484,
+     189183.0
+    ],
+    [
+     9.816,
+     189181.0
+    ],
+    [
+     9.82,
+     189171.0
+    ],
+    [
+     10.065,
+     189161.0
+    ],
+    [
+     10.523,
+     189151.0
+    ],
+    [
+     10.609,
+     189149.0
+    ],
+    [
+     10.632,
+     189147.0
+    ],
+    [
+     11.65,
+     189145.0
+    ],
+    [
+     12.29,
+     180982.0
+    ],
+    [
+     12.293,
+     180980.0
+    ],
+    [
+     13.67,
+     172196.0
+    ],
+    [
+     15.099,
+     172152.0
+    ],
+    [
+     15.126,
+     168792.0
+    ],
+    [
+     16.068,
+     168732.0
+    ],
+    [
+     18.819,
+     164988.0
+    ],
+    [
+     18.826,
+     163224.0
+    ],
+    [
+     20.558,
+     163016.0
+    ],
+    [
+     21.074,
+     160536.0
+    ],
+    [
+     21.326,
+     160534.0
+    ],
+    [
+     23.269,
+     160514.0
+    ],
+    [
+     23.525,
+     153312.0
+    ],
+    [
+     26.217,
+     152612.0
+    ],
+    [
+     27.612,
+     152602.0
+    ],
+    [
+     33.912,
+     152544.0
+    ],
+    [
+     35.228,
+     152256.0
+    ],
+    [
+     48.535,
+     147132.0
+    ],
+    [
+     53.842,
+     138052.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-01-1": {
+   "scenario": "SCN-01",
+   "now_s": 1200.0,
+   "disruption": false,
+   "trains": 27,
+   "operations": 1781,
+   "greedy": 250905.0,
+   "build_s": 0.25,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     1.453,
+     250795.0
+    ],
+    [
+     1.611,
+     250793.0
+    ],
+    [
+     2.77,
+     236580.0
+    ],
+    [
+     3.145,
+     236370.0
+    ],
+    [
+     4.268,
+     236368.0
+    ],
+    [
+     4.845,
+     229918.0
+    ],
+    [
+     5.222,
+     221487.0
+    ],
+    [
+     5.34,
+     221367.0
+    ],
+    [
+     5.439,
+     221357.0
+    ],
+    [
+     5.548,
+     221347.0
+    ],
+    [
+     5.639,
+     221337.0
+    ],
+    [
+     5.75,
+     221155.0
+    ],
+    [
+     5.846,
+     207508.0
+    ],
+    [
+     6.103,
+     207398.0
+    ],
+    [
+     6.362,
+     207278.0
+    ],
+    [
+     6.61,
+     207146.0
+    ],
+    [
+     6.709,
+     205544.0
+    ],
+    [
+     6.904,
+     205542.0
+    ],
+    [
+     7.144,
+     205314.0
+    ],
+    [
+     7.391,
+     205204.0
+    ],
+    [
+     7.621,
+     205084.0
+    ],
+    [
+     7.824,
+     205074.0
+    ],
+    [
+     8.058,
+     204912.0
+    ],
+    [
+     8.276,
+     204910.0
+    ],
+    [
+     8.324,
+     204905.0
+    ],
+    [
+     8.437,
+     204460.0
+    ],
+    [
+     9.114,
+     204458.0
+    ],
+    [
+     9.274,
+     204384.0
+    ],
+    [
+     9.559,
+     204021.0
+    ],
+    [
+     9.653,
+     203787.0
+    ],
+    [
+     9.855,
+     203782.0
+    ],
+    [
+     9.976,
+     203781.0
+    ],
+    [
+     10.125,
+     203779.0
+    ],
+    [
+     10.282,
+     203769.0
+    ],
+    [
+     10.426,
+     203759.0
+    ],
+    [
+     10.588,
+     203749.0
+    ],
+    [
+     10.725,
+     203739.0
+    ],
+    [
+     10.858,
+     203729.0
+    ],
+    [
+     11.021,
+     203719.0
+    ],
+    [
+     11.217,
+     203709.0
+    ],
+    [
+     11.382,
+     203699.0
+    ],
+    [
+     11.421,
+     203333.0
+    ],
+    [
+     11.458,
+     203328.0
+    ],
+    [
+     11.691,
+     203244.0
+    ],
+    [
+     11.713,
+     192221.0
+    ],
+    [
+     11.717,
+     191686.0
+    ],
+    [
+     11.73,
+     191681.0
+    ],
+    [
+     12.081,
+     178838.0
+    ],
+    [
+     12.259,
+     178836.0
+    ],
+    [
+     12.431,
+     178831.0
+    ],
+    [
+     12.463,
+     178829.0
+    ],
+    [
+     12.47,
+     178824.0
+    ],
+    [
+     12.478,
+     178819.0
+    ],
+    [
+     12.49,
+     178814.0
+    ],
+    [
+     12.808,
+     178809.0
+    ],
+    [
+     13.419,
+     178807.0
+    ],
+    [
+     13.59,
+     178805.0
+    ],
+    [
+     13.856,
+     178804.0
+    ],
+    [
+     13.981,
+     170401.0
+    ],
+    [
+     13.989,
+     170396.0
+    ],
+    [
+     14.004,
+     165097.0
+    ],
+    [
+     14.59,
+     165062.0
+    ],
+    [
+     14.925,
+     165052.0
+    ],
+    [
+     15.152,
+     165050.0
+    ],
+    [
+     15.175,
+     165042.0
+    ],
+    [
+     15.227,
+     165040.0
+    ],
+    [
+     15.576,
+     165038.0
+    ],
+    [
+     16.768,
+     165028.0
+    ],
+    [
+     16.831,
+     165018.0
+    ],
+    [
+     16.875,
+     158218.0
+    ],
+    [
+     16.877,
+     158198.0
+    ],
+    [
+     17.024,
+     152885.0
+    ],
+    [
+     17.16,
+     152701.0
+    ],
+    [
+     17.299,
+     152469.0
+    ],
+    [
+     18.503,
+     151540.0
+    ],
+    [
+     18.618,
+     150314.0
+    ],
+    [
+     18.745,
+     150132.0
+    ],
+    [
+     18.897,
+     150130.0
+    ],
+    [
+     20.597,
+     150128.0
+    ],
+    [
+     20.663,
+     150126.0
+    ],
+    [
+     20.812,
+     150124.0
+    ],
+    [
+     23.002,
+     143306.0
+    ],
+    [
+     24.431,
+     140836.0
+    ],
+    [
+     24.743,
+     134758.0
+    ],
+    [
+     24.879,
+     132152.0
+    ],
+    [
+     25.021,
+     131974.0
+    ],
+    [
+     25.139,
+     131970.0
+    ],
+    [
+     25.24,
+     131968.0
+    ],
+    [
+     28.198,
+     131578.0
+    ],
+    [
+     28.683,
+     131476.0
+    ],
+    [
+     30.939,
+     118981.0
+    ],
+    [
+     31.849,
+     105253.0
+    ],
+    [
+     33.614,
+     81929.0
+    ],
+    [
+     33.679,
+     81259.0
+    ],
+    [
+     45.931,
+     68363.0
+    ],
+    [
+     48.046,
+     68283.0
+    ],
+    [
+     48.714,
+     68281.0
+    ],
+    [
+     48.752,
+     68279.0
+    ],
+    [
+     50.406,
+     68251.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-02-0": {
+   "scenario": "SCN-02",
+   "now_s": 53940,
+   "disruption": false,
+   "trains": 39,
+   "operations": 3969,
+   "greedy": 967315.0,
+   "build_s": 0.537,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     3.745,
+     998945.0
+    ],
+    [
+     3.925,
+     998837.0
+    ],
+    [
+     4.212,
+     998819.0
+    ],
+    [
+     5.658,
+     998775.0
+    ],
+    [
+     5.664,
+     998757.0
+    ],
+    [
+     6.022,
+     993180.0
+    ],
+    [
+     6.027,
+     993118.0
+    ],
+    [
+     6.239,
+     993103.0
+    ],
+    [
+     6.753,
+     992962.0
+    ],
+    [
+     8.385,
+     992956.0
+    ],
+    [
+     11.293,
+     980110.0
+    ],
+    [
+     11.655,
+     980108.0
+    ],
+    [
+     12.247,
+     979698.0
+    ],
+    [
+     12.321,
+     979696.0
+    ],
+    [
+     12.724,
+     964187.0
+    ],
+    [
+     13.39,
+     961345.0
+    ],
+    [
+     14.058,
+     961340.0
+    ],
+    [
+     15.808,
+     958475.0
+    ],
+    [
+     16.396,
+     958470.0
+    ],
+    [
+     17.391,
+     958105.0
+    ],
+    [
+     17.588,
+     957965.0
+    ],
+    [
+     18.044,
+     957955.0
+    ],
+    [
+     18.236,
+     957873.0
+    ],
+    [
+     19.898,
+     957869.0
+    ],
+    [
+     20.582,
+     953402.0
+    ],
+    [
+     20.589,
+     953398.0
+    ],
+    [
+     20.845,
+     952068.0
+    ],
+    [
+     21.03,
+     951933.0
+    ],
+    [
+     21.093,
+     949518.0
+    ],
+    [
+     21.11,
+     948894.0
+    ],
+    [
+     22.009,
+     947787.0
+    ],
+    [
+     22.161,
+     947717.0
+    ],
+    [
+     25.504,
+     947701.0
+    ],
+    [
+     26.6,
+     947686.0
+    ],
+    [
+     29.087,
+     947684.0
+    ],
+    [
+     30.34,
+     946577.0
+    ],
+    [
+     30.73,
+     946575.0
+    ],
+    [
+     32.822,
+     946565.0
+    ],
+    [
+     34.133,
+     946561.0
+    ],
+    [
+     35.292,
+     884455.0
+    ],
+    [
+     35.348,
+     884452.0
+    ],
+    [
+     36.31,
+     884447.0
+    ],
+    [
+     37.239,
+     884445.0
+    ],
+    [
+     37.264,
+     884442.0
+    ],
+    [
+     37.313,
+     884434.0
+    ],
+    [
+     37.363,
+     884431.0
+    ],
+    [
+     38.533,
+     803443.0
+    ],
+    [
+     38.538,
+     803432.0
+    ],
+    [
+     40.64,
+     802312.0
+    ],
+    [
+     40.925,
+     802307.0
+    ],
+    [
+     42.452,
+     789814.0
+    ],
+    [
+     42.564,
+     789811.0
+    ],
+    [
+     43.002,
+     789771.0
+    ],
+    [
+     43.825,
+     788157.0
+    ],
+    [
+     44.539,
+     784647.0
+    ],
+    [
+     44.558,
+     784644.0
+    ],
+    [
+     45.491,
+     784634.0
+    ],
+    [
+     45.723,
+     784126.0
+    ],
+    [
+     45.817,
+     784123.0
+    ],
+    [
+     46.251,
+     783423.0
+    ],
+    [
+     47.168,
+     782616.0
+    ],
+    [
+     47.173,
+     781916.0
+    ],
+    [
+     47.562,
+     781906.0
+    ],
+    [
+     48.437,
+     779657.0
+    ],
+    [
+     48.444,
+     779647.0
+    ],
+    [
+     48.979,
+     778630.0
+    ],
+    [
+     51.417,
+     778620.0
+    ],
+    [
+     54.211,
+     778398.0
+    ],
+    [
+     54.9,
+     773010.0
+    ],
+    [
+     55.066,
+     772970.0
+    ],
+    [
+     55.889,
+     771800.0
+    ],
+    [
+     57.05,
+     766634.0
+    ],
+    [
+     58.018,
+     766624.0
+    ],
+    [
+     60.722,
+     762589.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-02-1": {
+   "scenario": "SCN-02",
+   "now_s": 54660.0,
+   "disruption": false,
+   "trains": 40,
+   "operations": 4055,
+   "greedy": 1054721.0,
+   "build_s": 0.516,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     3.78,
+     1086471.0
+    ],
+    [
+     3.957,
+     1086469.0
+    ],
+    [
+     5.551,
+     1086447.0
+    ],
+    [
+     5.857,
+     1086424.0
+    ],
+    [
+     6.097,
+     1086414.0
+    ],
+    [
+     6.123,
+     1080847.0
+    ],
+    [
+     6.129,
+     1080792.0
+    ],
+    [
+     8.258,
+     1080790.0
+    ],
+    [
+     8.573,
+     1080788.0
+    ],
+    [
+     10.444,
+     1080786.0
+    ],
+    [
+     10.572,
+     1057912.0
+    ],
+    [
+     10.579,
+     1057908.0
+    ],
+    [
+     12.963,
+     1057872.0
+    ],
+    [
+     13.051,
+     1057862.0
+    ],
+    [
+     13.07,
+     1057857.0
+    ],
+    [
+     13.344,
+     1057539.0
+    ],
+    [
+     14.385,
+     1057353.0
+    ],
+    [
+     14.417,
+     1057343.0
+    ],
+    [
+     14.866,
+     1057207.0
+    ],
+    [
+     14.872,
+     1057011.0
+    ],
+    [
+     14.926,
+     1057008.0
+    ],
+    [
+     16.319,
+     1056963.0
+    ],
+    [
+     16.646,
+     1009039.0
+    ],
+    [
+     16.733,
+     1009036.0
+    ],
+    [
+     18.392,
+     1009033.0
+    ],
+    [
+     18.416,
+     1009030.0
+    ],
+    [
+     18.43,
+     1009027.0
+    ],
+    [
+     18.652,
+     1009012.0
+    ],
+    [
+     18.807,
+     1009007.0
+    ],
+    [
+     20.176,
+     1009004.0
+    ],
+    [
+     20.554,
+     1004551.0
+    ],
+    [
+     20.562,
+     1004548.0
+    ],
+    [
+     21.12,
+     1004545.0
+    ],
+    [
+     21.964,
+     1004542.0
+    ],
+    [
+     21.987,
+     1004539.0
+    ],
+    [
+     22.734,
+     1004375.0
+    ],
+    [
+     22.74,
+     1004369.0
+    ],
+    [
+     23.002,
+     1004367.0
+    ],
+    [
+     25.1,
+     1004365.0
+    ],
+    [
+     25.168,
+     1004327.0
+    ],
+    [
+     25.637,
+     1004325.0
+    ],
+    [
+     26.19,
+     993133.0
+    ],
+    [
+     26.197,
+     993091.0
+    ],
+    [
+     26.397,
+     993086.0
+    ],
+    [
+     26.962,
+     993083.0
+    ],
+    [
+     27.022,
+     993078.0
+    ],
+    [
+     28.896,
+     991971.0
+    ],
+    [
+     29.903,
+     991969.0
+    ],
+    [
+     30.732,
+     981573.0
+    ],
+    [
+     30.737,
+     981571.0
+    ],
+    [
+     31.544,
+     980719.0
+    ],
+    [
+     32.173,
+     980671.0
+    ],
+    [
+     33.291,
+     975796.0
+    ],
+    [
+     37.218,
+     975794.0
+    ],
+    [
+     38.14,
+     974622.0
+    ],
+    [
+     39.815,
+     974620.0
+    ],
+    [
+     40.109,
+     974618.0
+    ],
+    [
+     40.115,
+     974616.0
+    ],
+    [
+     40.124,
+     974611.0
+    ],
+    [
+     40.509,
+     962468.0
+    ],
+    [
+     40.515,
+     962457.0
+    ],
+    [
+     41.046,
+     931179.0
+    ],
+    [
+     41.08,
+     931177.0
+    ],
+    [
+     41.817,
+     931172.0
+    ],
+    [
+     43.038,
+     926912.0
+    ],
+    [
+     43.389,
+     926547.0
+    ],
+    [
+     43.588,
+     926542.0
+    ],
+    [
+     45.391,
+     926532.0
+    ],
+    [
+     45.854,
+     926527.0
+    ],
+    [
+     46.264,
+     926512.0
+    ],
+    [
+     46.604,
+     916612.0
+    ],
+    [
+     46.648,
+     916607.0
+    ],
+    [
+     48.097,
+     860765.0
+    ],
+    [
+     49.53,
+     860763.0
+    ],
+    [
+     50.187,
+     860757.0
+    ],
+    [
+     51.035,
+     860752.0
+    ],
+    [
+     53.469,
+     860590.0
+    ],
+    [
+     55.328,
+     860580.0
+    ],
+    [
+     55.825,
+     859672.0
+    ],
+    [
+     55.832,
+     859662.0
+    ],
+    [
+     57.051,
+     859654.0
+    ],
+    [
+     59.789,
+     858062.0
+    ],
+    [
+     60.679,
+     858060.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-03-0": {
+   "scenario": "SCN-03",
+   "now_s": 32460.0,
+   "disruption": true,
+   "trains": 40,
+   "operations": 3337,
+   "greedy": null,
+   "build_s": 0.308,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     50.178,
+     7258600.0
+    ],
+    [
+     52.166,
+     7249514.0
+    ],
+    [
+     52.406,
+     7177116.0
+    ],
+    [
+     52.6,
+     7148556.0
+    ],
+    [
+     54.602,
+     7145055.0
+    ],
+    [
+     55.231,
+     5721941.0
+    ],
+    [
+     57.437,
+     5721939.0
+    ],
+    [
+     57.48,
+     5721563.0
+    ],
+    [
+     57.487,
+     5721561.0
+    ],
+    [
+     58.353,
+     5659256.0
+    ],
+    [
+     58.359,
+     5658878.0
+    ],
+    [
+     58.492,
+     5655873.0
+    ],
+    [
+     59.938,
+     5583736.0
+    ],
+    [
+     60.099,
+     5574379.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-03-1": {
+   "scenario": "SCN-03",
+   "now_s": 31500,
+   "disruption": false,
+   "trains": 38,
+   "operations": 3296,
+   "greedy": 1118920.0,
+   "build_s": 0.445,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     2.952,
+     1118915.0
+    ],
+    [
+     3.228,
+     1118692.0
+    ],
+    [
+     4.358,
+     1118630.0
+    ],
+    [
+     4.927,
+     1118599.0
+    ],
+    [
+     5.13,
+     1118459.0
+    ],
+    [
+     8.757,
+     1067737.0
+    ],
+    [
+     10.453,
+     1067734.0
+    ],
+    [
+     10.513,
+     1067729.0
+    ],
+    [
+     10.924,
+     1067719.0
+    ],
+    [
+     10.929,
+     1067711.0
+    ],
+    [
+     11.482,
+     1066352.0
+    ],
+    [
+     11.487,
+     1066334.0
+    ],
+    [
+     12.698,
+     1065480.0
+    ],
+    [
+     12.828,
+     1065477.0
+    ],
+    [
+     12.895,
+     1065474.0
+    ],
+    [
+     15.091,
+     1065471.0
+    ],
+    [
+     15.142,
+     1065468.0
+    ],
+    [
+     15.153,
+     1065465.0
+    ],
+    [
+     15.198,
+     1065460.0
+    ],
+    [
+     15.221,
+     1057494.0
+    ],
+    [
+     15.226,
+     1057480.0
+    ],
+    [
+     15.282,
+     1057477.0
+    ],
+    [
+     15.326,
+     1057474.0
+    ],
+    [
+     15.363,
+     1057417.0
+    ],
+    [
+     16.239,
+     1052187.0
+    ],
+    [
+     16.783,
+     1051125.0
+    ],
+    [
+     18.786,
+     1042812.0
+    ],
+    [
+     18.804,
+     1040822.0
+    ],
+    [
+     20.255,
+     1040805.0
+    ],
+    [
+     21.728,
+     1040767.0
+    ],
+    [
+     21.89,
+     1040762.0
+    ],
+    [
+     22.698,
+     1040757.0
+    ],
+    [
+     23.855,
+     1040691.0
+    ],
+    [
+     24.416,
+     1039184.0
+    ],
+    [
+     24.421,
+     1039113.0
+    ],
+    [
+     24.457,
+     1039108.0
+    ],
+    [
+     26.01,
+     1036884.0
+    ],
+    [
+     26.191,
+     1036874.0
+    ],
+    [
+     27.554,
+     1036004.0
+    ],
+    [
+     27.965,
+     1030504.0
+    ],
+    [
+     27.977,
+     1024794.0
+    ],
+    [
+     30.452,
+     1023924.0
+    ],
+    [
+     31.679,
+     1023794.0
+    ],
+    [
+     31.949,
+     1018909.0
+    ],
+    [
+     32.374,
+     1018831.0
+    ],
+    [
+     33.144,
+     1005823.0
+    ],
+    [
+     33.292,
+     990461.0
+    ],
+    [
+     33.298,
+     977375.0
+    ],
+    [
+     33.851,
+     976502.0
+    ],
+    [
+     35.348,
+     976497.0
+    ],
+    [
+     36.051,
+     976235.0
+    ],
+    [
+     36.057,
+     976230.0
+    ],
+    [
+     38.072,
+     976225.0
+    ],
+    [
+     38.272,
+     976163.0
+    ],
+    [
+     38.279,
+     976158.0
+    ],
+    [
+     38.385,
+     976146.0
+    ],
+    [
+     39.52,
+     970036.0
+    ],
+    [
+     39.807,
+     970026.0
+    ],
+    [
+     40.645,
+     966871.0
+    ],
+    [
+     42.459,
+     966866.0
+    ],
+    [
+     42.662,
+     966846.0
+    ],
+    [
+     43.664,
+     961909.0
+    ],
+    [
+     44.099,
+     961899.0
+    ],
+    [
+     45.416,
+     961659.0
+    ],
+    [
+     45.741,
+     961643.0
+    ],
+    [
+     46.896,
+     961244.0
+    ],
+    [
+     47.721,
+     954548.0
+    ],
+    [
+     47.975,
+     954363.0
+    ],
+    [
+     49.533,
+     954358.0
+    ],
+    [
+     49.547,
+     954353.0
+    ],
+    [
+     49.79,
+     947497.0
+    ],
+    [
+     49.796,
+     947487.0
+    ],
+    [
+     51.869,
+     946397.0
+    ],
+    [
+     51.895,
+     946392.0
+    ],
+    [
+     55.662,
+     855865.0
+    ],
+    [
+     56.652,
+     836595.0
+    ],
+    [
+     56.663,
+     836015.0
+    ],
+    [
+     57.752,
+     835523.0
+    ],
+    [
+     58.318,
+     835073.0
+    ],
+    [
+     58.535,
+     835063.0
+    ],
+    [
+     58.552,
+     835053.0
+    ],
+    [
+     60.062,
+     835043.0
+    ],
+    [
+     60.296,
+     829457.0
+    ],
+    [
+     60.451,
+     829451.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-04-0": {
+   "scenario": "SCN-04",
+   "now_s": 28860.0,
+   "disruption": true,
+   "trains": 39,
+   "operations": 3757,
+   "greedy": null,
+   "build_s": 0.392,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     3.512,
+     4317891.0
+    ],
+    [
+     8.623,
+     4317786.0
+    ],
+    [
+     11.019,
+     4296439.0
+    ],
+    [
+     11.024,
+     4296334.0
+    ],
+    [
+     11.224,
+     4296229.0
+    ],
+    [
+     12.047,
+     4295424.0
+    ],
+    [
+     12.053,
+     4295319.0
+    ],
+    [
+     12.904,
+     4294394.0
+    ],
+    [
+     12.908,
+     4293484.0
+    ],
+    [
+     13.124,
+     4286112.0
+    ],
+    [
+     13.233,
+     4252788.0
+    ],
+    [
+     15.099,
+     4252786.0
+    ],
+    [
+     16.987,
+     4240556.0
+    ],
+    [
+     18.363,
+     4240544.0
+    ],
+    [
+     20.22,
+     4224085.0
+    ],
+    [
+     23.317,
+     4221873.0
+    ],
+    [
+     24.176,
+     4221817.0
+    ],
+    [
+     24.191,
+     4221537.0
+    ],
+    [
+     25.939,
+     4220239.0
+    ],
+    [
+     25.944,
+     4219903.0
+    ],
+    [
+     26.261,
+     4153058.0
+    ],
+    [
+     26.267,
+     4151424.0
+    ],
+    [
+     26.535,
+     4151419.0
+    ],
+    [
+     26.878,
+     4128519.0
+    ],
+    [
+     26.883,
+     4128514.0
+    ],
+    [
+     28.176,
+     4105857.0
+    ],
+    [
+     28.191,
+     4105822.0
+    ],
+    [
+     28.5,
+     4102432.0
+    ],
+    [
+     28.592,
+     4102429.0
+    ],
+    [
+     28.613,
+     4102424.0
+    ],
+    [
+     32.894,
+     3954676.0
+    ],
+    [
+     34.439,
+     3919626.0
+    ],
+    [
+     35.617,
+     3919621.0
+    ],
+    [
+     35.633,
+     3919616.0
+    ],
+    [
+     35.645,
+     3919613.0
+    ],
+    [
+     35.658,
+     3919608.0
+    ],
+    [
+     36.245,
+     3917463.0
+    ],
+    [
+     36.841,
+     3909550.0
+    ],
+    [
+     36.847,
+     3907405.0
+    ],
+    [
+     37.798,
+     3885570.0
+    ],
+    [
+     37.816,
+     3885565.0
+    ],
+    [
+     39.02,
+     3885560.0
+    ],
+    [
+     40.098,
+     3884868.0
+    ],
+    [
+     41.594,
+     3884862.0
+    ],
+    [
+     44.471,
+     3874242.0
+    ],
+    [
+     44.508,
+     3865758.0
+    ],
+    [
+     45.657,
+     3853772.0
+    ],
+    [
+     45.86,
+     3853767.0
+    ],
+    [
+     46.046,
+     3853764.0
+    ],
+    [
+     47.865,
+     3853754.0
+    ],
+    [
+     48.046,
+     3853751.0
+    ],
+    [
+     48.54,
+     3852026.0
+    ],
+    [
+     48.773,
+     3811255.0
+    ],
+    [
+     48.779,
+     3809527.0
+    ],
+    [
+     50.308,
+     3774802.0
+    ],
+    [
+     50.85,
+     3774786.0
+    ],
+    [
+     51.283,
+     3671260.0
+    ],
+    [
+     51.289,
+     3671244.0
+    ],
+    [
+     52.264,
+     3612409.0
+    ],
+    [
+     56.342,
+     3432309.0
+    ],
+    [
+     57.22,
+     3362859.0
+    ],
+    [
+     59.642,
+     3354689.0
+    ],
+    [
+     60.313,
+     3354632.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-04-1": {
+   "scenario": "SCN-04",
+   "now_s": 27900,
+   "disruption": false,
+   "trains": 40,
+   "operations": 3717,
+   "greedy": 1026869.0,
+   "build_s": 0.46,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     3.459,
+     1026864.0
+    ],
+    [
+     3.809,
+     1026668.0
+    ],
+    [
+     5.283,
+     1026614.0
+    ],
+    [
+     5.35,
+     1026370.0
+    ],
+    [
+     5.941,
+     1026365.0
+    ],
+    [
+     7.664,
+     1026363.0
+    ],
+    [
+     8.944,
+     1026361.0
+    ],
+    [
+     9.244,
+     1026359.0
+    ],
+    [
+     10.067,
+     1017521.0
+    ],
+    [
+     10.073,
+     1017515.0
+    ],
+    [
+     11.1,
+     1017437.0
+    ],
+    [
+     11.924,
+     1014750.0
+    ],
+    [
+     12.485,
+     1014706.0
+    ],
+    [
+     13.494,
+     1009338.0
+    ],
+    [
+     13.695,
+     1009328.0
+    ],
+    [
+     13.73,
+     1009246.0
+    ],
+    [
+     15.328,
+     1009243.0
+    ],
+    [
+     15.704,
+     1007086.0
+    ],
+    [
+     16.051,
+     1007081.0
+    ],
+    [
+     17.654,
+     1006611.0
+    ],
+    [
+     17.704,
+     1006156.0
+    ],
+    [
+     18.656,
+     1006154.0
+    ],
+    [
+     20.347,
+     1006152.0
+    ],
+    [
+     20.46,
+     1002261.0
+    ],
+    [
+     20.464,
+     1001802.0
+    ],
+    [
+     22.522,
+     980234.0
+    ],
+    [
+     22.528,
+     975884.0
+    ],
+    [
+     23.51,
+     975806.0
+    ],
+    [
+     23.717,
+     975801.0
+    ],
+    [
+     24.794,
+     975798.0
+    ],
+    [
+     25.367,
+     975796.0
+    ],
+    [
+     27.128,
+     975794.0
+    ],
+    [
+     28.925,
+     901706.0
+    ],
+    [
+     31.034,
+     901701.0
+    ],
+    [
+     31.096,
+     901696.0
+    ],
+    [
+     31.472,
+     901694.0
+    ],
+    [
+     32.074,
+     898270.0
+    ],
+    [
+     34.018,
+     898268.0
+    ],
+    [
+     35.064,
+     898266.0
+    ],
+    [
+     35.127,
+     897796.0
+    ],
+    [
+     37.282,
+     869789.0
+    ],
+    [
+     37.288,
+     869785.0
+    ],
+    [
+     37.797,
+     869775.0
+    ],
+    [
+     38.805,
+     832704.0
+    ],
+    [
+     38.811,
+     832694.0
+    ],
+    [
+     38.905,
+     832689.0
+    ],
+    [
+     38.923,
+     832684.0
+    ],
+    [
+     39.053,
+     832679.0
+    ],
+    [
+     39.072,
+     832674.0
+    ],
+    [
+     40.893,
+     832424.0
+    ],
+    [
+     42.794,
+     832422.0
+    ],
+    [
+     42.816,
+     832417.0
+    ],
+    [
+     43.341,
+     830582.0
+    ],
+    [
+     43.98,
+     829880.0
+    ],
+    [
+     44.075,
+     829875.0
+    ],
+    [
+     44.524,
+     829856.0
+    ],
+    [
+     44.896,
+     828021.0
+    ],
+    [
+     44.959,
+     823142.0
+    ],
+    [
+     44.965,
+     821288.0
+    ],
+    [
+     45.109,
+     821285.0
+    ],
+    [
+     45.132,
+     821282.0
+    ],
+    [
+     46.064,
+     821198.0
+    ],
+    [
+     46.127,
+     821195.0
+    ],
+    [
+     46.389,
+     777785.0
+    ],
+    [
+     46.396,
+     777692.0
+    ],
+    [
+     46.492,
+     777689.0
+    ],
+    [
+     48.016,
+     770219.0
+    ],
+    [
+     48.073,
+     770216.0
+    ],
+    [
+     49.841,
+     720342.0
+    ],
+    [
+     50.066,
+     720336.0
+    ],
+    [
+     51.38,
+     720272.0
+    ],
+    [
+     51.718,
+     720269.0
+    ],
+    [
+     52.084,
+     720266.0
+    ],
+    [
+     52.25,
+     720263.0
+    ],
+    [
+     52.543,
+     720260.0
+    ],
+    [
+     52.641,
+     720257.0
+    ],
+    [
+     52.652,
+     720254.0
+    ],
+    [
+     53.024,
+     720244.0
+    ],
+    [
+     55.767,
+     720236.0
+    ],
+    [
+     56.811,
+     717402.0
+    ],
+    [
+     57.935,
+     709434.0
+    ],
+    [
+     58.818,
+     705652.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-05-0": {
+   "scenario": "SCN-05",
+   "now_s": 36060.0,
+   "disruption": true,
+   "trains": 34,
+   "operations": 2595,
+   "greedy": null,
+   "build_s": 0.243,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     2.214,
+     2903768.0
+    ],
+    [
+     2.326,
+     2903762.0
+    ],
+    [
+     3.593,
+     2890946.0
+    ],
+    [
+     3.702,
+     2887933.0
+    ],
+    [
+     4.38,
+     2887851.0
+    ],
+    [
+     4.966,
+     2619772.0
+    ],
+    [
+     5.235,
+     2619767.0
+    ],
+    [
+     7.16,
+     2619762.0
+    ],
+    [
+     11.866,
+     2609438.0
+    ],
+    [
+     12.509,
+     2606957.0
+    ],
+    [
+     13.724,
+     2606852.0
+    ],
+    [
+     13.803,
+     2606810.0
+    ],
+    [
+     15.182,
+     2606600.0
+    ],
+    [
+     17.733,
+     2482071.0
+    ],
+    [
+     20.278,
+     2475886.0
+    ],
+    [
+     22.043,
+     2467478.0
+    ],
+    [
+     23.541,
+     2467098.0
+    ],
+    [
+     23.956,
+     2466913.0
+    ],
+    [
+     24.611,
+     2437068.0
+    ],
+    [
+     24.614,
+     2436883.0
+    ],
+    [
+     25.996,
+     2372387.0
+    ],
+    [
+     26.008,
+     2372384.0
+    ],
+    [
+     26.23,
+     2372381.0
+    ],
+    [
+     26.839,
+     2364209.0
+    ],
+    [
+     30.15,
+     1639426.0
+    ],
+    [
+     34.272,
+     1629076.0
+    ],
+    [
+     38.602,
+     1623492.0
+    ],
+    [
+     39.345,
+     1622289.0
+    ],
+    [
+     39.359,
+     1621086.0
+    ],
+    [
+     40.13,
+     1619406.0
+    ],
+    [
+     40.286,
+     1619394.0
+    ],
+    [
+     42.646,
+     1578330.0
+    ],
+    [
+     43.516,
+     1578325.0
+    ],
+    [
+     44.453,
+     1496867.0
+    ],
+    [
+     44.465,
+     1440575.0
+    ],
+    [
+     45.795,
+     1440565.0
+    ],
+    [
+     52.667,
+     1292821.0
+    ],
+    [
+     53.898,
+     1285201.0
+    ],
+    [
+     57.158,
+     1283641.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-05-1": {
+   "scenario": "SCN-05",
+   "now_s": 35100,
+   "disruption": false,
+   "trains": 32,
+   "operations": 2447,
+   "greedy": null,
+   "build_s": 0.224,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     2.015,
+     2576230.0
+    ],
+    [
+     3.46,
+     2576188.0
+    ],
+    [
+     3.801,
+     2575730.0
+    ],
+    [
+     4.018,
+     2575720.0
+    ],
+    [
+     4.022,
+     2575220.0
+    ],
+    [
+     5.26,
+     2575090.0
+    ],
+    [
+     5.663,
+     2565834.0
+    ],
+    [
+     7.17,
+     2564631.0
+    ],
+    [
+     9.203,
+     2554277.0
+    ],
+    [
+     9.249,
+     2351925.0
+    ],
+    [
+     11.505,
+     2321163.0
+    ],
+    [
+     12.224,
+     2304725.0
+    ],
+    [
+     12.459,
+     2304723.0
+    ],
+    [
+     12.555,
+     2297851.0
+    ],
+    [
+     12.564,
+     2288039.0
+    ],
+    [
+     12.619,
+     2288034.0
+    ],
+    [
+     12.742,
+     2288029.0
+    ],
+    [
+     12.888,
+     2288024.0
+    ],
+    [
+     13.912,
+     2288019.0
+    ],
+    [
+     15.104,
+     2274564.0
+    ],
+    [
+     15.109,
+     2274559.0
+    ],
+    [
+     15.138,
+     2274549.0
+    ],
+    [
+     18.411,
+     2274544.0
+    ],
+    [
+     18.868,
+     2249273.0
+    ],
+    [
+     18.879,
+     2246333.0
+    ],
+    [
+     19.425,
+     2243804.0
+    ],
+    [
+     19.519,
+     2243794.0
+    ],
+    [
+     20.343,
+     2243784.0
+    ],
+    [
+     20.824,
+     2240907.0
+    ],
+    [
+     21.006,
+     2235607.0
+    ],
+    [
+     22.12,
+     2234997.0
+    ],
+    [
+     23.581,
+     2232603.0
+    ],
+    [
+     23.592,
+     2232600.0
+    ],
+    [
+     23.806,
+     2232597.0
+    ],
+    [
+     24.542,
+     2232587.0
+    ],
+    [
+     24.999,
+     2228230.0
+    ],
+    [
+     25.003,
+     2228220.0
+    ],
+    [
+     25.398,
+     2225162.0
+    ],
+    [
+     25.402,
+     2220795.0
+    ],
+    [
+     27.786,
+     2160666.0
+    ],
+    [
+     27.798,
+     2149991.0
+    ],
+    [
+     28.499,
+     1969629.0
+    ],
+    [
+     29.623,
+     1941804.0
+    ],
+    [
+     32.466,
+     1933334.0
+    ],
+    [
+     32.548,
+     1933331.0
+    ],
+    [
+     32.965,
+     1910129.0
+    ],
+    [
+     32.988,
+     1910126.0
+    ],
+    [
+     33.356,
+     1901966.0
+    ],
+    [
+     33.813,
+     1897681.0
+    ],
+    [
+     34.906,
+     1663275.0
+    ],
+    [
+     34.988,
+     1663269.0
+    ],
+    [
+     35.168,
+     1663263.0
+    ],
+    [
+     36.084,
+     1642143.0
+    ],
+    [
+     36.51,
+     1633144.0
+    ],
+    [
+     36.515,
+     1613829.0
+    ],
+    [
+     36.545,
+     1580253.0
+    ],
+    [
+     36.58,
+     1580247.0
+    ],
+    [
+     37.33,
+     1574998.0
+    ],
+    [
+     37.868,
+     1563463.0
+    ],
+    [
+     37.906,
+     1563461.0
+    ],
+    [
+     37.969,
+     1546239.0
+    ],
+    [
+     38.976,
+     1540329.0
+    ],
+    [
+     39.015,
+     1540323.0
+    ],
+    [
+     39.353,
+     1518099.0
+    ],
+    [
+     39.364,
+     1512189.0
+    ],
+    [
+     41.201,
+     1504196.0
+    ],
+    [
+     41.5,
+     1504194.0
+    ],
+    [
+     41.736,
+     1504192.0
+    ],
+    [
+     42.302,
+     1504186.0
+    ],
+    [
+     42.324,
+     1504183.0
+    ],
+    [
+     42.542,
+     1504181.0
+    ],
+    [
+     44.412,
+     1497949.0
+    ],
+    [
+     44.788,
+     1466213.0
+    ],
+    [
+     44.799,
+     1454678.0
+    ],
+    [
+     45.118,
+     1440599.0
+    ],
+    [
+     46.196,
+     1439385.0
+    ],
+    [
+     46.727,
+     1413541.0
+    ],
+    [
+     48.052,
+     1413117.0
+    ],
+    [
+     52.397,
+     1275811.0
+    ],
+    [
+     53.351,
+     1268136.0
+    ],
+    [
+     58.84,
+     1193748.0
+    ],
+    [
+     60.054,
+     1193678.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-06-0": {
+   "scenario": "SCN-06",
+   "now_s": 28860.0,
+   "disruption": true,
+   "trains": 38,
+   "operations": 3651,
+   "greedy": null,
+   "build_s": 0.395,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     3.524,
+     5184176.0
+    ],
+    [
+     3.673,
+     5183086.0
+    ],
+    [
+     5.007,
+     5178834.0
+    ],
+    [
+     5.286,
+     5178078.0
+    ],
+    [
+     7.222,
+     5127794.0
+    ],
+    [
+     7.228,
+     5127038.0
+    ],
+    [
+     7.764,
+     5126760.0
+    ],
+    [
+     8.412,
+     5126615.0
+    ],
+    [
+     10.84,
+     4414112.0
+    ],
+    [
+     11.453,
+     4259139.0
+    ],
+    [
+     13.075,
+     4257443.0
+    ],
+    [
+     13.552,
+     4249878.0
+    ],
+    [
+     14.278,
+     4249302.0
+    ],
+    [
+     15.571,
+     4238552.0
+    ],
+    [
+     21.164,
+     4231637.0
+    ],
+    [
+     21.913,
+     4207154.0
+    ],
+    [
+     23.527,
+     4191909.0
+    ],
+    [
+     24.785,
+     4191906.0
+    ],
+    [
+     26.575,
+     4189652.0
+    ],
+    [
+     26.581,
+     4189649.0
+    ],
+    [
+     26.637,
+     4189639.0
+    ],
+    [
+     27.625,
+     4185896.0
+    ],
+    [
+     29.298,
+     4182307.0
+    ],
+    [
+     29.74,
+     4181734.0
+    ],
+    [
+     30.309,
+     4180244.0
+    ],
+    [
+     30.397,
+     4180241.0
+    ],
+    [
+     32.359,
+     4175442.0
+    ],
+    [
+     34.289,
+     3543040.0
+    ],
+    [
+     35.688,
+     3487405.0
+    ],
+    [
+     35.951,
+     3487402.0
+    ],
+    [
+     36.754,
+     3487397.0
+    ],
+    [
+     37.386,
+     3486737.0
+    ],
+    [
+     37.953,
+     3486287.0
+    ],
+    [
+     37.96,
+     3485627.0
+    ],
+    [
+     38.778,
+     3485336.0
+    ],
+    [
+     38.794,
+     3481681.0
+    ],
+    [
+     40.637,
+     3479077.0
+    ],
+    [
+     40.644,
+     3475131.0
+    ],
+    [
+     41.621,
+     3443610.0
+    ],
+    [
+     41.628,
+     3437060.0
+    ],
+    [
+     42.87,
+     3432535.0
+    ],
+    [
+     44.093,
+     3432532.0
+    ],
+    [
+     44.181,
+     3432529.0
+    ],
+    [
+     45.264,
+     3432124.0
+    ],
+    [
+     45.295,
+     3431486.0
+    ],
+    [
+     46.254,
+     3423764.0
+    ],
+    [
+     46.303,
+     3423759.0
+    ],
+    [
+     46.702,
+     3370714.0
+    ],
+    [
+     46.78,
+     3370709.0
+    ],
+    [
+     47.811,
+     3368049.0
+    ],
+    [
+     47.818,
+     3368044.0
+    ],
+    [
+     49.547,
+     3350574.0
+    ],
+    [
+     50.164,
+     3350569.0
+    ],
+    [
+     50.978,
+     3350419.0
+    ],
+    [
+     50.983,
+     3350414.0
+    ],
+    [
+     52.095,
+     3350354.0
+    ],
+    [
+     53.559,
+     3350234.0
+    ],
+    [
+     53.565,
+     3350174.0
+    ],
+    [
+     56.597,
+     3308018.0
+    ],
+    [
+     56.602,
+     3307778.0
+    ],
+    [
+     59.483,
+     3290753.0
+    ],
+    [
+     59.531,
+     3290748.0
+    ],
+    [
+     60.277,
+     3279268.0
+    ],
+    [
+     60.284,
+     3262238.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-06-1": {
+   "scenario": "SCN-06",
+   "now_s": 27900,
+   "disruption": false,
+   "trains": 38,
+   "operations": 3656,
+   "greedy": null,
+   "build_s": 0.355,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     3.466,
+     9577834.0
+    ],
+    [
+     3.48,
+     4925917.0
+    ],
+    [
+     9.609,
+     4913985.0
+    ],
+    [
+     14.421,
+     4853115.0
+    ],
+    [
+     16.575,
+     4841440.0
+    ],
+    [
+     16.84,
+     4841435.0
+    ],
+    [
+     17.248,
+     4835331.0
+    ],
+    [
+     18.174,
+     4831455.0
+    ],
+    [
+     18.912,
+     4827667.0
+    ],
+    [
+     19.327,
+     4827567.0
+    ],
+    [
+     19.631,
+     4817321.0
+    ],
+    [
+     21.399,
+     4809086.0
+    ],
+    [
+     22.753,
+     4805680.0
+    ],
+    [
+     23.901,
+     4805674.0
+    ],
+    [
+     23.965,
+     4805669.0
+    ],
+    [
+     24.422,
+     4738518.0
+    ],
+    [
+     24.441,
+     4738513.0
+    ],
+    [
+     25.193,
+     4734248.0
+    ],
+    [
+     25.51,
+     4705073.0
+    ],
+    [
+     26.062,
+     4705068.0
+    ],
+    [
+     26.205,
+     4705065.0
+    ],
+    [
+     27.206,
+     4668506.0
+    ],
+    [
+     27.212,
+     4668501.0
+    ],
+    [
+     27.239,
+     4668496.0
+    ],
+    [
+     27.906,
+     4484856.0
+    ],
+    [
+     30.651,
+     4484851.0
+    ],
+    [
+     32.02,
+     4484848.0
+    ],
+    [
+     32.027,
+     4283851.0
+    ],
+    [
+     32.032,
+     4283848.0
+    ],
+    [
+     32.06,
+     4283843.0
+    ],
+    [
+     33.007,
+     4266954.0
+    ],
+    [
+     33.032,
+     4266951.0
+    ],
+    [
+     33.124,
+     4262106.0
+    ],
+    [
+     33.186,
+     4262103.0
+    ],
+    [
+     33.223,
+     4262098.0
+    ],
+    [
+     33.723,
+     4260658.0
+    ],
+    [
+     37.359,
+     3573488.0
+    ],
+    [
+     37.712,
+     3387668.0
+    ],
+    [
+     41.121,
+     3334003.0
+    ],
+    [
+     43.09,
+     3330302.0
+    ],
+    [
+     43.195,
+     3312432.0
+    ],
+    [
+     43.906,
+     3212942.0
+    ],
+    [
+     46.071,
+     3212932.0
+    ],
+    [
+     46.387,
+     3203897.0
+    ],
+    [
+     46.392,
+     3203887.0
+    ],
+    [
+     46.496,
+     3203882.0
+    ],
+    [
+     46.521,
+     3203877.0
+    ],
+    [
+     46.553,
+     3203867.0
+    ],
+    [
+     47.467,
+     3192674.0
+    ],
+    [
+     47.472,
+     3183619.0
+    ],
+    [
+     48.72,
+     3178181.0
+    ],
+    [
+     48.745,
+     3178176.0
+    ],
+    [
+     50.253,
+     3172145.0
+    ],
+    [
+     51.365,
+     3117650.0
+    ],
+    [
+     52.486,
+     3116720.0
+    ],
+    [
+     54.162,
+     3061796.0
+    ],
+    [
+     54.934,
+     3061776.0
+    ],
+    [
+     55.883,
+     3059631.0
+    ],
+    [
+     57.326,
+     3047031.0
+    ],
+    [
+     58.715,
+     3047021.0
+    ],
+    [
+     58.731,
+     3047012.0
+    ],
+    [
+     59.806,
+     3047009.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-07-0": {
+   "scenario": "SCN-07",
+   "now_s": 34260.0,
+   "disruption": true,
+   "trains": 39,
+   "operations": 3313,
+   "greedy": null,
+   "build_s": 0.303,
+   "status": "INFEASIBLE",
+   "points": [],
+   "limit_s": 60.0
+  },
+  "SCN-07-1": {
+   "scenario": "SCN-07",
+   "now_s": 33300,
+   "disruption": false,
+   "trains": 38,
+   "operations": 3227,
+   "greedy": null,
+   "build_s": 0.388,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     2.96,
+     4190358.0
+    ],
+    [
+     4.433,
+     4190190.0
+    ],
+    [
+     4.459,
+     4186416.0
+    ],
+    [
+     4.462,
+     4186248.0
+    ],
+    [
+     4.638,
+     4184983.0
+    ],
+    [
+     7.889,
+     4181253.0
+    ],
+    [
+     8.613,
+     4180443.0
+    ],
+    [
+     10.816,
+     4160623.0
+    ],
+    [
+     11.563,
+     4158968.0
+    ],
+    [
+     11.594,
+     4158963.0
+    ],
+    [
+     12.389,
+     4157803.0
+    ],
+    [
+     12.405,
+     4155283.0
+    ],
+    [
+     12.751,
+     2522011.0
+    ],
+    [
+     16.115,
+     2489111.0
+    ],
+    [
+     16.253,
+     2489101.0
+    ],
+    [
+     16.337,
+     2489091.0
+    ],
+    [
+     16.542,
+     2444946.0
+    ],
+    [
+     16.621,
+     2444941.0
+    ],
+    [
+     16.853,
+     2408271.0
+    ],
+    [
+     16.859,
+     2408266.0
+    ],
+    [
+     16.875,
+     2408261.0
+    ],
+    [
+     17.524,
+     2405117.0
+    ],
+    [
+     17.536,
+     2402057.0
+    ],
+    [
+     20.357,
+     2316284.0
+    ],
+    [
+     24.408,
+     2310313.0
+    ],
+    [
+     26.763,
+     1400273.0
+    ],
+    [
+     27.01,
+     1400268.0
+    ],
+    [
+     27.325,
+     1400263.0
+    ],
+    [
+     29.708,
+     1391523.0
+    ],
+    [
+     31.151,
+     1388478.0
+    ],
+    [
+     32.111,
+     1388453.0
+    ],
+    [
+     32.175,
+     1388448.0
+    ],
+    [
+     33.368,
+     1386328.0
+    ],
+    [
+     33.455,
+     1386323.0
+    ],
+    [
+     33.896,
+     1384878.0
+    ],
+    [
+     33.902,
+     1382758.0
+    ],
+    [
+     34.926,
+     1367378.0
+    ],
+    [
+     34.993,
+     1367373.0
+    ],
+    [
+     35.473,
+     1366828.0
+    ],
+    [
+     36.066,
+     1359248.0
+    ],
+    [
+     36.071,
+     1358703.0
+    ],
+    [
+     38.456,
+     1356843.0
+    ],
+    [
+     38.495,
+     1356838.0
+    ],
+    [
+     39.631,
+     1356833.0
+    ],
+    [
+     40.921,
+     1327868.0
+    ],
+    [
+     40.926,
+     1327863.0
+    ],
+    [
+     42.132,
+     1325093.0
+    ],
+    [
+     45.615,
+     1296712.0
+    ],
+    [
+     49.329,
+     1293997.0
+    ],
+    [
+     55.816,
+     1290575.0
+    ],
+    [
+     56.022,
+     1290565.0
+    ],
+    [
+     57.06,
+     1281595.0
+    ],
+    [
+     57.141,
+     1281585.0
+    ],
+    [
+     57.4,
+     1231625.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-08-0": {
+   "scenario": "SCN-08",
+   "now_s": 36060.0,
+   "disruption": true,
+   "trains": 35,
+   "operations": 2961,
+   "greedy": null,
+   "build_s": 0.306,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     2.676,
+     3116726.0
+    ],
+    [
+     2.993,
+     3060631.0
+    ],
+    [
+     4.427,
+     3054791.0
+    ],
+    [
+     5.263,
+     3040441.0
+    ],
+    [
+     5.267,
+     3034601.0
+    ],
+    [
+     6.177,
+     3017891.0
+    ],
+    [
+     8.441,
+     3013648.0
+    ],
+    [
+     9.326,
+     2757603.0
+    ],
+    [
+     9.536,
+     2135636.0
+    ],
+    [
+     11.503,
+     2124885.0
+    ],
+    [
+     11.833,
+     2124135.0
+    ],
+    [
+     13.973,
+     1313711.0
+    ],
+    [
+     14.099,
+     1313706.0
+    ],
+    [
+     14.355,
+     1313701.0
+    ],
+    [
+     16.098,
+     1306211.0
+    ],
+    [
+     16.119,
+     1306206.0
+    ],
+    [
+     16.349,
+     1298171.0
+    ],
+    [
+     16.354,
+     1291426.0
+    ],
+    [
+     17.306,
+     1279426.0
+    ],
+    [
+     17.346,
+     1278246.0
+    ],
+    [
+     17.35,
+     1266246.0
+    ],
+    [
+     17.82,
+     1266241.0
+    ],
+    [
+     20.461,
+     1251241.0
+    ],
+    [
+     20.537,
+     1251236.0
+    ],
+    [
+     20.762,
+     1247671.0
+    ],
+    [
+     20.768,
+     1232666.0
+    ],
+    [
+     21.334,
+     1230516.0
+    ],
+    [
+     23.809,
+     1224616.0
+    ],
+    [
+     24.143,
+     1224611.0
+    ],
+    [
+     25.907,
+     1222571.0
+    ],
+    [
+     26.292,
+     1210266.0
+    ],
+    [
+     29.455,
+     1203942.0
+    ],
+    [
+     30.323,
+     1202472.0
+    ],
+    [
+     31.259,
+     1191620.0
+    ],
+    [
+     31.284,
+     1191610.0
+    ],
+    [
+     31.297,
+     1191600.0
+    ],
+    [
+     31.948,
+     1147538.0
+    ],
+    [
+     34.019,
+     1142548.0
+    ],
+    [
+     35.697,
+     1119293.0
+    ],
+    [
+     36.796,
+     1103903.0
+    ],
+    [
+     40.032,
+     1094163.0
+    ],
+    [
+     40.065,
+     1094158.0
+    ],
+    [
+     40.466,
+     1094153.0
+    ],
+    [
+     40.899,
+     1084998.0
+    ],
+    [
+     40.904,
+     1084993.0
+    ],
+    [
+     42.358,
+     1084988.0
+    ],
+    [
+     43.077,
+     1068288.0
+    ],
+    [
+     43.081,
+     1068283.0
+    ],
+    [
+     43.525,
+     1065611.0
+    ],
+    [
+     43.901,
+     1064141.0
+    ],
+    [
+     44.074,
+     1064136.0
+    ],
+    [
+     44.213,
+     1064131.0
+    ],
+    [
+     45.5,
+     1064126.0
+    ],
+    [
+     46.237,
+     1056431.0
+    ],
+    [
+     46.242,
+     1056426.0
+    ],
+    [
+     47.348,
+     1056421.0
+    ],
+    [
+     47.387,
+     1056416.0
+    ],
+    [
+     51.953,
+     946494.0
+    ],
+    [
+     53.762,
+     943510.0
+    ],
+    [
+     54.647,
+     911108.0
+    ],
+    [
+     56.503,
+     907234.0
+    ],
+    [
+     57.911,
+     907224.0
+    ],
+    [
+     59.33,
+     905564.0
+    ]
+   ],
+   "limit_s": 60.0
+  },
+  "SCN-08-1": {
+   "scenario": "SCN-08",
+   "now_s": 35100,
+   "disruption": false,
+   "trains": 32,
+   "operations": 2800,
+   "greedy": null,
+   "build_s": 0.337,
+   "status": "FEASIBLE",
+   "points": [
+    [
+     2.716,
+     2803277.0
+    ],
+    [
+     4.152,
+     2736379.0
+    ],
+    [
+     5.142,
+     2732344.0
+    ],
+    [
+     7.546,
+     2729850.0
+    ],
+    [
+     7.744,
+     2727850.0
+    ],
+    [
+     8.317,
+     1912204.0
+    ],
+    [
+     14.167,
+     1905659.0
+    ],
+    [
+     14.68,
+     1905654.0
+    ],
+    [
+     15.75,
+     1905334.0
+    ],
+    [
+     15.779,
+     1893929.0
+    ],
+    [
+     15.785,
+     1893609.0
+    ],
+    [
+     15.816,
+     1887524.0
+    ],
+    [
+     15.865,
+     1887522.0
+    ],
+    [
+     16.861,
+     1887519.0
+    ],
+    [
+     17.078,
+     1855102.0
+    ],
+    [
+     19.23,
+     1853347.0
+    ],
+    [
+     19.244,
+     1846300.0
+    ],
+    [
+     19.248,
+     1844545.0
+    ],
+    [
+     19.418,
+     1844543.0
+    ],
+    [
+     20.096,
+     1824653.0
+    ],
+    [
+     20.15,
+     1451903.0
+    ],
+    [
+     20.456,
+     1451759.0
+    ],
+    [
+     21.462,
+     1451501.0
+    ],
+    [
+     22.514,
+     1451496.0
+    ],
+    [
+     23.297,
+     1328062.0
+    ],
+    [
+     23.302,
+     1328057.0
+    ],
+    [
+     25.082,
+     1328028.0
+    ],
+    [
+     25.325,
+     1327543.0
+    ],
+    [
+     26.618,
+     1317923.0
+    ],
+    [
+     26.623,
+     1317438.0
+    ],
+    [
+     26.634,
+     1311103.0
+    ],
+    [
+     27.476,
+     1132237.0
+    ],
+    [
+     29.259,
+     1070681.0
+    ],
+    [
+     30.911,
+     1039361.0
+    ],
+    [
+     31.039,
+     1039358.0
+    ],
+    [
+     31.057,
+     1019771.0
+    ],
+    [
+     32.304,
+     1018241.0
+    ],
+    [
+     33.549,
+     1018235.0
+    ],
+    [
+     34.353,
+     1018225.0
+    ],
+    [
+     34.415,
+     956795.0
+    ],
+    [
+     34.52,
+     939252.0
+    ],
+    [
+     34.526,
+     939242.0
+    ],
+    [
+     34.831,
+     938812.0
+    ],
+    [
+     38.838,
+     806122.0
+    ],
+    [
+     39.763,
+     805202.0
+    ],
+    [
+     42.659,
+     805000.0
+    ],
+    [
+     42.671,
+     804920.0
+    ],
+    [
+     42.832,
+     804915.0
+    ],
+    [
+     43.032,
+     804910.0
+    ],
+    [
+     43.112,
+     804905.0
+    ],
+    [
+     43.701,
+     782880.0
+    ],
+    [
+     43.978,
+     782877.0
+    ],
+    [
+     44.769,
+     782874.0
+    ],
+    [
+     47.927,
+     780295.0
+    ],
+    [
+     49.579,
+     777734.0
+    ],
+    [
+     50.089,
+     762719.0
+    ],
+    [
+     50.1,
+     759559.0
+    ],
+    [
+     50.999,
+     759485.0
+    ],
+    [
+     51.844,
+     754799.0
+    ],
+    [
+     51.848,
+     754725.0
+    ],
+    [
+     52.696,
+     754115.0
+    ],
+    [
+     53.068,
+     753255.0
+    ],
+    [
+     53.074,
+     752645.0
+    ],
+    [
+     53.083,
+     752035.0
+    ],
+    [
+     54.419,
+     752030.0
+    ],
+    [
+     55.11,
+     722495.0
+    ],
+    [
+     55.453,
+     720540.0
+    ],
+    [
+     55.643,
+     720500.0
+    ],
+    [
+     56.32,
+     711068.0
+    ],
+    [
+     56.728,
+     711058.0
+    ],
+    [
+     58.935,
+     708423.0
+    ],
+    [
+     58.947,
+     682543.0
+    ],
+    [
+     59.501,
+     605365.0
+    ],
+    [
+     59.506,
+     576850.0
+    ]
+   ],
+   "limit_s": 60.0
+  }
+ },
+ "machine": {
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64",
+  "ortools": "9.15.6755"
+ }
+}

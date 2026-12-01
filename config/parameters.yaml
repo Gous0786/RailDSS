@@ -848,6 +848,21 @@ parameters:
     status: SA
     owner: dss
     valid_from: 2026-11-03
+  - key: opt.latency_budget_s
+    value: {tier1: 10, tier2: 30, disruption: 60}
+    unit: s (P95)
+    source: "spec NFR-PERF-01..03, REC-03, DSC-06 (issue #158)"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-01
+    notes: "Tier 1: first verified option (greedy + G0-G2 + deterministic G3), routine; Tier 2: optimised verified options, routine; disruption: first verified plan. Missed on the full section, the REC-02 fallback (VZM-PSA) applies (raildss_orchestrator.benchmark)."
+  - key: opt.time_to_quality
+    value: {curve_s: 60, sample_s: [1, 2, 5, 10, 15, 30, 60], dsc07_at_s: 15, dsc07_better_share: 0.8}
+    unit: s; dsc07_better_share as a fraction
+    source: "spec §12.3 (time-to-quality curves 1-60 s), DSC-07 (CP-SAT <= greedy on 100 %, < greedy on >= 80 % within 15 s; issue #158)"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-01
   - key: opt.line_change_penalty
     value: {mid_line: 2, wrong_direction: 5}
     unit: weighted min
