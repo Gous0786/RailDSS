@@ -428,6 +428,9 @@ class TwinPlanner:
         self.contrasts = int(contrast["per_cycle"])
         self.contrast_margin_s = float(contrast["margin_s"])
         self._references: dict[str, dict[tuple[str, str], float]] = {}  # BL-0 departures (issue #161)
+        # the CP-SAT instances solved (seed 0), with greedy's hint and the solve's outcome, when a benchmark
+        # asks for them (issue #158: time-to-quality curves); None keeps nothing
+        self.captured: list[dict[str, Any]] | None = None
 
     def solver_info(self) -> dict[str, Any]:
         return {
@@ -918,6 +921,22 @@ class TwinPlanner:
             stability=self.stability if primary else (0, 0),
             delay_cap=hint["objective_value"] if capped and hint else None,
         )
+        if self.captured is not None and seed == 0:
+            self.captured.append(
+                {
+                    "plan_id": ctx.plan_id,
+                    "now_s": ctx.now_s,
+                    "disruption": "disruption" in ctx.triggers,
+                    "doc": doc,
+                    "hint": hint,
+                    "time_limit_s": self.time_limit_s or ctx.time_limit_s,
+                    "status": result.status,
+                    "objective": result.objective,
+                    "build_s": result.build_s,
+                    "wall_s": result.wall_s,
+                    "capped": capped,
+                }
+            )
         if result.solution is None:
             return None
         names = [t.id for t in instance.trains]

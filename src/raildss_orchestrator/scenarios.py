@@ -99,17 +99,16 @@ def busiest_hour_s(world: run.World, sc: Scenario) -> float:
     return float(min(counts, key=lambda h: (-counts[h], h)) * SECONDS_PER_HOUR)
 
 
-def with_loop(
+def loop_for(
     world: run.World,
     sc: Scenario,
     arm: str = "BL-1",
     span_s: float = SPAN_S,
     start_s: float | None = None,
-    sims_out: dict[str, Any] | None = None,
-) -> tuple[RunSummary, dict[str, Any]]:
-    """The decision loop around the scenario's first disruption with the arm's planner, and the day's KPIs
-    against BL-0 under the same disruptions. ``start_s`` fixes the start of the loop window (multi-day
-    replay, issue #169); ``sims_out`` receives the runs of the arm and of BL-0."""
+) -> tuple[Orchestrator, float, float, dict[str, Any]]:
+    """The decision loop of a scenario with the arm's planner, and its window (from, to): around the first
+    disruption, or from the busiest hour (a scenario without one). The last item is what the day's KPI arms
+    need: closures, closed exits, incidents and late entries."""
     # a line block is a closure, except under single-line working: the injector then works the other line
     # both ways, in the world and in every plan (issue #153)
     slw = {d.incident_id for d in sc.disruptions if d.type == "line_block" and d.single_line_working}
@@ -147,6 +146,37 @@ def with_loop(
         entry_delays=delays,
         exit_windows=exits,
     )
+    known = {
+        "closures": closures,
+        "exits": exits,
+        "incidents": incidents,
+        "delays": delays,
+        "dss": dss,  # typed as the twin's (the loop sees protocols)
+        "planner": planner,
+    }
+    return loop, from_s, to_s, known
+
+
+def with_loop(
+    world: run.World,
+    sc: Scenario,
+    arm: str = "BL-1",
+    span_s: float = SPAN_S,
+    start_s: float | None = None,
+    sims_out: dict[str, Any] | None = None,
+) -> tuple[RunSummary, dict[str, Any]]:
+    """The decision loop around the scenario's first disruption with the arm's planner, and the day's KPIs
+    against BL-0 under the same disruptions. ``start_s`` fixes the start of the loop window (multi-day
+    replay, issue #169); ``sims_out`` receives the runs of the arm and of BL-0."""
+    loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s)
+    closures, exits, incidents, delays = (
+        known["closures"],
+        known["exits"],
+        known["incidents"],
+        known["delays"],
+    )
+    day = sc.wtt_date
+    dss, planner = known["dss"], known["planner"]
     summary = loop.run(from_s, to_s, TICK_S)
     holds, lines = loop.commitments()
     gt: list[Any] = []

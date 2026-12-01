@@ -44,6 +44,7 @@ The published network is `KTV-PSA-2025-08-r2`.
 
 - [Decision orchestrator](dss/orchestrator.md) (DS-9, the rolling loop).
 - [CP-SAT latency spike](optimiser/cpsat-latency-spike.md) on the full section (the evidence for DR-0004).
+- [Latency on the full section and time-to-quality curves](optimiser/time-to-quality.md) (DSC-06, DSC-07), with [its reading and the REC-02 condition](optimiser/latency-reading.md).
 
 ## Data and ETL
 

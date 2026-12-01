@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from raildss_twin.displib import Instance, Operation, Train
+from raildss_twin.displib import Instance, Operation, Train, fl
 
 Schedule = dict[int, list[tuple[int, float]]]  # train index -> [(operation id, start time)] in path order
 
@@ -143,7 +143,9 @@ def schedule_from_trace(
             (n, o)
             for n, (label, time_s) in enumerate(steps)
             for o in train.operations
-            if o.id not in preds and o.resources[0].resource == label and time_s >= o.start_lb
+            # the IR's bounds are whole seconds, rounded down (``fl``): a time just below an integer by float
+            # noise is that integer (issue #158: 29323.99999999998 against a bound of 29324 lost the hint)
+            if o.id not in preds and o.resources[0].resource == label and fl(time_s) >= o.start_lb
         )
         path = [(root.id, steps[start][1])]
         current = root

@@ -669,6 +669,10 @@ class Sim:
         if self.pert is not None and plan.timetabled and plan.entry_s >= 0:
             entry_delay = self.pert.entry_delay_s(plan.kind, plan.category, plan.run_id)
         entry_delay += self.directives.entry_delays.get(plan.run_id, 0.0)
+        # running at the start of the run (booked to enter before it): decided before a late entry is waited
+        # for, so a train entering late enters at its first station, not where its timetable is by then
+        # (issue #158: a 31 min late entry put SCN-02's 20830 at VZM)
+        running = plan.entry_s < self.env.now
         yield self.env.timeout(max(0.0, plan.entry_s + entry_delay - self.env.now))
         self.pending -= 1
         idx = [i for i, n in enumerate(plan.nodes) if not layout.ops[n.op].is_halt]
@@ -695,7 +699,7 @@ class Sim:
             )
         # A train booked before the start of the day is already running: it resumes inside the block it is
         # on at the start, on the booked plan, instead of entering at a station.
-        resume_k = self.resume_hop(plan, idx) if plan.entry_s < self.env.now else None
+        resume_k = self.resume_hop(plan, idx) if running else None
         incoming: BlockLine | None = None
         incoming_labels: list[str] = []
         try:

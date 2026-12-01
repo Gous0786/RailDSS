@@ -52,6 +52,7 @@ class SolveResult(BaseModel):
     stability: float | None = None  # the stability penalty of the solution (rolling horizon)
     bound: float | None = None
     wall_s: float
+    build_s: float | None = None  # building the model, before the solver starts (issue #158)
     first_feasible_s: float | None = None
     trajectory: list[tuple[float, float]] = Field(default_factory=list)  # (wall s, objective) improvements
     solution: dict[str, Any] | None = None
@@ -180,6 +181,7 @@ def solve(
     delay_cap: float | None = None,
 ) -> SolveResult:
     """Build and solve the CP-SAT model; the result carries a DISPLIB solution when one is found."""
+    called = time.perf_counter()
     trains: Sequence[Sequence[Mapping[str, Any]]] = problem["trains"]
     horizon = _horizon(problem)
     m = cp_model.CpModel()
@@ -298,6 +300,7 @@ def solve(
     result = SolveResult(
         status=name,
         wall_s=wall,
+        build_s=round(t0 - called, 3),
         trajectory=progress.points,
         first_feasible_s=progress.points[0][0] if progress.points else None,
         size={
