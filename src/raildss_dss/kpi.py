@@ -217,6 +217,12 @@ def delta(plan: KpiReport, reference: KpiReport, top: int = 3) -> dict[str, Any]
         "against": reference.arm,
         "kpis": {k: round(plan.kpis[k] - reference.kpis.get(k, 0.0), 2) for k in plan.kpis},
         "most_affected": [{"run_id": rid, "delta_exit_delay_min": d} for d, rid in changes[:top] if d],
+        # every train the plan makes later, latest first (issue #161, FV-05)
+        "later": [
+            {"run_id": rid, "delta_exit_delay_min": d}
+            for d, rid in sorted(changes, key=lambda c: (-c[0], c[1]))
+            if d > 0
+        ],
     }
 
 

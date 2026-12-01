@@ -31,6 +31,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
+from raildss_common.envelope import EventEnvelope, EventType
 from raildss_dss.conflicts import Detector, occupations
 from raildss_dss.ingest import Ingestor
 from raildss_dss.predict import DegradedPredictor, Predictor, ProcessTimes
@@ -47,9 +48,20 @@ from raildss_twin.sim import Closure, Directives, token
 from raildss_verifier import gates
 from raildss_verifier.model import FrozenCall, MaintenanceBlock
 
-from .model import KPI_RANK, Candidate, Contingent, Contrast, DssView, PlanContext, PlanSet, order_of
+from .model import (
+    KPI_RANK,
+    Candidate,
+    Contingent,
+    Contrast,
+    DssView,
+    Observed,
+    PlanContext,
+    PlanSet,
+    order_of,
+)
 
 SECONDS_PER_MIN = 60
+SECONDS_PER_HOUR = 60 * SECONDS_PER_MIN
 HINT_END_S = 36 * 3600  # the hint run goes to the end of the day: DISPLIB paths run to the exit
 MIN_HOLD_S = 1.0  # a CP-SAT departure later than booked by more than this is a hold
 
@@ -145,7 +157,8 @@ class TwinDss:
         self.origin = day_start(day)
         self.directory = PlanDirectory.from_published(register=reg)
         self.estimator = StateEstimator(self.directory, reg)
-        self.ingestor = Ingestor(reg, on_event=self.estimator.apply)
+        self.ingestor = Ingestor(reg, on_event=self._on_event)
+        self.observed: dict[tuple[str, str], Observed] = {}  # station calls reported (issue #161)
         process = ProcessTimes.from_log([], self.directory, reg)
         self.predictor: Predictor = (
             DegradedPredictor(process, reg, noise_seed) if degraded_predictor else Predictor(process, reg)
@@ -154,6 +167,19 @@ class TwinDss:
         self.feed = TwinFeed(world, day, profile, until_s)
         self.feed.load(self._directives({}, {}))
         self._alerts_seen = 0
+
+    def _on_event(self, event: EventEnvelope) -> None:
+        """DS-3 takes the event; a station call is also kept, late or not, to check the orders by."""
+        self.estimator.apply(event)
+        if event.event_type != EventType.STATION_EVENT or event.train_run_id is None:
+            return
+        key = (token(event.train_run_id), str(event.payload["station"]))
+        call = self.observed.setdefault(key, Observed())
+        at = (event.event_time - self.origin).total_seconds()
+        if event.payload["kind"] == "ARR":
+            call.arr_s, call.line = at, str(event.payload.get("line_used"))
+        else:
+            call.dep_s = at
 
     def _directives(
         self,
@@ -206,7 +232,66 @@ class TwinDss:
             ),
             known_trains=frozenset(fixes),
             conflicts=list(conflicts),
+            stale=frozenset(t.run_id for t in snap.trains if t.stale),
+            observed=self.observed,
         )
+
+
+# --------------------------------------------------------------------------- per-train bound (#161)
+def later_attribution(
+    later: Sequence[Mapping[str, Any]],
+    sims: Mapping[str, Any],
+    day: dt.date,
+    register: Register,
+    *,
+    cap_min: float,
+    window_end_s: float,
+    reasons: Mapping[str, str],
+) -> dict[str, str]:
+    """FV-05 (issue #161): why each train the day's DSS arm makes more than ``cap_min`` later than BL-0 is
+    so. The reason recorded when its orders were accepted, if any; else, when it first fell more than the
+    bound behind BL-0 after the loop's window (``window_end_s``), that it did so under BL-0 dispatching after
+    the window (with the orders accepted in it), and how late it was when the window ended. A train with no
+    reason is left out: it went past the bound inside the window without one."""
+    from raildss_verifier import network
+
+    net = network.load(register.value("network.version"))
+    dss = sandbox.departures(sims["DSS"], day, net, register)
+    bl0 = sandbox.departures(sims["BL-0"], day, net, register)
+    out: dict[str, str] = {}
+    for m in later:
+        rid = token(str(m["run_id"]))
+        if m["delta_exit_delay_min"] <= cap_min:
+            continue
+        if rid in reasons:
+            out[rid] = reasons[rid]
+            continue
+        rows = sorted((t, s, t - bl0[(r, s)]) for (r, s), t in dss.items() if r == rid and (r, s) in bl0)
+        past = next(((t, s) for t, s, d in rows if d > cap_min * SECONDS_PER_MIN), None)
+        if past is None or past[0] < window_end_s:
+            continue
+        before = max((d for t, _, d in rows if t < window_end_s), default=0.0)
+        hhmm = (
+            f"{int(past[0]) // SECONDS_PER_HOUR:02d}:{int(past[0]) % SECONDS_PER_HOUR // SECONDS_PER_MIN:02d}"
+        )
+        out[rid] = (
+            f"after the loop window: {before / SECONDS_PER_MIN:+.0f} min against BL-0 when it ended, "
+            f"past the bound at {past[1]} {hhmm} under BL-0 dispatching after the window"
+        )
+    return out
+
+
+def later_than(departures: Sequence[Any], reference: Mapping[tuple[str, str], float]) -> dict[str, float]:
+    """Per train, the most minutes it leaves a station later than in ``reference`` (only trains later)."""
+    out: dict[str, float] = {}
+    for d in departures:
+        base = reference.get((token(d.run_id), d.station))
+        if base is None:
+            continue
+        late = round((d.dep_s - base) / SECONDS_PER_MIN, 1)
+        if late > out.get(d.run_id, 0.0):
+            out[d.run_id] = late
+    return out
 
 
 # --------------------------------------------------------------------------- the planner
@@ -342,6 +427,7 @@ class TwinPlanner:
         contrast = self.reg.value("opt.contrast")  # issues #154, #196
         self.contrasts = int(contrast["per_cycle"])
         self.contrast_margin_s = float(contrast["margin_s"])
+        self._references: dict[str, dict[tuple[str, str], float]] = {}  # BL-0 departures (issue #161)
 
     def solver_info(self) -> dict[str, Any]:
         return {
@@ -483,9 +569,42 @@ class TwinPlanner:
                 out.planner = "cpsat"
             else:
                 out.notes.append("planner: no verified CP-SAT plan, greedy fallback")
+        reference = self.reference(ctx)
+        for cand in out.candidates:
+            cand.later_min = later_than(cand.g3.departures, reference)
         out.churn = churn(ctx.previous, out.decisions, self.churn_s) if ctx.previous else None
         out.runtime_s = round(time.perf_counter() - t0, 2)
         return out
+
+    def reference(self, ctx: PlanContext) -> dict[tuple[str, str], float]:
+        """BL-0 as the plans know it: the day with the disruptions announced and no order at all. Its
+        departures, (train, station) -> s, are what the per-train bound measures a plan by (issue #161)."""
+        key = repr(
+            (ctx.closures, sorted(ctx.exit_windows.items()), ctx.incidents, sorted(ctx.entry_delays.items()))
+        )
+        hit = self._references.get(key)
+        if hit is None:
+            directives = standing_directives(
+                self.world,
+                self.day,
+                closures=ctx.closures,
+                exit_windows=ctx.exit_windows,
+                holds={},
+                lines={},
+                incidents=ctx.incidents,
+                entry_delays=ctx.entry_delays,
+            )
+            plans, _, inst = run.plans_for(self.world, self.day)
+            _, sim = run.run_day(
+                self.world,
+                self.day,
+                plans=plans,
+                keep_events=True,
+                directives=directives,
+                scenario_id=f"{inst}-loop-bl0",
+            )
+            hit = self._references[key] = sandbox.departures(sim, self.day, self.dispatcher.net, self.reg)
+        return hit
 
     # ------------------------------------------------------------------ candidates
     @staticmethod

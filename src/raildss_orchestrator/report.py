@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from raildss_dss.kpi import comparison_markdown
-from raildss_orchestrator.loop import RunSummary
+from raildss_orchestrator.loop import EXECUTED, RunSummary
 
 SECONDS_PER_HOUR = 3600
 SECONDS_PER_MIN = 60
@@ -25,6 +25,21 @@ def conflict_rows(k: dict[str, Any]) -> list[str]:
         "| >= 15 min (DSC-05) |",
         f"| D2 resolved before occurrence | {f(k['D2_resolved_before_occurrence_pct'], ' %')} "
         f"({k['resolved']} resolved, {k['occurred']} occurred, {k['open']} still open) | >= 90 % (DSC-04) |",
+    ]
+
+
+def follow_up_rows(summary: RunSummary) -> list[str]:
+    """Issue #161 (FR-HITL-08): how the orders went, next to the final statuses."""
+    diverged = summary.statuses.get("DIVERGED", 0)
+    share = f"{100 * diverged / summary.released:.0f} %" if summary.released else "-"
+    ended = list(summary.follow_up.values())
+    executed = sum(1 for o in ended if o == EXECUTED)
+    reasons = sorted({o for o in ended if o != EXECUTED})
+    return [
+        f"| DIVERGED of released | {diverged} of {summary.released} ({share}) |",
+        f"| Material state changes (every plan in force diverges) | {summary.material_changes} |",
+        f"| Followed up: orders executed as issued / not | {executed} / {len(ended) - executed} |",
+        *([f"| Not as issued | {'; '.join(reasons)} |"] if reasons else []),
     ]
 
 
@@ -88,6 +103,7 @@ def render(
         f"| Control orders issued | {summary.orders} ({summary.declined} declined) |",
         f"| Most options for one decision | {summary.max_options_per_decision} |",
         f"| Final statuses | {', '.join(f'{k} {v}' for k, v in sorted(summary.statuses.items())) or '-'} |",
+        *follow_up_rows(summary),
         *_planner_rows(summary),
         *contrast_rows(summary),
         "",
@@ -118,7 +134,31 @@ def render(
                 "Most affected trains (exit delay, min): "
                 + ", ".join(f"{m['run_id']} {m['delta_exit_delay_min']:+g}" for m in delta["most_affected"]),
             ]
+        lines += later_rows(summary, delta.get("later", []))
     return "\n".join(lines) + "\n"
+
+
+def later_rows(summary: RunSummary, later: list[dict[str, Any]]) -> list[str]:
+    """FV-05 (issue #161): every train the DSS makes more than the bound later than BL-0 over the day, with
+    the reason recorded when its orders were accepted."""
+    cap = summary.later_cap_min
+    over = [m for m in later if m["delta_exit_delay_min"] > cap]
+    head = ["", f"### Trains more than {cap:g} min later than BL-0 (exit delay, FV-05)", ""]
+    if not over:
+        return [*head, "None."]
+    unexplained = sum(1 for m in over if m["run_id"] not in summary.later_reasons)
+    return [
+        *head,
+        f"{len(over)} trains, {unexplained} without a recorded reason.",
+        "",
+        "| Train | Later (min) | Reason recorded |",
+        "|---|---:|---|",
+        *(
+            f"| {m['run_id']} | {m['delta_exit_delay_min']:+g} | "
+            f"{summary.later_reasons.get(m['run_id'], 'none')} |"
+            for m in over
+        ),
+    ]
 
 
 def contrast_rows(summary: RunSummary) -> list[str]:
