@@ -253,7 +253,7 @@ class Orchestrator:
         self.cap_min = float(self.register.value("opt.per_train_later_cap_min"))
         self.later_reasons: dict[str, str] = {}
         self._known = 0  # disruptions and incidents known so far (a new one is a material change)
-        self._tolerance_s = float(self.register.value("hitl.divergence_eta_tolerance_min")) * SECONDS_PER_MIN
+        self._tolerance_s = order_tolerance_s(self.register)
         self._resolution_s = float(self.register.value("obs.station_event_resolution_s"))
         self._ids = 0
         self._cycle_expired: list[str] = []
@@ -1012,6 +1012,13 @@ class Orchestrator:
             later_reasons=dict(self.later_reasons),
             later_cap_min=self.cap_min,
         )
+
+
+def order_tolerance_s(register: Register) -> float:
+    """How far a re-decided hold may move and still be the order in force, and an order's train leave off the
+    plan and still be executed as issued (``hitl.divergence_eta_tolerance_min``, issue #161). The audit
+    replay rebuilds a recommendation's orders with it too."""
+    return float(register.value("hitl.divergence_eta_tolerance_min")) * SECONDS_PER_MIN
 
 
 def _excess(over: Mapping[str, float], cap_min: float) -> float:

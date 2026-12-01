@@ -29,7 +29,7 @@ from .auditing import (
     digest_of,
     holds_of,
 )
-from .loop import Orchestrator
+from .loop import Orchestrator, order_tolerance_s
 from .model import Candidate, actions_for
 from .twin import TwinPlanner
 
@@ -121,7 +121,7 @@ def replay_recommendation(
     orders = [
         a
         for a in actions_for(decisions_of(cand), holds_of(cand), conflict["trains"], conflict["resource"])
-        if not Orchestrator._in_orders(a, ctx.commit_holds, ctx.commit_lines)
+        if not Orchestrator._in_orders(a, ctx.commit_holds, ctx.commit_lines, order_tolerance_s(planner.reg))
     ]
     again = [a.model_dump(mode="json") for a in orders]
     result.actions_identical = canonical(again) == canonical(rec["actions"])
