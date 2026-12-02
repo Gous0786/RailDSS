@@ -26,6 +26,7 @@ from __future__ import annotations
 import datetime as dt
 import heapq
 import itertools
+import logging
 import math
 import time
 from collections.abc import Mapping, Sequence
@@ -65,6 +66,7 @@ from .model import (
 SECONDS_PER_MIN = 60
 SECONDS_PER_HOUR = 60 * SECONDS_PER_MIN
 GONE = ("done", "stuck")  # a train that has left the section, or never will
+LOG = logging.getLogger(__name__)
 HINT_END_S = 36 * 3600  # the hint run goes to the end of the day: DISPLIB paths run to the exit
 MIN_HOLD_S = 1.0  # a CP-SAT departure later than booked by more than this is a hold
 
@@ -1137,17 +1139,21 @@ class TwinPlanner:
     ) -> Candidate | None:
         end_s = ctx.now_s + self.dispatcher.horizon_s
         snap = displib.snapshot_from_occupancy(full.occupancy, ctx.now_s, self.world.layout.network_version)
-        instance, _ = displib.build_instance(
-            self.world,
-            self.day,
-            ctx.now_s,
-            end_s,
-            snapshot=snap,
-            incidents=ctx.incidents,
-            entry_delays=ctx.entry_delays,
-            closures=ctx.closures,  # line blocks and single-line working are in the IR (issue #153)
-            exit_windows=ctx.exit_windows,  # boundary acceptance windows (issue #157)
-        )
+        try:
+            instance, _ = displib.build_instance(
+                self.world,
+                self.day,
+                ctx.now_s,
+                end_s,
+                snapshot=snap,
+                incidents=ctx.incidents,
+                entry_delays=ctx.entry_delays,
+                closures=ctx.closures,  # line blocks and single-line working are in the IR (issue #153)
+                exit_windows=ctx.exit_windows,  # boundary acceptance windows (issue #157)
+            )
+        except ValueError as e:  # the state cannot be cast into the IR: no CP-SAT plan this cycle (#170)
+            LOG.warning("cpsat seed %d at %.0f s: no instance: %s", seed, ctx.now_s, e)
+            return None
         doc = instance.to_displib()
         hint: dict[str, Any] | None = None
         try:

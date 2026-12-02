@@ -38,7 +38,9 @@ from raildss_twin.sim import Directives, RunReport, Sim
 
 T = TypeVar("T")
 SECONDS_PER_MINUTE = 60
-GRID_HOURS = 30  # stop times every minute up to the next morning: a run's end is on this grid
+# stop times every minute up to the next day's noon: a run's end is on this grid, and the greedy hint run
+# (to 36 h) may end on any hour once its window's trains have gone (issue #170: SCN-09 at 34 h)
+GRID_HOURS = 36
 
 
 def stop_grid(extra: Iterable[float] = ()) -> tuple[float, ...]:

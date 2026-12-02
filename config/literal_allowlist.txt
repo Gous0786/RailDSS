@@ -220,11 +220,14 @@ src/raildss_orchestrator/benchmark.py: 3  # decimals of a time in seconds (displ
 src/raildss_orchestrator/benchmark.py: 0.1  # P10 quantile level (definition), not a rule value
 src/raildss_orchestrator/benchmark.py: 0.9  # P90 quantile level (definition), not a rule value
 src/raildss_orchestrator/benchmark.py: 0.95  # P95 quantile level of the latency budgets (NFR-PERF definition), not a rule value
+src/raildss_orchestrator/dsc.py: 2  # index of a tally / regex group, label columns of a table (display), not a rule value
+src/raildss_orchestrator/dsc.py: 7  # columns of the criteria table (display), not a rule value
+src/raildss_orchestrator/dsc.py: 3  # decimals of a share before it is shown as a percentage (display), not a rule value
 src/raildss_orchestrator/__main__.py: 20  # CLI default: benchmark loop window, min (issue #158), not a rule value
 src/raildss_orchestrator/__main__.py: 2  # CLI default: CP-SAT instances kept per scenario (issue #158), not a rule value
 src/raildss_verifier/rules/incidents.py: 1000  # metres per km (unit conversion), not a rule value
 src/raildss_twin/detention.py: 0.1  # the share of calls above a P90 (definition of the 90th percentile), not a rule value
 src/raildss_twin/detention.py: 60  # seconds per minute (unit conversion), not a rule value
 src/raildss_twin/fork.py: 60  # seconds per minute (unit conversion), not a rule value
-src/raildss_twin/fork.py: 30  # hours of stop times a fork template is made with (to the next morning), not a rule value
+src/raildss_twin/fork.py: 36  # hours of stop times a fork template is made with (to the greedy hint run's end), not a rule value
 src/raildss_twin/fork.py: 2  # decimals of a run's wall time (display), not a rule value
