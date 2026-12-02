@@ -4,7 +4,8 @@ Runs the DSS chain (DS-1, DS-3, DS-4, DS-5) over a whole twin day with no disrup
 tick, and counts the alerts the controller would get from the alert manager (DS-14,
 :class:`raildss_dss.alert_manager.ManagedAlertLog`) next to the raw alerts of the detector: alerts per
 controller-hour against the budget of 6, and flood events. The nominal scenarios are SCN-01 and SCN-22
-(a real freight day and the WTT of its date, no injected disruption).
+(a real freight day and the WTT of its date, no injected disruption); the alert manager was tuned on them
+(#209). SCN-13, SCN-16, SCN-19 and SCN-24 are nominal days it was not tuned on (#170).
 """
 
 from __future__ import annotations
@@ -20,7 +21,8 @@ from raildss_twin.scenario import Scenario
 
 SECONDS_PER_HOUR = 3600
 SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR
-NOMINAL = ("SCN-01", "SCN-22")
+NOMINAL = ("SCN-01", "SCN-22")  # the days the alert manager was tuned on (#209)
+HOLD_OUT = ("SCN-13", "SCN-16", "SCN-19", "SCN-24")  # nominal days it was not tuned on (#170)
 
 
 def run_day(
@@ -55,6 +57,14 @@ def render(rows: list[tuple[Scenario, AlertKpis]], *, tick_s: float) -> str:
         "Targets on nominal scenarios (DSC-09): at most 6 alerts per controller-hour and no flood event",
         "(more than 10 alerts in 10 min).",
     ]
+    held = [sc.id for sc, _ in rows if sc.id not in NOMINAL]
+    if held:
+        out += [
+            "",
+            f"The alert manager's thresholds were tuned on {' and '.join(NOMINAL)} (#209). "
+            f"{', '.join(held)} {'is a nominal day' if len(held) == 1 else 'are nominal days'} it was not "
+            "tuned on: the check of DSC-09 out of sample (#170).",
+        ]
     for sc, k in rows:
         out += ["", f"## {sc.id}: {sc.title}", ""]
         out += [f"Day {sc.wtt_date}, profile {sc.degradation_profile}.", ""]

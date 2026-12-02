@@ -42,6 +42,7 @@ from raildss_params import Register, load
 
 MODEL_JSON = OUT_DIR / "ktv_psa_freight_runtime_lgbm.json"
 DOC = REPO / "docs" / "dss" / "freight-runtime-model.md"
+METRICS_JSON = REPO / "docs" / "dss" / "freight-runtime-model.json"  # the DSC-23 figures (issue #170)
 SWITCH_KEY = "pred.freight_runtime_model"
 LIGHTGBM, EMPIRICAL = "lightgbm", "empirical"
 OTHER_FAMILY = "other"
@@ -577,4 +578,11 @@ def run(write: bool = False, retrain: bool = False, register: Register | None = 
     ev = evaluate(samples, model, train_days, reg)
     if write:
         DOC.write_text(render(ev, reg), encoding="utf-8", newline="\n")
+        doc = {
+            "train_days": len(ev.train_days),
+            "test_days": len(ev.test_days),
+            "runs": ev.runs,
+            "metrics": ev.metrics,
+        }
+        METRICS_JSON.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
     return ev
