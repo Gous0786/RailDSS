@@ -187,26 +187,54 @@ class Runs:
         until_s: float | None,
         scenario_id: str,
         digest: Callable[[RunReport, Sim], T],
+        stop: tuple[Callable[[Sim], bool], float, float] | None = None,
     ) -> Future[T]:
         """Run under ``directives`` to ``until_s`` (None: the end of the day) as ``scenario_id`` and return
-        ``digest(report, sim)``."""
+        ``digest(report, sim)``. ``stop`` = (done, step, from_s): the run ends at the first multiple of
+        ``step`` after ``from_s`` at which ``done(sim)`` holds, if before ``until_s`` - the same whether
+        forked or not."""
         tmpl = self.templates.get(family) if self.enabled or self._in_child else None
         why = "no template" if tmpl is None else divergence(tmpl.sim, tmpl.sim.directives, directives)
         if why is None and tmpl is not None and (until_s is None or until_s not in tmpl.sim.grid_s):
             why = "the run's end is not a stop time"
         self.stats["forked" if why is None else "from midnight"] += 1
 
+        def finish(sim: Sim) -> RunReport:
+            if stop is None or until_s is None:
+                return sim.finish(until_s)
+            done, step, from_s = stop
+            at = (from_s // step + 1) * step
+            while at < until_s:
+                sim.advance(at)
+                if done(sim):
+                    return sim.finish(at)
+                at += step
+            return sim.finish(until_s)
+
         def from_midnight() -> T:
             t0 = time.perf_counter()
-            report, sim = run.run_day(
-                self.world,
-                self.day,
-                plans=self.plans,
-                until_s=until_s,
-                keep_events=True,
-                directives=directives,
-                scenario_id=scenario_id,
-            )
+            if stop is None:
+                report, sim = run.run_day(
+                    self.world,
+                    self.day,
+                    plans=self.plans,
+                    until_s=until_s,
+                    keep_events=True,
+                    directives=directives,
+                    scenario_id=scenario_id,
+                )
+            else:
+                sim, _ = run.build_sim(
+                    self.world,
+                    self.day,
+                    plans=self.plans,
+                    until_s=until_s,
+                    keep_events=True,
+                    directives=directives,
+                    scenario_id=scenario_id,
+                )
+                sim.grid_s = self.grid
+                report = finish(sim)
             report.wall_s = round(time.perf_counter() - t0, 2)
             return digest(report, sim)
 
@@ -217,7 +245,7 @@ class Runs:
             sim = tmpl.sim
             sim.directives = directives
             sim.rescope(scenario_id)
-            report = sim.finish(until_s)
+            report = finish(sim)
             self.templates.pop(family, None)  # a child uses its copy of a template once
             report.wall_s = round(time.perf_counter() - t0, 2)
             out = digest(report, sim)

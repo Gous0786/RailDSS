@@ -23,5 +23,7 @@ def test_every_forked_run_of_a_loop_equals_its_run_from_midnight() -> None:
     runs.check = True  # a forked run that differs from its run from midnight raises
     summary = loop.run(from_s, from_s + SPAN_S, TICK_S)
     assert summary.cycles and all(c.candidates for c in summary.cycles)
-    assert runs.stats["forked"] >= 4 * len(summary.cycles)  # greedy, hint, baseline, G3: forked each cycle
+    # the greedy plan, the baseline and its G3 are forked in the planner each cycle (CP-SAT, with its own warm
+    # start, baseline and G3, forks in a process of its own, checked there too)
+    assert runs.stats["forked"] >= 3 * len(summary.cycles)
     assert all(c.first_plan_s is not None for c in summary.cycles)

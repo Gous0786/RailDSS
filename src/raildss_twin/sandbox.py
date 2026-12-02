@@ -308,7 +308,7 @@ def judge(
     plan: SandboxPlan,
     report: RunReport,
     sim: Sim,
-    baseline: tuple[RunReport, Sim] | BaselineDigest,
+    baseline: tuple[RunReport, Sim] | BaselineDigest | None,
     *,
     snapshot: displib.Snapshot | None,
     net: network.Network,
@@ -317,7 +317,10 @@ def judge(
     """G3 of a plan replayed in ``sim`` (``report``) against the baseline: the rule catalogue on the
     executed trace in the window, the deadlocks and stuck trains, the window KPIs and the departures."""
     reg = register
-    if isinstance(baseline, BaselineDigest):
+    base: Sim | None
+    if baseline is None:  # judged against the baseline later (:func:`with_baseline`, issue #213)
+        base_report, base, base_k = None, None, None
+    elif isinstance(baseline, BaselineDigest):
         base_report, base, base_k = baseline.report, None, baseline.kpis
         if (baseline.start_s, baseline.end_s) != (start_s, end_s):
             raise ValueError("the baseline digest is for another window")
@@ -401,9 +404,9 @@ def judge(
         status=status,
         violations=violations,
         warnings=warnings,
-        kpis={"baseline": base_k, "plan": plan_k, "delta": _delta(plan_k, base_k)},
+        kpis={"baseline": base_k or {}, "plan": plan_k, "delta": _delta(plan_k, base_k) if base_k else {}},
         trace_hash=report.trace_hash,
-        baseline_trace_hash=base_report.trace_hash,
+        baseline_trace_hash=base_report.trace_hash if base_report is not None else "",
         snapshot_mismatch=_mismatch(snapshot, base) if snapshot is not None and base is not None else [],
         departures=[
             Departure(run_id=t.run_id, station=c.op, line_no=c.line_no, dep_s=c.dep_s)
@@ -423,6 +426,18 @@ def departures(
         sim.events, train_meta(sim), network.as_worked(net, sim.slw_log), day_start(day), register=register
     )
     return {(token(t.run_id), c.op): c.dep_s for t in realised.trains for c in t.calls[:-1]}
+
+
+def with_baseline(g3: G3Result, baseline: BaselineDigest) -> G3Result:
+    """A G3 judged without its baseline (:func:`judge`), with the baseline's KPIs and hash: the same result as
+    judged with it."""
+    plan_k = g3.kpis["plan"]
+    return g3.model_copy(
+        update={
+            "kpis": {"baseline": baseline.kpis, "plan": plan_k, "delta": _delta(plan_k, baseline.kpis)},
+            "baseline_trace_hash": baseline.report.trace_hash,
+        }
+    )
 
 
 def _delta(a: Mapping[str, float], b: Mapping[str, float]) -> dict[str, Any]:

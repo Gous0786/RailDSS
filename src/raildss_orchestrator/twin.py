@@ -64,6 +64,7 @@ from .model import (
 
 SECONDS_PER_MIN = 60
 SECONDS_PER_HOUR = 60 * SECONDS_PER_MIN
+GONE = ("done", "stuck")  # a train that has left the section, or never will
 HINT_END_S = 36 * 3600  # the hint run goes to the end of the day: DISPLIB paths run to the exit
 MIN_HOLD_S = 1.0  # a CP-SAT departure later than booked by more than this is a hold
 
@@ -605,7 +606,10 @@ class TwinPlanner:
         terminations: Mapping[str, str] | None = None,
         promote: Sequence[str] = (),
         holds: Mapping[tuple[str, str], float] | None = None,
+        until_gone: bool = False,
     ) -> Future[GreedyPlan]:
+        """``until_gone``: the run may end once every train of the cycle's window has left (the CP-SAT warm
+        start reads only theirs, issue #213), on the hour, and at the latest at the end of ``horizon_s``."""
         ends = {**ctx.commit_terminations, **(terminations or {})}
         directives, end_s = self._greedy_directives(
             ctx, imposed, horizon_s=horizon_s, terminations=terminations, promote=promote, holds=holds
@@ -628,7 +632,15 @@ class TwinPlanner:
                 started=started,
             )
 
-        return self.runs.submit("greedy", directives, end_s, f"{self.inst}-greedy-{plan_id}", digest)
+        stop = None
+        if until_gone:
+            window_end = ctx.now_s + self.horizon_s
+
+            def gone(sim: Sim) -> bool:
+                return all(t.status in GONE for t in sim.trains if t.plan.entry_s <= window_end)
+
+            stop = (gone, float(SECONDS_PER_HOUR), ctx.now_s)
+        return self.runs.submit("greedy", directives, end_s, f"{self.inst}-greedy-{plan_id}", digest, stop)
 
     def plan(self, ctx: PlanContext) -> PlanSet:
         """The options of a cycle. The twin runs that do not wait for one another start together, forked
@@ -636,6 +648,11 @@ class TwinPlanner:
         t0 = time.perf_counter()
         imposed, checked = self._frozen_of(ctx, impose=self.planner == "cpsat")
         self._prepare(ctx, imposed)
+        # CP-SAT is the cycle's longest chain (its warm start, the instance, the solve, its G3): with forks it
+        # starts first, in a process of its own that makes its own warm start and baseline from its copies of
+        # the templates; run in process, it comes after the contrasts, as before
+        early = ctx.verify and self.cpsat_enabled and self.runs.enabled
+        solved = self.runs.call(lambda: self._cpsat_all(ctx, imposed, checked)) if early else None
         gp_f = self._replan_f(ctx, imposed, checked)
         if not ctx.verify:
             out = PlanSet(decisions=gp_f.result().decisions)
@@ -643,11 +660,6 @@ class TwinPlanner:
             return out
         end_s = ctx.now_s + self.dispatcher.horizon_s
         standing, baseline_f = self._world_f(ctx)
-        # the greedy plan to the end of the day: a complete schedule to warm-start the solver with
-        hint = HINT_END_S - ctx.now_s
-        full_f = (
-            self._replan_f(ctx, imposed, checked, "-hint", horizon_s=hint) if self.cpsat_enabled else None
-        )
         reference_f = self._reference_f(ctx)
         gp = gp_f.result()
         baseline = baseline_f.result()
@@ -675,13 +687,6 @@ class TwinPlanner:
         if self.options and self._disrupted(ctx, end_s):
             for option in self._options(ctx, gp, standing, baseline, imposed, checked):
                 add(option)
-            if "disruption" in ctx.triggers:
-                out.contingent = self._contingent(ctx, imposed, checked)
-        # CP-SAT (the instance, the solve and its G3) in a process of its own, while the contrasts finish
-        solved = None
-        if full_f is not None:  # resolved here: a child cannot wait for its parent's other children
-            full = full_f.result()
-            solved = self.runs.call(lambda: self._cpsat_all(ctx, gp, full, standing, baseline))
         base = out.candidates[0]
         judged = [
             (
@@ -701,6 +706,10 @@ class TwinPlanner:
             out.contrasts.append(c)
             if c.reversed and c.verified:  # a failed re-solve is the 'why not' answer, not an option
                 add(c.candidate)
+        if "disruption" in ctx.triggers and self.options and self._disrupted(ctx, end_s):
+            out.contingent = self._contingent(ctx, imposed, checked)
+        if solved is None and self.cpsat_enabled:
+            solved = self.runs.call(lambda: self._cpsat_all(ctx, imposed, checked, standing, baseline))
         if solved is not None:
             results, captured = solved.result()
             if self.captured is not None:
@@ -709,6 +718,8 @@ class TwinPlanner:
                 if solution is None:
                     out.notes.append(f"cpsat seed {k}: no solution")
                     continue
+                if not solution.g3.baseline_trace_hash:  # judged in its own process: the baseline is ours
+                    solution.g3 = sandbox.with_baseline(solution.g3, baseline)
                 # the primary plan is kept even when it equals greedy's
                 add(solution, force=k == 0 and self.planner == "cpsat")
         if self.planner == "cpsat":
@@ -1063,8 +1074,7 @@ class TwinPlanner:
         if not uncertain:
             return []
         etr = max(d.etr_s for d in ctx.incidents if d.incident_id in uncertain)
-        out: list[Contingent] = []
-        switch = etr
+        started = []  # their runs start together (issue #213): each is a day of its own, run from midnight
         for extra in self.contingent_s:
             longer = [
                 d.model_copy(update={"duration_s": d.duration_s + extra, "etr_s": d.etr_s + extra})
@@ -1074,22 +1084,43 @@ class TwinPlanner:
             ]
             name = f"contingent-etr+{round(extra / SECONDS_PER_MIN)}"
             sub = replace(ctx, incidents=longer, plan_id=f"{ctx.plan_id}-{name}")
-            standing, baseline = self._world(sub)
-            cand = self._greedy(sub, self._replan(sub, imposed, checked), standing, baseline, name=name)
+            standing, baseline_f = self._world_f(sub)
+            started.append((extra, name, sub, standing, baseline_f, self._replan_f(sub, imposed, checked)))
+        judged = []
+        for extra, name, sub, standing, baseline_f, gp_f in started:
+            gp = gp_f.result()
+            g3 = self._judge_f(
+                sub, f"{sub.plan_id}-{name}", gp.decisions, gp.holds, standing, baseline_f.result()
+            )
+            judged.append((extra, name, sub, gp, g3))
+        out: list[Contingent] = []
+        switch = etr
+        for extra, name, sub, gp, g3 in judged:
+            cand = self._greedy_candidate(sub, gp, g3.result(), name, {})
             out.append(Contingent(etr_s=etr + extra, switch_at_s=switch, candidate=cand))
             switch = etr + extra
         return out
 
     def _cpsat_all(
-        self, ctx: PlanContext, gp: GreedyPlan, full: GreedyPlan, standing: Directives, baseline: Any
+        self,
+        ctx: PlanContext,
+        imposed: Sequence[Decision],
+        checked: Sequence[Decision],
+        standing: Directives | None = None,
+        baseline: Any = None,
     ) -> tuple[list[tuple[int, Candidate | None]], list[dict[str, Any]]]:
-        """Every CP-SAT seed of the cycle, and the instances captured (run in a process of its own, #213)."""
+        """Every CP-SAT seed of the cycle, and the instances captured (run in a process of its own, #213).
+        The warm start is the greedy plan to the end of the day (until the window's trains have left). Without
+        ``baseline`` the G3 is judged against none: the planner adds its own (``sandbox.with_baseline``)."""
+        hint = HINT_END_S - ctx.now_s
+        full = self._replan_f(ctx, imposed, checked, "-hint", horizon_s=hint, until_gone=True).result()
+        if standing is None:
+            standing = self._standing(ctx)
         mine = self.captured
         self.captured = [] if mine is not None else None
         try:
             results = [
-                (k, self._cpsat(ctx, gp, full, standing, baseline, seed=k))
-                for k in range(self.alternatives + 1)
+                (k, self._cpsat(ctx, full, standing, baseline, seed=k)) for k in range(self.alternatives + 1)
             ]
             return results, list(self.captured or [])
         finally:
@@ -1098,7 +1129,6 @@ class TwinPlanner:
     def _cpsat(
         self,
         ctx: PlanContext,
-        gp: GreedyPlan,
         full: GreedyPlan,
         standing: Directives,
         baseline: Any,
@@ -1166,7 +1196,7 @@ class TwinPlanner:
         g1 = gates.g1(doc, result.solution, names=names, register=self.reg)
         booked = {
             (t.run_id, c.op): c.booked_dep_s
-            for t in gp.plan.trains
+            for t in full.plan.trains  # the booked times (the warm start covers the window's trains)
             for c in t.calls
             if c.booked_dep_s is not None
         }
