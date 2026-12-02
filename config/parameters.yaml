@@ -848,6 +848,14 @@ parameters:
     status: SA
     owner: dss
     valid_from: 2026-11-03
+  - key: opt.parallel
+    value: {fork: true, workers: 6}
+    unit: workers in count
+    source: "DSC-06, NFR-PERF-01..03 (issue #213: the twin forked at the cycle's state, G3 replays in parallel)"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-02
+    notes: "With fork, each twin run of a cycle (greedy plans, baseline, G3 replays) is forked from a template at the cycle's state when that gives exactly the run from midnight (raildss_twin.fork.divergence), else run from midnight; at most `workers` child processes at once. POSIX only: without os.fork every run goes from midnight, in process."
   - key: opt.latency_budget_s
     value: {tier1: 10, tier2: 30, disruption: 60}
     unit: s (P95)

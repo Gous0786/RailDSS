@@ -311,6 +311,14 @@ class Sim:
         self.until_s = until_s if until_s is not None else max(last_plan, SECONDS_PER_DAY) + self.grace_s
         self.stop = self.env.event()
         self.pending = len(self.trains)
+        # Forking a run at a time (issue #213): when each directive was last consulted, so a fork can tell
+        # whether a plan's directives would have changed anything before it. (run id, station) -> time:
+        self.reached: dict[tuple[str, str], float] = {}  # the train reached the station (terminations)
+        self.line_at: dict[tuple[str, str], float] = {}  # its station line was chosen (line directives)
+        self.hold_at: dict[tuple[str, str], float] = {}  # its departure hold was checked (hold directives)
+        self.lines_kept: list[bytes] | None = None  # the hashed lines, kept by a fork template (rescope)
+        self.grid_s: tuple[float, ...] = ()  # extra stop times a fork template can finish at
+        self._started = False
 
     # ------------------------------------------------------------------ events
     def emit(
@@ -341,7 +349,10 @@ class Sim:
             location=({"km": km, "ne_id": ne_id} if km is not None else None),  # type: ignore[arg-type]
             payload=payload,
         )
-        self.hash.update(topic.encode("utf-8") + b"\0" + event.to_json() + b"\n")
+        line = topic.encode("utf-8") + b"\0" + event.to_json() + b"\n"
+        self.hash.update(line)
+        if self.lines_kept is not None:
+            self.lines_kept.append(line)
         self.counts[topic] = self.counts.get(topic, 0) + 1
         if self.keep_events:
             self.events.append(event)
@@ -523,6 +534,7 @@ class Sim:
         self, t: Train, op: str, permitted: list[StationLine], fitting: list[StationLine]
     ) -> list[StationLine]:
         """Apply a plan's line choice at ``op``. A line the rules forbid is refused and logged (G3)."""
+        self.line_at.setdefault((t.plan.run_id, op), self.env.now)
         want = self.directives.lines.get((t.plan.run_id, op))
         if want is None or self.env.now < self.directives.from_s:
             return fitting
@@ -676,6 +688,7 @@ class Sim:
         yield self.env.timeout(max(0.0, plan.entry_s + entry_delay - self.env.now))
         self.pending -= 1
         idx = [i for i, n in enumerate(plan.nodes) if not layout.ops[n.op].is_halt]
+        self.reached.setdefault((plan.run_id, plan.nodes[idx[0]].op), self.env.now)
         term = self.directives.terminations.get(plan.run_id)
         if term == plan.nodes[idx[0]].op and plan.entry_s >= self.directives.from_s:
             self._terminate(t, term)  # cancelled: it does not enter the section
@@ -707,6 +720,7 @@ class Sim:
                 if resume_k is not None and k < resume_k:
                     continue
                 node = plan.nodes[ni]
+                self.reached.setdefault((plan.run_id, node.op), self.env.now)
                 ends = node.op == self.directives.terminations.get(plan.run_id) and (
                     self.env.now >= self.directives.from_s
                 )
@@ -779,6 +793,7 @@ class Sim:
                     t.status, t.stood = "dwelling", True
                     yield self.env.timeout(detain)
                     t.status = "running"
+                self.hold_at.setdefault((plan.run_id, node.op), self.env.now)
                 hold = self.directives.holds.get((plan.run_id, node.op))
                 # a plan hold (G3) applies to a departure after the fork, also for a train that was ready to
                 # leave before the fork (it was queueing): only a hold before the fork is history (#166)
@@ -1187,18 +1202,69 @@ class Sim:
 
     # ------------------------------------------------------------------ run
     def run(self) -> RunReport:
+        self.start()
+        return self.finish()
+
+    def start(self) -> None:
+        """Start the trains, the monitor and the stop timers (once). A run stops at ``until_s``: the timer
+        is created here, at time 0, whether the run goes on at once or is forked later (issue #213), so a
+        fork stops exactly where a run from the start of the day stops."""
+        if self._started:
+            return
+        self._started = True
         for t in self.trains:
             self.env.process(self.run_train(t))
         self.env.process(self.monitor())
 
         def horizon() -> Proc:
-            yield self.env.timeout(self.until_s)
-            if not self.stop.triggered:
-                self.stop.succeed()
+            for at in sorted({self.until_s, *self.grid_s}):
+                timer = self.env.timeout(at)
+                timer.callbacks.append(self._at_stop)
+            yield self.env.timeout(0)  # the timers are made at this slot, as one timer was before
 
         self.env.process(horizon())
+
+    def _at_stop(self, _event: Any) -> None:
+        if self.env.now >= self.until_s and not self.stop.triggered:
+            self.stop.succeed()
+
+    def advance(self, to_s: float) -> None:
+        """Run up to ``to_s`` (events at ``to_s`` itself are left for later): a fork template (issue #213)."""
+        self.start()
+        if to_s > self.env.now:
+            self.env.run(until=to_s)
+
+    def finish(self, until_s: float | None = None) -> RunReport:
+        """Run on to ``until_s`` (default: this run's own end) and report. A forked run's end must be one
+        of the template's stop times (``grid_s``)."""
+        if until_s is not None and until_s != self.until_s:
+            if until_s not in self.grid_s:
+                raise ValueError(f"{until_s} s is not a stop time of this run")
+            self.until_s, self.windowed = until_s, True
+        self.start()
+        if self.env.now >= self.until_s and not self.stop.triggered:
+            self.stop.succeed()
         self.env.run(until=self.stop)
         return self.report()
+
+    def rescope(self, scenario_id: str) -> None:
+        """A fork's own scenario id (issue #213): the events so far get the ids and the trace hash a run
+        under that id would have given them. Needs the hashed lines (``lines_kept``)."""
+        if scenario_id == self.scenario_id:
+            return
+        if self.lines_kept is None:
+            raise ValueError("this run did not keep its hashed lines: it cannot be rescoped")
+        old_sid, new_sid = self.scenario_id.encode("utf-8"), scenario_id.encode("utf-8")
+        h = hashlib.sha256()
+        kept: list[bytes] = []
+        for k, line in enumerate(self.lines_kept, start=1):
+            old_id = uuid.uuid5(uuid.NAMESPACE_URL, f"raildss-twin/{self.seed}/{self.scenario_id}/{k}")
+            new_id = uuid.uuid5(uuid.NAMESPACE_URL, f"raildss-twin/{self.seed}/{scenario_id}/{k}")
+            line = line.replace(str(old_id).encode("ascii"), str(new_id).encode("ascii"), 1)
+            line = line.replace(b'"scenario_id":"' + old_sid + b'"', b'"scenario_id":"' + new_sid + b'"', 1)
+            h.update(line)
+            kept.append(line)
+        self.lines_kept, self.hash, self.scenario_id = kept, h, scenario_id
 
     def positions(self) -> list[TrainPosition]:
         """Every train that has entered and not left, placed on its current block or station line."""

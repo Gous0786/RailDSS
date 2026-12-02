@@ -273,6 +273,7 @@ class Orchestrator:
 
     # ------------------------------------------------------------------ the loop
     def run(self, from_s: float, to_s: float, tick_s: float = 60.0) -> RunSummary:
+        self._warm(from_s)
         t = from_s
         while t <= to_s:
             self.tick(t)
@@ -315,6 +316,34 @@ class Orchestrator:
                 if option is not None:
                     out |= {a.run_id for a in option.actions}
         return out
+
+    def _warm(self, now_s: float) -> None:
+        """Let the planner make its twin templates before the first cycle (issue #213), with what is known
+        then: a planner that runs all day has them already. Not part of any cycle's latency."""
+        warm = getattr(self.planner, "warm", None)
+        if warm is None:
+            return
+        self.now_s = now_s
+        warm(
+            PlanContext(
+                now_s=now_s,
+                plan_id="warm",
+                triggers=[],
+                frozen=[],
+                committed=[],
+                impose=bool(self._known_closures() or self.exit_windows),
+                history=[],
+                closures=self._known_closures(),
+                exit_windows=self.exit_windows,
+                commit_holds={},
+                commit_lines={},
+                policy_from_s=now_s,
+                verify=True,
+                time_limit_s=0.0,
+                incidents=self._known_incidents(),
+                entry_delays=dict(self.entry_delays),
+            )
+        )
 
     # ------------------------------------------------------------------ triggers
     def _detect_triggers(self, view: DssView) -> set[str]:

@@ -24,6 +24,7 @@ plan is the one for the ETR), each verified in its own scenario, the switch rule
 from __future__ import annotations
 
 import datetime as dt
+import heapq
 import itertools
 import math
 import time
@@ -41,10 +42,11 @@ from raildss_optimiser.greedy import Decision, GreedyDispatcher, GreedyPlan, Hol
 from raildss_params import Register
 from raildss_twin import displib, run, sandbox
 from raildss_twin.displib_check import schedule_from_trace
+from raildss_twin.fork import Future, Runs, divergence, stop_grid
 from raildss_twin.kpi_eval import run_arm
 from raildss_twin.observe import Observer
 from raildss_twin.plans import day_start
-from raildss_twin.sim import Closure, Directives, token
+from raildss_twin.sim import Closure, Directives, RunReport, Sim, token
 from raildss_verifier import gates
 from raildss_verifier.model import FrozenCall, MaintenanceBlock
 
@@ -96,34 +98,65 @@ def standing_directives(
 
 
 class TwinFeed:
-    """The ``obs.*`` feed of one twin day under a degradation profile, released by delivery time."""
+    """The ``obs.*`` feed of one twin day under a degradation profile, released by delivery time.
+
+    The world runs on as the clock goes (issue #213): accepted orders change its directives in place when that
+    gives exactly the day simulated from midnight under them (``fork.divergence``); otherwise the day is
+    simulated again from midnight and what was delivered already is not delivered again."""
 
     def __init__(self, world: run.World, day: dt.date, profile: str, until_s: float) -> None:
         self.world, self.day, self.profile, self.until_s = world, day, profile, until_s
-        self.records: list[tuple[dt.datetime, str, bytes]] = []
-        self.pos = 0
+        self.origin = day_start(day)
         self.delivered: dt.datetime | None = None
         self.simulations = 0
+        self.sim: Sim | None = None
+        self.obs: Observer | None = None
+        self._queue: list[tuple[dt.datetime, int, str, bytes]] = []  # records not delivered yet
+        self._seen = 0  # observer events already queued
+        self._order = 0
+        self._closed = False
 
     def load(self, directives: Directives | None) -> None:
-        """(Re)simulate the day under ``directives``; keep only what has not been delivered yet."""
+        """The world under ``directives`` from now on: in place when exact, else simulated again."""
+        wanted = directives or Directives()
+        if self.sim is not None and divergence(self.sim, self.sim.directives, wanted) is None:
+            self.sim.directives = wanted
+            return
         obs = Observer(self.world.register, self.profile, keep=True)
-        run.run_day(self.world, self.day, until_s=self.until_s, observers=[obs], directives=directives)
-        self.simulations += 1
-        recs = sorted(
-            ((e.ingest_time or e.event_time, topic, e.to_json()) for topic, e in obs.events),
-            key=lambda r: r[0],
+        self.sim, _ = run.build_sim(
+            self.world, self.day, until_s=self.until_s, observers=[obs], directives=directives
         )
-        self.records = [r for r in recs if self.delivered is None or r[0] > self.delivered]
-        self.pos = 0
+        self.obs, self._queue, self._seen, self._closed = obs, [], 0, False
+        self.simulations += 1
+        if self.delivered is not None:
+            self._collect(self.delivered)
+            self._queue = [r for r in self._queue if r[0] > self.delivered]
+            heapq.heapify(self._queue)
+
+    def _collect(self, upto: dt.datetime) -> None:
+        """Run the world to ``upto`` (its events at ``upto`` included) and queue what the observers made."""
+        assert self.sim is not None and self.obs is not None
+        to_s = (upto - self.origin).total_seconds()
+        if not self._closed:
+            if to_s >= self.sim.until_s:
+                self.sim.finish()
+                self.obs.close()
+                self._closed = True
+            else:
+                self.sim.advance(math.nextafter(to_s, math.inf))
+                self.obs.flush(to_s)
+        for topic, e in self.obs.events[self._seen :]:
+            self._order += 1
+            heapq.heappush(self._queue, (e.ingest_time or e.event_time, self._order, topic, e.to_json()))
+        self._seen = len(self.obs.events)
 
     def pump(self, ingestor: Ingestor, now: dt.datetime) -> int:
+        self._collect(now)
         n = 0
-        while self.pos < len(self.records) and self.records[self.pos][0] <= now:
-            when, topic, raw = self.records[self.pos]
+        while self._queue and self._queue[0][0] <= now:
+            when, _, topic, raw = heapq.heappop(self._queue)
             ingestor.ingest(topic, raw)
             self.delivered = when
-            self.pos += 1
             n += 1
         ingestor.tick(now)
         ingestor.flush()  # the DSS acts on everything delivered by now, not on the reorder buffer's lag
@@ -403,8 +436,10 @@ class TwinPlanner:
         time_limit_s: float | None = None,
         register: Register | None = None,
         options: bool = True,
+        fork: bool | None = None,
     ) -> None:
-        """``options=False`` leaves out the disruption options and contingent plans (issue #156)."""
+        """``options=False`` leaves out the disruption options and contingent plans (issue #156). ``fork``
+        overrides ``opt.parallel.fork`` (issue #213: the twin forked at the cycle's state, in parallel)."""
         self.world, self.day = world, day
         self.reg = register or world.register
         self.dispatcher = GreedyDispatcher(world, self.reg)
@@ -431,6 +466,18 @@ class TwinPlanner:
         # the CP-SAT instances solved (seed 0), with greedy's hint and the solve's outcome, when a benchmark
         # asks for them (issue #158: time-to-quality curves); None keeps nothing
         self.captured: list[dict[str, Any]] | None = None
+        # the twin runs of a cycle (issue #213): forked from templates at the cycle's state where exact, in
+        # parallel (opt.parallel); from the start of the day otherwise, and on a platform without fork
+        par = self.reg.value("opt.parallel")
+        self.runs = Runs(
+            world,
+            day,
+            workers=int(par["workers"]),
+            fork=bool(par["fork"]) if fork is None else fork,
+            grid=stop_grid([HINT_END_S]),
+        )
+        self.horizon_s = float(self.reg.value("cd.horizon_min")) * SECONDS_PER_MIN  # G3's (sandbox.replay)
+        self.inst = self.runs.inst
 
     def solver_info(self) -> dict[str, Any]:
         return {
@@ -453,9 +500,13 @@ class TwinPlanner:
         standing, baseline = self._world(ctx)
         return self._judge(ctx, plan_id, decisions, holds, standing, baseline, terminations)
 
-    def _world(self, ctx: PlanContext) -> tuple[Directives, Any]:
+    def _world(self, ctx: PlanContext) -> tuple[Directives, sandbox.BaselineDigest]:
         """What holds in the world the plan is judged in, and the BL-0 run in it (the baseline)."""
-        standing = standing_directives(
+        standing, baseline = self._world_f(ctx)
+        return standing, baseline.result()
+
+    def _standing(self, ctx: PlanContext) -> Directives:
+        return standing_directives(
             self.world,
             self.day,
             closures=ctx.closures,
@@ -466,17 +517,33 @@ class TwinPlanner:
             entry_delays=ctx.entry_delays,
             terminations=ctx.commit_terminations,
         )
-        plans, _, inst = run.plans_for(self.world, self.day)
-        baseline = run.run_day(
-            self.world,
-            self.day,
-            plans=plans,
-            until_s=ctx.now_s + self.dispatcher.horizon_s,
-            keep_events=True,
-            directives=standing,
-            scenario_id=f"{inst}-loop-baseline",
-        )
-        return standing, baseline
+
+    def _world_f(self, ctx: PlanContext) -> tuple[Directives, Future[sandbox.BaselineDigest]]:
+        standing = self._standing(ctx)
+        start, end = ctx.now_s, ctx.now_s + self.horizon_s
+
+        def digest(report: RunReport, sim: Sim) -> sandbox.BaselineDigest:
+            return sandbox.digest(report, sim, self.day, start, end)
+
+        return standing, self.runs.submit("world", standing, end, f"{self.inst}-loop-baseline", digest)
+
+    def _g3_base(self, ctx: PlanContext, standing: Directives) -> Directives:
+        """What every candidate of the cycle is replayed under: the world and the frozen decisions."""
+        empty = self._sandbox(ctx, "base", [], [])
+        return sandbox.replay_directives(self.runs.plans, ctx.now_s, empty, standing)
+
+    def _prepare(self, ctx: PlanContext, imposed: Sequence[Decision]) -> None:
+        """The templates of the cycle's runs at its time (issue #213): run on from the last cycle, or built
+        again when the past would differ (a new incident, an order on a train already gone by)."""
+        standing = self._standing(ctx)
+        self.runs.prepare("world", standing, ctx.now_s)
+        self.runs.prepare("g3", self._g3_base(ctx, standing), ctx.now_s)
+        self.runs.prepare("greedy", self._greedy_directives(ctx, imposed)[0], ctx.now_s)
+
+    def warm(self, ctx: PlanContext) -> None:
+        """Build the templates before the first cycle (a planner that runs all day has them)."""
+        imposed, _ = self._frozen_of(ctx, impose=self.planner == "cpsat")
+        self._prepare(ctx, imposed)
 
     def _replan(
         self,
@@ -491,15 +558,34 @@ class TwinPlanner:
         holds: Mapping[tuple[str, str], float] | None = None,
     ) -> GreedyPlan:
         """The greedy plan of the cycle; an option adds its short-terminations or promoted trains."""
-        return self.dispatcher.plan(
+        return self._replan_f(
+            ctx,
+            imposed,
+            checked,
+            suffix,
+            horizon_s=horizon_s,
+            terminations=terminations,
+            promote=promote,
+            holds=holds,
+        ).result()
+
+    def _greedy_directives(
+        self,
+        ctx: PlanContext,
+        imposed: Sequence[Decision],
+        *,
+        horizon_s: float | None = None,
+        terminations: Mapping[str, str] | None = None,
+        promote: Sequence[str] = (),
+        holds: Mapping[tuple[str, str], float] | None = None,
+    ) -> tuple[Directives, float]:
+        return self.dispatcher.plan_directives(
             self.day,
             ctx.now_s,
             horizon_s=horizon_s,
-            frozen=imposed,
-            committed=checked,
             closures=ctx.closures,
             exit_windows=ctx.exit_windows,
-            plan_id=ctx.plan_id + suffix,
+            frozen=imposed,
             policy_from_s=ctx.policy_from_s,
             incidents=ctx.incidents,
             entry_delays=ctx.entry_delays,
@@ -508,17 +594,72 @@ class TwinPlanner:
             extra_holds=holds,
         )
 
+    def _replan_f(
+        self,
+        ctx: PlanContext,
+        imposed: Sequence[Decision],
+        checked: Sequence[Decision],
+        suffix: str = "",
+        *,
+        horizon_s: float | None = None,
+        terminations: Mapping[str, str] | None = None,
+        promote: Sequence[str] = (),
+        holds: Mapping[tuple[str, str], float] | None = None,
+    ) -> Future[GreedyPlan]:
+        ends = {**ctx.commit_terminations, **(terminations or {})}
+        directives, end_s = self._greedy_directives(
+            ctx, imposed, horizon_s=horizon_s, terminations=terminations, promote=promote, holds=holds
+        )
+        plan_id, start = ctx.plan_id + suffix, ctx.now_s
+        started = time.perf_counter()
+
+        def digest(report: RunReport, sim: Sim) -> GreedyPlan:
+            return self.dispatcher.plan_result(
+                self.day,
+                start,
+                end_s,
+                report,
+                sim,
+                closures=ctx.closures,
+                frozen=imposed,
+                committed=checked,
+                plan_id=plan_id,
+                terminations=ends,
+                started=started,
+            )
+
+        return self.runs.submit("greedy", directives, end_s, f"{self.inst}-greedy-{plan_id}", digest)
+
     def plan(self, ctx: PlanContext) -> PlanSet:
+        """The options of a cycle. The twin runs that do not wait for one another start together, forked
+        from the cycle's templates (issue #213); the candidates are added in the same order as one by one."""
         t0 = time.perf_counter()
         imposed, checked = self._frozen_of(ctx, impose=self.planner == "cpsat")
-        gp = self._replan(ctx, imposed, checked)
-        out = PlanSet(decisions=gp.decisions)
+        self._prepare(ctx, imposed)
+        gp_f = self._replan_f(ctx, imposed, checked)
         if not ctx.verify:
+            out = PlanSet(decisions=gp_f.result().decisions)
             out.runtime_s = round(time.perf_counter() - t0, 2)
             return out
         end_s = ctx.now_s + self.dispatcher.horizon_s
-        standing, baseline = self._world(ctx)
-        out.baseline = sandbox.kpis(baseline[1], self.day, ctx.now_s, end_s)
+        standing, baseline_f = self._world_f(ctx)
+        # the greedy plan to the end of the day: a complete schedule to warm-start the solver with
+        hint = HINT_END_S - ctx.now_s
+        full_f = (
+            self._replan_f(ctx, imposed, checked, "-hint", horizon_s=hint) if self.cpsat_enabled else None
+        )
+        reference_f = self._reference_f(ctx)
+        gp = gp_f.result()
+        baseline = baseline_f.result()
+        out = PlanSet(decisions=gp.decisions)
+        out.baseline = dict(baseline.kpis)
+        g3_f = self._judge_f(ctx, f"{ctx.plan_id}-greedy", gp.decisions, gp.holds, standing, baseline, {})
+        # contrasting options (issue #154): their re-solves start now, from the greedy plan's decisions
+        fixed, committed = self._frozen_of(ctx, impose=True)
+        jobs = [
+            (trains, first, resource, self._replan_f(ctx, fixed, committed, "-contrast", holds=holds))
+            for trains, first, resource, holds in self._contrast_jobs(ctx, self._greedy_shape(gp))
+        ]
         seen: set[tuple[Any, ...]] = set()
 
         def add(cand: Candidate, force: bool = False) -> None:
@@ -530,39 +671,46 @@ class TwinPlanner:
             if cand.verified and out.first_plan_s is None:  # DSC-06: the first verified option
                 out.first_plan_s = round(time.perf_counter() - t0, 2)
 
-        add(self._greedy(ctx, gp, standing, baseline))
+        add(self._greedy_candidate(ctx, gp, g3_f.result(), "greedy", {}))
         if self.options and self._disrupted(ctx, end_s):
             for option in self._options(ctx, gp, standing, baseline, imposed, checked):
                 add(option)
             if "disruption" in ctx.triggers:
                 out.contingent = self._contingent(ctx, imposed, checked)
-        # contrasting options (issue #154): for the most urgent decisions, the other precedence
+        # CP-SAT (the instance, the solve and its G3) in a process of its own, while the contrasts finish
+        solved = None
+        if full_f is not None:  # resolved here: a child cannot wait for its parent's other children
+            full = full_f.result()
+            solved = self.runs.call(lambda: self._cpsat_all(ctx, gp, full, standing, baseline))
         base = out.candidates[0]
-        for trains, resource in ctx.decisions:
-            if len(out.contrasts) >= self.contrasts:  # opt.contrast.per_cycle re-solves a cycle
-                break
-            order = order_of(base.decisions, trains, resource)
-            stations = set(resource.split("~"))
-            served = {d.run_id for d in base.decisions if d.station in stations}
-            if len(order) < 2 or not set(order) <= served:  # no precedence of the plan to reverse here
-                continue
-            fixed = {(d.run_id, d.station) for d in [*ctx.frozen, *ctx.committed, *ctx.history]}
-            if set(self._contrast_holds(base, trains, order[-1], resource)) & fixed:
-                continue  # the precedence is already decided (frozen, ordered or under way)
-            c = self._contrast(ctx, trains, order[-1], resource, base, standing, baseline, imposed, checked)
+        judged = [
+            (
+                trains,
+                first,
+                resource,
+                alt,
+                self._judge_f(
+                    ctx, f"{ctx.plan_id}-contrast:{first}", alt.decisions, alt.holds, standing, baseline
+                ),
+            )
+            for trains, first, resource, alt in ((t, f, r, a.result()) for t, f, r, a in jobs)
+        ]
+        for trains, first, resource, alt, g3 in judged:
+            cand = self._greedy_candidate(ctx, alt, g3.result(), f"contrast:{first}", {})
+            c = self._finish_contrast(base, cand, trains, first, resource)
             out.contrasts.append(c)
             if c.reversed and c.verified:  # a failed re-solve is the 'why not' answer, not an option
                 add(c.candidate)
-        if self.cpsat_enabled:
-            # the greedy plan to the end of the day: a complete schedule to warm-start the solver with
-            full = self._replan(ctx, imposed, checked, "-hint", horizon_s=HINT_END_S - ctx.now_s)
-            for k in range(self.alternatives + 1):
-                cand = self._cpsat(ctx, gp, full, standing, baseline, seed=k)
-                if cand is None:
+        if solved is not None:
+            results, captured = solved.result()
+            if self.captured is not None:
+                self.captured.extend(captured)
+            for k, solution in results:
+                if solution is None:
                     out.notes.append(f"cpsat seed {k}: no solution")
                     continue
                 # the primary plan is kept even when it equals greedy's
-                add(cand, force=k == 0 and self.planner == "cpsat")
+                add(solution, force=k == 0 and self.planner == "cpsat")
         if self.planner == "cpsat":
             primary = next((c for c in out.candidates if c.name == "cpsat" and c.verified), None)
             if primary is not None:
@@ -572,7 +720,7 @@ class TwinPlanner:
                 out.planner = "cpsat"
             else:
                 out.notes.append("planner: no verified CP-SAT plan, greedy fallback")
-        reference = self.reference(ctx)
+        reference = self._references.setdefault(self._reference_key(ctx), reference_f.result())
         for cand in out.candidates:
             cand.later_min = later_than(cand.g3.departures, reference)
         out.churn = churn(ctx.previous, out.decisions, self.churn_s) if ctx.previous else None
@@ -582,32 +730,38 @@ class TwinPlanner:
     def reference(self, ctx: PlanContext) -> dict[tuple[str, str], float]:
         """BL-0 as the plans know it: the day with the disruptions announced and no order at all. Its
         departures, (train, station) -> s, are what the per-train bound measures a plan by (issue #161)."""
-        key = repr(
-            (ctx.closures, sorted(ctx.exit_windows.items()), ctx.incidents, sorted(ctx.entry_delays.items()))
-        )
+        key = self._reference_key(ctx)
         hit = self._references.get(key)
         if hit is None:
-            directives = standing_directives(
-                self.world,
-                self.day,
-                closures=ctx.closures,
-                exit_windows=ctx.exit_windows,
-                holds={},
-                lines={},
-                incidents=ctx.incidents,
-                entry_delays=ctx.entry_delays,
-            )
-            plans, _, inst = run.plans_for(self.world, self.day)
-            _, sim = run.run_day(
-                self.world,
-                self.day,
-                plans=plans,
-                keep_events=True,
-                directives=directives,
-                scenario_id=f"{inst}-loop-bl0",
-            )
-            hit = self._references[key] = sandbox.departures(sim, self.day, self.dispatcher.net, self.reg)
+            hit = self._references[key] = self._reference_f(ctx).result()
         return hit
+
+    @staticmethod
+    def _reference_key(ctx: PlanContext) -> str:
+        return repr(
+            (ctx.closures, sorted(ctx.exit_windows.items()), ctx.incidents, sorted(ctx.entry_delays.items()))
+        )
+
+    def _reference_f(self, ctx: PlanContext) -> Future[dict[tuple[str, str], float]]:
+        """The reference run, started (once per disruption set; no template: it is a day of its own)."""
+        known = self._references.get(self._reference_key(ctx))
+        if known is not None:
+            return Future(known)
+        directives = standing_directives(
+            self.world,
+            self.day,
+            closures=ctx.closures,
+            exit_windows=ctx.exit_windows,
+            holds={},
+            lines={},
+            incidents=ctx.incidents,
+            entry_delays=ctx.entry_delays,
+        )
+
+        def digest(_report: RunReport, sim: Sim) -> dict[tuple[str, str], float]:
+            return sandbox.departures(sim, self.day, self.dispatcher.net, self.reg)
+
+        return self.runs.submit("reference", directives, None, f"{self.inst}-loop-bl0", digest)
 
     # ------------------------------------------------------------------ candidates
     @staticmethod
@@ -679,16 +833,38 @@ class TwinPlanner:
         baseline: Any,
         terminations: Mapping[str, str] | None = None,
     ) -> sandbox.G3Result:
-        return sandbox.replay(
-            self.world,
-            self.day,
-            ctx.now_s,
-            self._sandbox(ctx, plan_id, decisions, holds, terminations),
-            register=self.reg,
-            net=self.dispatcher.net,
-            standing=standing,
-            baseline=baseline,
-        )
+        return self._judge_f(ctx, plan_id, decisions, holds, standing, baseline, terminations).result()
+
+    def _judge_f(
+        self,
+        ctx: PlanContext,
+        plan_id: str,
+        decisions: list[Decision],
+        holds: list[Hold],
+        standing: Directives,
+        baseline: Any,
+        terminations: Mapping[str, str] | None = None,
+    ) -> Future[sandbox.G3Result]:
+        """G3 of a plan (as ``sandbox.replay``), run forked from the cycle's G3 template where exact."""
+        plan = self._sandbox(ctx, plan_id, decisions, holds, terminations)
+        directives = sandbox.replay_directives(self.runs.plans, ctx.now_s, plan, standing)
+        start, end = ctx.now_s, ctx.now_s + self.horizon_s
+
+        def digest(report: RunReport, sim: Sim) -> sandbox.G3Result:
+            return sandbox.judge(
+                self.day,
+                start,
+                end,
+                plan,
+                report,
+                sim,
+                baseline,
+                snapshot=None,
+                net=self.dispatcher.net,
+                register=self.reg,
+            )
+
+        return self.runs.submit("g3", directives, end, f"{self.inst}-g3-{plan.plan_id}", digest)
 
     def _greedy(
         self,
@@ -701,6 +877,12 @@ class TwinPlanner:
     ) -> Candidate:
         ends = dict(terminations or {})
         g3 = self._judge(ctx, f"{ctx.plan_id}-{name}", gp.decisions, gp.holds, standing, baseline, ends)
+        return self._greedy_candidate(ctx, gp, g3, name, ends)
+
+    @staticmethod
+    def _greedy_candidate(
+        ctx: PlanContext, gp: GreedyPlan, g3: sandbox.G3Result, name: str, ends: Mapping[str, str]
+    ) -> Candidate:
         return Candidate(
             name=name,
             plan_id=ctx.plan_id,
@@ -710,7 +892,7 @@ class TwinPlanner:
             g2=gp.g2,
             g3=g3,
             solver={"g2": gp.g2.overall.value, "stuck": len(gp.stuck)},
-            terminations=ends,
+            terminations=dict(ends),
         )
 
     # ------------------------------------------------------------------ contrasting options (issue #154)
@@ -732,7 +914,6 @@ class TwinPlanner:
         are held at their station there until ``first`` has departed plus ``opt.contrast.margin_s``.
         Promoting ``first`` instead left the timetable order wherever nothing contended, and gave a plan
         the next greedy plans could not reproduce once accepted."""
-        before = order_of(base.decisions, trains, resource)
         holds = self._contrast_holds(base, trains, first, resource)
         # the other trains keep their frozen decisions: imposed, as the re-ordered queues would move them
         fixed, committed = self._frozen_of(ctx, impose=True)
@@ -740,6 +921,33 @@ class TwinPlanner:
         # that impose its decisions reproduce it once it is accepted
         alt = self._replan(ctx, fixed, committed, "-contrast", holds=holds)
         cand = self._greedy(ctx, alt, standing, baseline, name=f"contrast:{first}")
+        return self._finish_contrast(base, cand, trains, first, resource)
+
+    def _contrast_jobs(
+        self, ctx: PlanContext, base: Candidate
+    ) -> list[tuple[tuple[str, ...], str, str, dict[tuple[str, str], float]]]:
+        """The contrasts of a cycle (issue #154): for its most urgent decisions, the other precedence -
+        (trains, first, resource, the holds that impose it), at most ``opt.contrast.per_cycle``."""
+        out: list[tuple[tuple[str, ...], str, str, dict[tuple[str, str], float]]] = []
+        fixed = {(d.run_id, d.station) for d in [*ctx.frozen, *ctx.committed, *ctx.history]}
+        for trains, resource in ctx.decisions:
+            if len(out) >= self.contrasts:  # opt.contrast.per_cycle re-solves a cycle
+                break
+            order = order_of(base.decisions, trains, resource)
+            stations = set(resource.split("~"))
+            served = {d.run_id for d in base.decisions if d.station in stations}
+            if len(order) < 2 or not set(order) <= served:  # no precedence of the plan to reverse here
+                continue
+            holds = self._contrast_holds(base, trains, order[-1], resource)
+            if set(holds) & fixed:
+                continue  # the precedence is already decided (frozen, ordered or under way)
+            out.append((tuple(trains), order[-1], resource, holds))
+        return out
+
+    def _finish_contrast(
+        self, base: Candidate, cand: Candidate, trains: Sequence[str], first: str, resource: str
+    ) -> Contrast:
+        before = order_of(base.decisions, trains, resource)
         after = order_of(cand.decisions, trains, resource)
         reversed_ = before[0] != first and after[0] == first
         cand.solver |= {"contrast": {"first": first, "resource": resource, "reversed": reversed_}}
@@ -871,6 +1079,21 @@ class TwinPlanner:
             out.append(Contingent(etr_s=etr + extra, switch_at_s=switch, candidate=cand))
             switch = etr + extra
         return out
+
+    def _cpsat_all(
+        self, ctx: PlanContext, gp: GreedyPlan, full: GreedyPlan, standing: Directives, baseline: Any
+    ) -> tuple[list[tuple[int, Candidate | None]], list[dict[str, Any]]]:
+        """Every CP-SAT seed of the cycle, and the instances captured (run in a process of its own, #213)."""
+        mine = self.captured
+        self.captured = [] if mine is not None else None
+        try:
+            results = [
+                (k, self._cpsat(ctx, gp, full, standing, baseline, seed=k))
+                for k in range(self.alternatives + 1)
+            ]
+            return results, list(self.captured or [])
+        finally:
+            self.captured = mine
 
     def _cpsat(
         self,

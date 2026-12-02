@@ -218,6 +218,11 @@ class Observer:
         sim.env.process(self._sample_positions())
         sim.env.process(self._heartbeats())
 
+    def flush(self, until_s: float) -> None:
+        """Deliver what is due by ``until_s`` now (a feed run on as the clock goes, issue #213); it would be
+        delivered at the next event anyway, before anything reads it."""
+        self._deliver(until_s)
+
     def close(self) -> None:
         """Deliver everything still queued or held back (call after the run)."""
         for event in self._held.values():

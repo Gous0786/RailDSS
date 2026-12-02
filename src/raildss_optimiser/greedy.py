@@ -40,7 +40,7 @@ from raildss_twin import run
 from raildss_twin.layout import pair_key
 from raildss_twin.plans import Plan, day_start
 from raildss_twin.sandbox import incident_context, train_meta
-from raildss_twin.sim import Closure, Directives, RunReport, token
+from raildss_twin.sim import Closure, Directives, RunReport, Sim, token
 from raildss_verifier import engine, network
 from raildss_verifier.auditor import plan_from_trace
 from raildss_verifier.model import CandidatePlan, FrozenCall, MaintenanceBlock, Overall, Report
@@ -170,8 +170,66 @@ class GreedyDispatcher:
         Disruption options (issue #156, FR-OPT-11): ``terminations`` short-terminate or cancel trains
         (run id -> station), ``promote`` serves these trains before every class (a re-order: the crossing
         or overtaking happens at another station)."""
-        end_s = start_s + (horizon_s if horizon_s is not None else self.horizon_s)
+        directives, end_s = self.plan_directives(
+            day,
+            start_s,
+            horizon_s=horizon_s,
+            closures=closures,
+            exit_windows=exit_windows,
+            frozen=frozen,
+            policy_from_s=policy_from_s,
+            incidents=incidents,
+            entry_delays=entry_delays,
+            terminations=terminations,
+            promote=promote,
+            extra_holds=extra_holds,
+        )
         plans, _, inst = run.plans_for(self.world, day)
+        t0 = time.perf_counter()
+        report, sim = run.run_day(
+            self.world,
+            day,
+            seed=seed,
+            plans=plans,
+            until_s=end_s,
+            keep_events=True,
+            directives=directives,
+            scenario_id=f"{inst}-greedy-{plan_id}",
+        )
+        return self.plan_result(
+            day,
+            start_s,
+            end_s,
+            report,
+            sim,
+            closures=closures,
+            frozen=frozen,
+            committed=committed,
+            plan_id=plan_id,
+            terminations=terminations,
+            started=t0,
+        )
+
+    def plan_directives(
+        self,
+        day: dt.date,
+        start_s: float,
+        *,
+        horizon_s: float | None = None,
+        closures: Sequence[Closure] = (),
+        exit_windows: Mapping[str, list[tuple[float, float]]] | None = None,
+        frozen: Sequence[Decision] = (),
+        policy_from_s: float | None = None,
+        incidents: Sequence[Any] = (),
+        entry_delays: Mapping[str, float] | None = None,
+        terminations: Mapping[str, str] | None = None,
+        promote: Sequence[str] = (),
+        extra_holds: Mapping[tuple[str, str], float] | None = None,
+    ) -> tuple[Directives, float]:
+        """The twin directives of a greedy plan from ``start_s`` and the end of its run (issue #213: a fork
+        template runs part of them once and forks the rest)."""
+        end_s = start_s + (horizon_s if horizon_s is not None else self.horizon_s)
+        plans, _, _ = run.plans_for(self.world, day)
         rid = {token(p.run_id): p.run_id for p in plans}
         priority = self.priorities(plans)
         first = min(priority.values(), default=0) - 1
@@ -188,17 +246,26 @@ class GreedyDispatcher:
             incidents=list(incidents),  # known incidents: the plan's twin run applies them (issue #155)
             terminations={rid.get(r, r): s for r, s in (terminations or {}).items()},
         )
-        t0 = time.perf_counter()
-        report, sim = run.run_day(
-            self.world,
-            day,
-            seed=seed,
-            plans=plans,
-            until_s=end_s,
-            keep_events=True,
-            directives=directives,
-            scenario_id=f"{inst}-greedy-{plan_id}",
-        )
+        return directives, end_s
+
+    def plan_result(
+        self,
+        day: dt.date,
+        start_s: float,
+        end_s: float,
+        report: RunReport,
+        sim: Sim,
+        *,
+        closures: Sequence[Closure] = (),
+        frozen: Sequence[Decision] = (),
+        committed: Sequence[Decision] = (),
+        plan_id: str = "greedy",
+        terminations: Mapping[str, str] | None = None,
+        started: float | None = None,
+    ) -> GreedyPlan:
+        """The greedy plan of a finished run of :meth:`plan_directives`: decisions, holds and the G2 check."""
+        t0 = started if started is not None else time.perf_counter()
+        plans, _, _ = run.plans_for(self.world, day)
         context = CandidatePlan(
             plan_id=plan_id,
             network_version=self.net.version,

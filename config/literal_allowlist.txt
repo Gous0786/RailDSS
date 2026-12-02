@@ -225,3 +225,6 @@ src/raildss_orchestrator/__main__.py: 2  # CLI default: CP-SAT instances kept pe
 src/raildss_verifier/rules/incidents.py: 1000  # metres per km (unit conversion), not a rule value
 src/raildss_twin/detention.py: 0.1  # the share of calls above a P90 (definition of the 90th percentile), not a rule value
 src/raildss_twin/detention.py: 60  # seconds per minute (unit conversion), not a rule value
+src/raildss_twin/fork.py: 60  # seconds per minute (unit conversion), not a rule value
+src/raildss_twin/fork.py: 30  # hours of stop times a fork template is made with (to the next morning), not a rule value
+src/raildss_twin/fork.py: 2  # decimals of a run's wall time (display), not a rule value
