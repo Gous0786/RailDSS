@@ -1,4 +1,4 @@
-# Latency on the full section: reading and the REC-02 condition (issues #158, #213; DSC-06, REC-02, REC-03)
+# Latency on the full section: reading and the REC-02 condition (issues #158, #213, #170; DSC-06, REC-02, REC-03)
 
 The figures are in [time-to-quality.md](time-to-quality.md), generated from
 [`time-to-quality.json`](time-to-quality.json) by `python -m raildss_orchestrator benchmark`. This page says
@@ -14,27 +14,29 @@ hour. Every cycle that builds options is timed, as it runs:
 - **Tier 2:** the whole cycle (the optimised options, the contrasting re-solves and their verification);
 - **Disruption:** the first verified plan of a cycle a disruption triggers.
 
-8 of the 22 executable scenarios are measured (SCN-01 to SCN-08, 74 option cycles). The other 14 are pending
-and listed in the report; `benchmark latency SCN-09 ...` adds them in batches, each inside 2 h.
+All 22 executable scenarios are measured (205 option cycles): SCN-01 to SCN-08 in #213, SCN-09 to SCN-24 in
+#170 (`benchmark latency SCN-09 ...` in two batches, each inside 2 h, then `benchmark curves`).
 
 ## Result
 
-| Measure (P95) | #158: every run from midnight | #213: forked at the cycle's state | Budget |
-|---|---:|---:|---:|
-| Tier 1: first verified option | 140 s | 25.8 s (P50 6.5 s) | 10 s |
-| Tier 2: optimised options | 184 s | **29.6 s** (P50 24.8 s, max 32.7 s) | 30 s |
-| Disruption: first verified plan | 192 s (6 cycles) | 70.8 s (P50 7.2 s, 6 cycles) | 60 s |
+| Measure (P95) | #158: every run from midnight (8 scenarios) | #213: forked (SCN-01..08) | #170: forked, all 22 | Budget |
+|---|---:|---:|---:|---:|
+| Tier 1: first verified option | 140 s | 25.8 s (P50 6.5 s) | 26.9 s (P50 6.0 s, 124 cycles) | 10 s |
+| Tier 2: optimised options | 184 s | **29.6 s** (P50 24.8 s) | **29.6 s** (P50 23.8 s, max 34.7 s, 193 cycles) | 30 s |
+| Disruption: first verified plan | 192 s (6 cycles) | 70.8 s (P50 7.2 s, 6 cycles) | 74.6 s (P50 7.2 s, 12 cycles) | 60 s |
 
-- **Tier 2 is met**, narrowly: SCN-02 measured twice gave a P95 of 27.9 s and then 29.6 s over the 8
-  scenarios. The margin is the CP-SAT limit (15 s) plus 2 h of simulated time per run.
-- **Tier 1 and the disruption first plan are met wherever the greedy plan verifies.** Over the 35 routine cycles
-  whose first verified option is the greedy plan, a disruption option or a contrast, Tier 1 is P50 5.0 s,
-  P95 9.5 s and at most 12.8 s. The P95 above comes from the other 17 routine cycles: there the greedy plan
-  and the contrasts fail G2 or G3, and the first verified option is CP-SAT's, at the end of the cycle
-  (23.6-29.6 s, within Tier 2's budget). The one slow disruption cycle (SCN-06 at 08:01, 70.8 s) is the same
-  case with the disruption time limit (`opt.time_limit_s.disruption`, 60 s); the other five disruption
-  cycles give a first plan in 5.6-7.7 s.
-- 16 of the 74 cycles release no verified option at all.
+- **Tier 2 is met**, narrowly, over the whole library: the margin is the CP-SAT limit (15 s) plus 2 h of
+  simulated time per run.
+- **Tier 1 and the disruption first plan are met wherever the greedy plan verifies.** Over the 78 routine cycles
+  (of 124 with an option) whose first verified option is the greedy plan, a disruption option or a contrast,
+  Tier 1 is P50 4.2 s, P95 8.8 s and at most 12.8 s. The P95 above comes from the other 46 routine cycles:
+  there the greedy plan and the contrasts fail G2 or G3, and the first verified option is CP-SAT's, at the end
+  of the cycle (16.9-29.6 s, within Tier 2's budget). The two slow disruption cycles (70.8 s and 74.6 s) are
+  the same case with the disruption time limit (`opt.time_limit_s.disruption`, 60 s); the other ten
+  disruption cycles give a first plan in 5.2-8.8 s.
+- 69 of the 205 cycles release no verified option at all.
+- The product owner accepted the Tier 1 and disruption misses as M2 deviations on 2026-12-02; reducing how
+  often the greedy plan fails verification is an M3 follow-up ([DSC report](../kpi/dsc-m2.md)).
 
 The remaining misses are therefore not latency: they are how often the greedy plan fails verification.
 That is a plan-quality question for the next milestone, not a reason for the REC-02 fallback.
@@ -63,16 +65,16 @@ faster. The CI runs Linux. Deployment is Linux (the Docker compose files).
 
 ## CP-SAT against greedy (DSC-07)
 
-16 CP-SAT instances were captured (2 per scenario) and re-solved for 60 s, warm-started with the greedy
-schedule. With the two warm-start fixes below, 13 now have a greedy reference (6 in #158).
+44 CP-SAT instances were captured (2 per scenario) and re-solved for 60 s, warm-started with the greedy
+schedule. With the two warm-start fixes below, 38 have a greedy reference (6 in #158, 13 in #213 over SCN-01..08).
 
-- **On the 13: at 15 s CP-SAT is no worse than greedy on all 13 and better on all 13. DSC-07 is met.** Its
-  objective is a median 0.93 of greedy's at 15 s, 0.86 at 30 s and 0.77 at 60 s.
-- In the loop, where the primary solve keeps the frozen decisions and caps the delay at greedy's, all 62
-  primary solves returned a plan, and 55 were better than greedy.
-- The 3 without a reference are disruption instances (SCN-03-0, SCN-04-0, SCN-07-0): their greedy schedule
-  still cannot be cast into the instance, so they are solved cold. SCN-07-0 (a block-instrument failure) has
-  no plan in 60 s.
+- **On the 38: at 15 s CP-SAT is no worse than greedy on all 38 and better on all 38. DSC-07 is met.** Its
+  objective is a median 0.91 of greedy's at 15 s, 0.85 at 30 s and 0.73 at 60 s.
+- In the loop, where the primary solve keeps the frozen decisions and caps the delay at greedy's, all 162
+  primary solves returned a plan, and 132 were better than greedy.
+- The 6 without a reference (SCN-03-0, SCN-04-0, SCN-07-0, SCN-14-0, SCN-15-0, SCN-20-0) are instances whose
+  greedy schedule still cannot be cast into the instance, so they are solved cold. SCN-07-0 (a block-instrument
+  failure) has no plan in 60 s.
 
 ## Why the VZM-PSA fallback would not change this
 

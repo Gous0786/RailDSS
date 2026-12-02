@@ -20,6 +20,8 @@ The published network is `KTV-PSA-2025-08-r2`.
 
 ## KPIs and evaluation
 
+- [**M2 demo success criteria**](kpi/dsc-m2.md): every DSC value over library v1 against its target, with the
+  command that produced it and the deviations the product owner accepted (#170).
 - [Closed-loop replay of 2025-08-20](kpi/replay-ktv-psa-2025-08-20.md): DSS against BL-0, the M1 demo.
 - [KPIs of the v0 scenarios](kpi/scenarios-v0.md): BL-0 and the decision loop.
 - [Historical reference KPIs](kpi/historical-reference-ktv-psa.md) (BL-5, from the freight log), with

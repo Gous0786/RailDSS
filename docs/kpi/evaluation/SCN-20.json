@@ -1,0 +1,148 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+f34e65c33cb8",
+  "scenario_set": "SCN-20",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-20 --span-min 30 --out-dir docs/kpi/evaluation",
+  "generated_on": "2026-12-02",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min."
+ },
+ "rows": [
+  {
+   "scenario": "SCN-20",
+   "title": "Planned line block on DUSI-CHE (maintenance corridor) with overrun",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 77.22,
+    "A2_lop_count": 18.0,
+    "A4_mean_arrival_delay_min": 8.29,
+    "A4_max_arrival_delay_min": 99.71,
+    "A5_weighted_delay_train_min": 19394.13,
+    "A6_mean_exit_delay_min": 9.6,
+    "A6_median_exit_delay_min": 2.29,
+    "A6_p90_exit_delay_min": 40.36,
+    "A9_mean_time_lost_min": 11.22,
+    "B1_trains_exited": 175.0,
+    "C1_freight_speed_kmh": 19.38,
+    "C2_freight_detention_h": 233.61,
+    "F1_unplanned_stops": 411.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-20",
+   "title": "Planned line block on DUSI-CHE (maintenance corridor) with overrun",
+   "arm": "BL-1",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.48,
+    "A2_lop_count": 17.0,
+    "A4_mean_arrival_delay_min": 7.93,
+    "A4_max_arrival_delay_min": 99.71,
+    "A5_weighted_delay_train_min": 18787.76,
+    "A6_mean_exit_delay_min": 8.56,
+    "A6_median_exit_delay_min": 2.01,
+    "A6_p90_exit_delay_min": 32.73,
+    "A9_mean_time_lost_min": 10.17,
+    "B1_trains_exited": 175.0,
+    "C1_freight_speed_kmh": 19.22,
+    "C2_freight_detention_h": 236.92,
+    "F1_unplanned_stops": 396.0,
+    "D1_median_conflict_lead_min": 36.2,
+    "D2_resolved_before_occurrence_pct": 63.73,
+    "H1_alerts_per_controller_hour": 12.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 3,
+    "built": 34
+   },
+   "notes": "The decision loop with the greedy planner (controller practice). Window 10.75-11.25 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-20",
+   "title": "Planned line block on DUSI-CHE (maintenance corridor) with overrun",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.48,
+    "A2_lop_count": 17.0,
+    "A4_mean_arrival_delay_min": 7.93,
+    "A4_max_arrival_delay_min": 99.71,
+    "A5_weighted_delay_train_min": 18787.76,
+    "A6_mean_exit_delay_min": 8.56,
+    "A6_median_exit_delay_min": 2.01,
+    "A6_p90_exit_delay_min": 32.73,
+    "A9_mean_time_lost_min": 10.17,
+    "B1_trains_exited": 175.0,
+    "C1_freight_speed_kmh": 19.22,
+    "C2_freight_detention_h": 236.92,
+    "F1_unplanned_stops": 396.0,
+    "D1_median_conflict_lead_min": 36.2,
+    "D2_resolved_before_occurrence_pct": 63.73,
+    "H1_alerts_per_controller_hour": 12.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 4,
+    "built": 46
+   },
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 10.75-11.25 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-20",
+   "title": "Planned line block on DUSI-CHE (maintenance corridor) with overrun",
+   "arm": "BL-3",
+   "kpis": {
+    "A2_section_punctuality_pct": 81.58,
+    "A2_lop_count": 14.0,
+    "A4_mean_arrival_delay_min": 6.84,
+    "A4_max_arrival_delay_min": 71.12,
+    "A5_weighted_delay_train_min": 20296.99,
+    "A6_mean_exit_delay_min": 6.8,
+    "A6_median_exit_delay_min": 1.45,
+    "A6_p90_exit_delay_min": 26.87,
+    "A9_mean_time_lost_min": 8.4,
+    "B1_trains_exited": 172.0,
+    "C1_freight_speed_kmh": 19.23,
+    "C2_freight_detention_h": 236.69,
+    "F1_unplanned_stops": 389.0,
+    "D1_median_conflict_lead_min": 34.7,
+    "D2_resolved_before_occurrence_pct": 90.51,
+    "H1_alerts_per_controller_hour": 16.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 45,
+    "built": 45
+   },
+   "notes": "The DSS with the degraded predictor (pred.degraded noise on every ETA). Window 10.75-11.25 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-20",
+   "arm": "BL-5",
+   "kpis": {
+    "A5_weighted_delay_train_min": null,
+    "A2_section_punctuality_pct": null,
+    "A4_mean_arrival_delay_min": null,
+    "A6_mean_exit_delay_min": null,
+    "A6_p90_exit_delay_min": null,
+    "B1_trains_exited": null,
+    "C2_freight_detention_h": 322.82,
+    "F1_unplanned_stops": null,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The historical reference (K1): the freight log of the day; it has freight only, no passenger actuals. Freight log of 2025-08-09."
+  }
+ ]
+}

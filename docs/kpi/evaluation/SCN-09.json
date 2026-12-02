@@ -1,0 +1,148 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+f34e65c33cb8",
+  "scenario_set": "SCN-09",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-09 --span-min 30 --out-dir docs/kpi/evaluation",
+  "generated_on": "2026-12-02",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min."
+ },
+ "rows": [
+  {
+   "scenario": "SCN-09",
+   "title": "OHE trip on a feeding zone",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 71.6,
+    "A2_lop_count": 23.0,
+    "A4_mean_arrival_delay_min": 14.14,
+    "A4_max_arrival_delay_min": 127.79,
+    "A5_weighted_delay_train_min": 22402.54,
+    "A6_mean_exit_delay_min": 14.54,
+    "A6_median_exit_delay_min": 2.17,
+    "A6_p90_exit_delay_min": 50.52,
+    "A9_mean_time_lost_min": 16.18,
+    "B1_trains_exited": 180.0,
+    "C1_freight_speed_kmh": 19.4,
+    "C2_freight_detention_h": 256.42,
+    "F1_unplanned_stops": 474.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-09",
+   "title": "OHE trip on a feeding zone",
+   "arm": "BL-1",
+   "kpis": {
+    "A2_section_punctuality_pct": 71.6,
+    "A2_lop_count": 23.0,
+    "A4_mean_arrival_delay_min": 14.15,
+    "A4_max_arrival_delay_min": 127.79,
+    "A5_weighted_delay_train_min": 22448.96,
+    "A6_mean_exit_delay_min": 14.65,
+    "A6_median_exit_delay_min": 2.17,
+    "A6_p90_exit_delay_min": 50.52,
+    "A9_mean_time_lost_min": 16.29,
+    "B1_trains_exited": 180.0,
+    "C1_freight_speed_kmh": 19.4,
+    "C2_freight_detention_h": 256.42,
+    "F1_unplanned_stops": 474.0,
+    "D1_median_conflict_lead_min": 21.1,
+    "D2_resolved_before_occurrence_pct": 23.68,
+    "H1_alerts_per_controller_hour": 10.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 3,
+    "built": 23
+   },
+   "notes": "The decision loop with the greedy planner (controller practice). Window 13.75-14.25 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-09",
+   "title": "OHE trip on a feeding zone",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 71.6,
+    "A2_lop_count": 23.0,
+    "A4_mean_arrival_delay_min": 14.15,
+    "A4_max_arrival_delay_min": 127.79,
+    "A5_weighted_delay_train_min": 22448.97,
+    "A6_mean_exit_delay_min": 14.65,
+    "A6_median_exit_delay_min": 2.17,
+    "A6_p90_exit_delay_min": 50.52,
+    "A9_mean_time_lost_min": 16.29,
+    "B1_trains_exited": 180.0,
+    "C1_freight_speed_kmh": 19.4,
+    "C2_freight_detention_h": 256.42,
+    "F1_unplanned_stops": 472.0,
+    "D1_median_conflict_lead_min": 21.1,
+    "D2_resolved_before_occurrence_pct": 26.32,
+    "H1_alerts_per_controller_hour": 10.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 14,
+    "built": 34
+   },
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 13.75-14.25 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-09",
+   "title": "OHE trip on a feeding zone",
+   "arm": "BL-3",
+   "kpis": {
+    "A2_section_punctuality_pct": 72.84,
+    "A2_lop_count": 22.0,
+    "A4_mean_arrival_delay_min": 13.71,
+    "A4_max_arrival_delay_min": 127.79,
+    "A5_weighted_delay_train_min": 22527.61,
+    "A6_mean_exit_delay_min": 14.83,
+    "A6_median_exit_delay_min": 1.45,
+    "A6_p90_exit_delay_min": 52.27,
+    "A9_mean_time_lost_min": 16.47,
+    "B1_trains_exited": 180.0,
+    "C1_freight_speed_kmh": 19.45,
+    "C2_freight_detention_h": 255.21,
+    "F1_unplanned_stops": 463.0,
+    "D1_median_conflict_lead_min": 31.6,
+    "D2_resolved_before_occurrence_pct": 77.92,
+    "H1_alerts_per_controller_hour": 10.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 16,
+    "built": 39
+   },
+   "notes": "The DSS with the degraded predictor (pred.degraded noise on every ETA). Window 13.75-14.25 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-09",
+   "arm": "BL-5",
+   "kpis": {
+    "A5_weighted_delay_train_min": null,
+    "A2_section_punctuality_pct": null,
+    "A4_mean_arrival_delay_min": null,
+    "A6_mean_exit_delay_min": null,
+    "A6_p90_exit_delay_min": null,
+    "B1_trains_exited": null,
+    "C2_freight_detention_h": 200.03,
+    "F1_unplanned_stops": null,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The historical reference (K1): the freight log of the day; it has freight only, no passenger actuals. Freight log of 2025-08-14."
+  }
+ ]
+}

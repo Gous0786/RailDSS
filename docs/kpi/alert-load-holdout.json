@@ -1,0 +1,116 @@
+{
+ "tick_s": 60.0,
+ "tuned_on": [
+  "SCN-01",
+  "SCN-22"
+ ],
+ "scenarios": {
+  "SCN-13": {
+   "alerts": 115,
+   "hours": 24.0,
+   "controllers": 1,
+   "H1_alerts_per_controller_hour": 4.79,
+   "budget_per_hour": 6.0,
+   "within_budget": true,
+   "H2_flood_events": 0,
+   "max_in_flood_window": 4,
+   "by_priority": {
+    "P2": 115
+   },
+   "from_conflicts": 115,
+   "from_data_quality": 0,
+   "raw": {
+    "alerts": 3703,
+    "H1_alerts_per_controller_hour": 154.29,
+    "H2_flood_events": 32
+   },
+   "handled": {
+    "deduplicated": 1134,
+    "suppressed": 0,
+    "folded": 2454,
+    "rate_limited": 0
+   }
+  },
+  "SCN-16": {
+   "alerts": 125,
+   "hours": 24.0,
+   "controllers": 1,
+   "H1_alerts_per_controller_hour": 5.21,
+   "budget_per_hour": 6.0,
+   "within_budget": true,
+   "H2_flood_events": 0,
+   "max_in_flood_window": 4,
+   "by_priority": {
+    "P2": 119,
+    "P3": 6
+   },
+   "from_conflicts": 125,
+   "from_data_quality": 0,
+   "raw": {
+    "alerts": 4951,
+    "H1_alerts_per_controller_hour": 206.29,
+    "H2_flood_events": 16
+   },
+   "handled": {
+    "deduplicated": 1662,
+    "suppressed": 0,
+    "folded": 3161,
+    "rate_limited": 9
+   }
+  },
+  "SCN-19": {
+   "alerts": 125,
+   "hours": 24.0,
+   "controllers": 1,
+   "H1_alerts_per_controller_hour": 5.21,
+   "budget_per_hour": 6.0,
+   "within_budget": true,
+   "H2_flood_events": 0,
+   "max_in_flood_window": 4,
+   "by_priority": {
+    "P2": 120,
+    "P3": 5
+   },
+   "from_conflicts": 125,
+   "from_data_quality": 0,
+   "raw": {
+    "alerts": 5336,
+    "H1_alerts_per_controller_hour": 222.33,
+    "H2_flood_events": 29
+   },
+   "handled": {
+    "deduplicated": 1635,
+    "suppressed": 0,
+    "folded": 3573,
+    "rate_limited": 8
+   }
+  },
+  "SCN-24": {
+   "alerts": 125,
+   "hours": 24.0,
+   "controllers": 1,
+   "H1_alerts_per_controller_hour": 5.21,
+   "budget_per_hour": 6.0,
+   "within_budget": true,
+   "H2_flood_events": 0,
+   "max_in_flood_window": 4,
+   "by_priority": {
+    "P2": 119,
+    "P3": 6
+   },
+   "from_conflicts": 125,
+   "from_data_quality": 0,
+   "raw": {
+    "alerts": 4951,
+    "H1_alerts_per_controller_hour": 206.29,
+    "H2_flood_events": 16
+   },
+   "handled": {
+    "deduplicated": 1662,
+    "suppressed": 0,
+    "folded": 3161,
+    "rate_limited": 9
+   }
+  }
+ }
+}

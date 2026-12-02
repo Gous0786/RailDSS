@@ -1,0 +1,63 @@
+{
+ "tick_s": 60.0,
+ "tuned_on": [
+  "SCN-01",
+  "SCN-22"
+ ],
+ "scenarios": {
+  "SCN-01": {
+   "alerts": 123,
+   "hours": 24.0,
+   "controllers": 1,
+   "H1_alerts_per_controller_hour": 5.12,
+   "budget_per_hour": 6.0,
+   "within_budget": true,
+   "H2_flood_events": 0,
+   "max_in_flood_window": 4,
+   "by_priority": {
+    "P2": 117,
+    "P3": 6
+   },
+   "from_conflicts": 123,
+   "from_data_quality": 0,
+   "raw": {
+    "alerts": 3437,
+    "H1_alerts_per_controller_hour": 143.21,
+    "H2_flood_events": 54
+   },
+   "handled": {
+    "deduplicated": 982,
+    "suppressed": 0,
+    "folded": 2331,
+    "rate_limited": 7
+   }
+  },
+  "SCN-22": {
+   "alerts": 107,
+   "hours": 24.0,
+   "controllers": 1,
+   "H1_alerts_per_controller_hour": 4.46,
+   "budget_per_hour": 6.0,
+   "within_budget": true,
+   "H2_flood_events": 0,
+   "max_in_flood_window": 4,
+   "by_priority": {
+    "P2": 103,
+    "P3": 4
+   },
+   "from_conflicts": 107,
+   "from_data_quality": 0,
+   "raw": {
+    "alerts": 3285,
+    "H1_alerts_per_controller_hour": 136.88,
+    "H2_flood_events": 34
+   },
+   "handled": {
+    "deduplicated": 842,
+    "suppressed": 0,
+    "folded": 2334,
+    "rate_limited": 6
+   }
+  }
+ }
+}

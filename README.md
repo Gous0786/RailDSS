@@ -57,6 +57,8 @@ npm --prefix web ci                    # web UI dependencies
 | Disruption scenarios: KPIs under BL-0 and the loop | `uv run python -m raildss_orchestrator scenarios --report docs/kpi/scenarios-v0.md` |
 | Web UI (control chart; `G` mimic; queue, alerts, cards; `L` audit) | `npm --prefix web start` (opens http://localhost:5173) |
 | Export a day for the web UI | `uv run python -m raildss_twin chart --date 2025-08-20` |
+| M2 demo success criteria (DSC-01..12, 20..24) from the committed evidence | `uv run python -m raildss_orchestrator dsc-report --write` (`docs/kpi/dsc-m2.md`) |
+| Evaluation of library v1 (BL-0/1/2/3/5), in batches, then the management view's export | `uv run python -m raildss_orchestrator evaluate SCN-02 SCN-03 --span-min 30`, then `evaluate --merge web/public/data/evaluation.json` |
 | Running-time calibration (DSC-10) | `uv run python -m raildss_twin calibrate` (`--write` updates the report) |
 | Data checks (DQ, publication, KPI reference, manifests) | `uv run python -m raildss_etl dq --check && uv run raildss network publish --check && uv run python -m raildss_etl kpi-reference --check && uv run python tools/manifest.py --check` |
 
@@ -378,8 +380,9 @@ noisy predictor, BL-5 history) and per scenario from an **evaluation export**, w
 absolute targets of DSC-04, 05 and 09 and the acceptance criteria of the DSS arm. The export format is defined in
 [`docs/kpi/evaluation-export.md`](docs/kpi/evaluation-export.md) and `docs/kpi/evaluation.schema.json` (one document
 per run with run metadata and one row per scenario and arm); the evaluation runner (#168) is to produce it as
-`web/public/data/evaluation.json`. The committed file is the export of the multi-day replay (issue #169: BL-1 and
-BL-2 on five real days over a 6 h window, `docs/kpi/multi-day-replay.md`); a hand-made **sample**
+`web/public/data/evaluation.json`. The committed file is the evaluation of library v1 (issue #170: every
+executable scenario under BL-0, BL-1, BL-2, BL-3 and BL-5, each in its own window; `docs/kpi/evaluation/`, merged by
+`evaluate --merge`), read with the criteria in [`docs/kpi/dsc-m2.md`](docs/kpi/dsc-m2.md); a hand-made **sample**
 (`web/src/evaluation/sample.evaluation.json`, `run.sample: true`) makes the view show a SAMPLE DATA banner in its
 tests, and `tests/docs/test_evaluation_schema.py` validates both and keeps the KPI names in step with the code.
 
