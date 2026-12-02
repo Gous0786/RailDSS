@@ -83,6 +83,10 @@ def test_a_forbidden_precedence_names_the_rule() -> None:
     )
     c = Contrast(first="B", resource="S1~S2", candidate=bad, reversed=False, cost_min=None)
     assert not c.verified and c.answer() == "B first at S1~S2: not possible (VER-CON-01)"
+    good = Candidate(name="contrast:B", plan_id="p", decisions=[], holds=[], g1=None, g2=None, g3=g3(0.0))
+    # verified, but the plan it reverses is not: no cost to quote (SCN-04, issue #170)
+    c = Contrast(first="B", resource="S1~S2", candidate=good, reversed=True, cost_min=None)
+    assert c.answer() == "B first at S1~S2: verified (the plan it reverses is not)"
 
 
 # ---------------------------------------------------------------- on a real day

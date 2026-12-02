@@ -6,47 +6,63 @@
   12.0
  ],
  "bl0": {
-  "A2_section_punctuality_pct": 62.63,
-  "A2_lop_count": 37.0,
-  "A4_mean_arrival_delay_min": 20.42,
-  "A4_max_arrival_delay_min": 182.01,
-  "A5_weighted_delay_train_min": 14071.48,
-  "A6_mean_exit_delay_min": 24.38,
+  "A2_section_punctuality_pct": 65.66,
+  "A2_lop_count": 34.0,
+  "A4_mean_arrival_delay_min": 18.54,
+  "A4_max_arrival_delay_min": 230.91,
+  "A5_weighted_delay_train_min": 30512.6,
+  "A6_mean_exit_delay_min": 21.84,
   "A6_median_exit_delay_min": 4.17,
-  "A6_p90_exit_delay_min": 83.36,
-  "A9_mean_time_lost_min": 26.08,
+  "A6_p90_exit_delay_min": 84.88,
+  "A9_mean_time_lost_min": 23.54,
   "B1_trains_exited": 193.0,
-  "C1_freight_speed_kmh": 43.65,
-  "C2_freight_detention_h": 18.27,
-  "F1_unplanned_stops": 662.0
+  "C1_freight_speed_kmh": 19.12,
+  "C2_freight_detention_h": 282.26,
+  "F1_unplanned_stops": 585.0
  },
  "kpis": {
-  "A2_section_punctuality_pct": 62.63,
-  "A2_lop_count": 37.0,
-  "A4_mean_arrival_delay_min": 20.27,
-  "A4_max_arrival_delay_min": 182.01,
-  "A5_weighted_delay_train_min": 14023.85,
-  "A6_mean_exit_delay_min": 24.26,
+  "A2_section_punctuality_pct": 64.65,
+  "A2_lop_count": 35.0,
+  "A4_mean_arrival_delay_min": 18.33,
+  "A4_max_arrival_delay_min": 224.25,
+  "A5_weighted_delay_train_min": 32044.93,
+  "A6_mean_exit_delay_min": 23.22,
   "A6_median_exit_delay_min": 4.17,
-  "A6_p90_exit_delay_min": 84.45,
-  "A9_mean_time_lost_min": 25.96,
+  "A6_p90_exit_delay_min": 86.26,
+  "A9_mean_time_lost_min": 24.92,
   "B1_trains_exited": 193.0,
-  "C1_freight_speed_kmh": 43.39,
-  "C2_freight_detention_h": 19.53,
-  "F1_unplanned_stops": 617.0,
-  "D1_median_conflict_lead_min": 42.1,
-  "D2_resolved_before_occurrence_pct": 57.62,
-  "H1_alerts_per_controller_hour": 131.17,
-  "H2_flood_events": 14.0
+  "C1_freight_speed_kmh": 18.32,
+  "C2_freight_detention_h": 302.83,
+  "F1_unplanned_stops": 500.0,
+  "D1_median_conflict_lead_min": 42.6,
+  "D2_resolved_before_occurrence_pct": 70.44,
+  "H1_alerts_per_controller_hour": 3.67,
+  "H2_flood_events": 0.0
  },
  "plans_verified": {
-  "verified": 113,
-  "built": 266
+  "verified": 265,
+  "built": 359
  },
- "plans": 145,
- "recommendations_accepted": 164,
- "orders": 156,
+ "plans": 177,
+ "recommendations_accepted": 158,
+ "orders": 182,
  "head_on": 0,
  "deadlocks": 0,
- "wall_s": 5416
+ "freight": {
+  "BL-2": {
+   "transit_median_h": 9.726006100750467,
+   "transit_n": 42,
+   "vzm_p90_min": 116.85007076660791,
+   "vzm_share_long": 0.27906976744186046,
+   "vzm_calls": 43
+  },
+  "BL-0": {
+   "transit_median_h": 8.391774346494078,
+   "transit_n": 42,
+   "vzm_p90_min": 116.85007076660791,
+   "vzm_share_long": 0.3023255813953488,
+   "vzm_calls": 43
+  }
+ },
+ "wall_s": 5050
 }

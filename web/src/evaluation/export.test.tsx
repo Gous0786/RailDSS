@@ -1,42 +1,34 @@
-// The management view reads the committed evaluation export: the multi-day replay of issue #169.
+// The management view reads the committed evaluation export: library v1 through the harness (issue #170).
 
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/evaluation.json?raw";
 import { EvaluationView } from "./EvaluationView";
-import { ALL, type EvalDoc, armsIn, cell, commonScenarios, dscChecks, isSample, KPI_DEFS, scenarios } from "./evaluation";
+import { ALL, type EvalDoc, armsIn, commonScenarios, dscChecks, isSample, scenarios } from "./evaluation";
 
 const doc = JSON.parse(raw) as EvalDoc;
 
-describe("the committed export (the multi-day replay)", () => {
-  it("is a real export of five real days with BL-0, BL-1, BL-2 and the history", () => {
+describe("the committed export (library v1)", () => {
+  it("is a real export of the library v1 scenarios with every arm", () => {
     expect(isSample(doc)).toBe(false);
-    expect(doc.run.scenario_set).toBe("real-days-multi-day");
-    expect(doc.run.window).toEqual({ from_h: 6, to_h: 12 });
-    expect(scenarios(doc).map((s) => s.id)).toEqual([
-      "day 2025-08-05",
-      "day 2025-08-12",
-      "day 2025-08-15",
-      "day 2025-08-20",
-      "day 2025-08-22",
-    ]);
-    expect(armsIn(doc, "day 2025-08-12")).toEqual(["BL-0", "BL-1", "BL-2", "BL-5"]);
-    expect(commonScenarios(doc)).toHaveLength(5); // every day has both loop arms
+    expect(doc.run.scenario_set).toBe("library-v1");
+    const ids = scenarios(doc).map((s) => s.id);
+    expect(ids.length).toBeGreaterThanOrEqual(20);
+    expect(ids).toContain("SCN-01");
+    expect(ids).toContain("SCN-24");
+    expect(armsIn(doc, "SCN-05")).toEqual(["BL-0", "BL-1", "BL-2", "BL-3", "BL-5"]);
+    expect(commonScenarios(doc).length).toBeGreaterThanOrEqual(20); // every loop arm on each scenario
   });
 
-  it("has the DSS weighted delay below BL-0 on most days", () => {
-    const a5 = KPI_DEFS.find((d) => d.key === "A5_weighted_delay_train_min")!;
-    const deltas = scenarios(doc).map((s) => cell(doc, s.id, "BL-2", a5).delta as number);
-    expect(deltas.filter((d) => d < 0).length).toBeGreaterThanOrEqual(3);
+  it("gives the acceptance checks over the library", () => {
     const checks = dscChecks(doc, ALL);
     expect(checks.find((c) => c.dsc === "DSC-01")).toBeDefined();
   });
 
-  it("renders without the sample banner, with the days in the scenario selector", () => {
+  it("renders without the sample banner, with the scenarios in the selector", () => {
     const html = renderToString(<EvaluationView doc={doc} error="" onClose={() => {}} />);
     expect(html).not.toContain("SAMPLE DATA");
-    expect(html).toContain("real-days-multi-day");
-    expect(html).toContain("Real day 2025-08-12, loop window 6-12 h");
-    expect(html).toContain("Mean over day 2025-08-05, day 2025-08-12");
+    expect(html).toContain("library-v1");
+    expect(html).toContain("DN line blocked CPP-SGDM"); // SCN-05 in the scenario selector
   });
 });

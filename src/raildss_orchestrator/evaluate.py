@@ -20,7 +20,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -207,7 +207,8 @@ def markdown(sc: Scenario, rows: list[dict[str, Any]], generated_by: str) -> str
 
 def run_scenarios(
     world: run.World, ids: Sequence[str], *, arms: Sequence[str] = ARMS, span_s: float = SPAN_S
-) -> list[tuple[Scenario, list[dict[str, Any]]]]:
+) -> Iterator[tuple[Scenario, list[dict[str, Any]]]]:
+    """Each scenario's rows as soon as it is done (a batch that stops keeps the scenarios it finished)."""
     library = {s.id: s for s in scenario.load_library_v1() if s.executable}
     missing = [i for i in ids if i not in library]
     if missing:
@@ -216,4 +217,19 @@ def run_scenarios(
     if unknown:
         raise ValueError(f"unknown arms {unknown}; the arms are {', '.join(ARMS)}")
     assert set(LOOPS) <= set(LOOP_ARMS)
-    return [(library[i], evaluate(world, library[i], arms=arms, span_s=span_s)) for i in ids]
+    return ((library[i], evaluate(world, library[i], arms=arms, span_s=span_s)) for i in ids)
+
+
+def merge(out_dir: Path, world: run.World, *, generated_by: str) -> dict[str, Any]:
+    """One export of every scenario evaluated in ``out_dir`` (``SCN-*.json``, run in batches): what the
+    management view reads (issue #170)."""
+    docs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(out_dir.glob("SCN-*.json"))]
+    rows = [r for d in docs for r in d["rows"]]
+    windows = sorted({d["run"]["notes"].rsplit("Loop window ", 1)[-1].rstrip(".") for d in docs})
+    out = export(rows, world, scenario_set="library-v1", generated_by=generated_by, span_s=SPAN_S)
+    out["run"]["notes"] = (
+        f"{len(docs)} scenarios of library v1, each run on its own (its seed, day instance and "
+        "disruptions; every arm of a scenario runs the same day, demand and disruptions). Loop window "
+        f"{', '.join(windows)}."
+    )
+    return out

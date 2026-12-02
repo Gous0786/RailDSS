@@ -88,12 +88,31 @@ def _alert_load(args: argparse.Namespace) -> int:
     ids = args.ids or alert_load.NOMINAL
     rows = [(library[i], alert_load.run_day(world, library[i], tick_s=args.tick_s)) for i in ids]
     text = alert_load.render(rows, tick_s=args.tick_s)
+    if args.json is not None:
+        doc = {
+            "tick_s": args.tick_s,
+            "tuned_on": list(alert_load.NOMINAL),
+            "scenarios": alert_load.summary(rows),
+        }
+        args.json.write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8", newline="\n")
+        print(f"wrote {args.json}")
     if args.report is not None:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {args.report}")
     else:
         sys.stdout.write(text)
+    return 0
+
+
+def _dsc_report(args: argparse.Namespace) -> int:
+    from raildss_orchestrator import dsc
+
+    if args.write:
+        dsc.write()
+        print(f"wrote {dsc.REPORT}")
+    else:
+        sys.stdout.write(dsc.render(dsc.Evidence.load()))
     return 0
 
 
@@ -115,9 +134,12 @@ def _whatif(args: argparse.Namespace) -> int:
 
 
 def _evaluate(args: argparse.Namespace) -> int:
-    """Issue #168: every arm of each scenario; a JSON export and a Markdown report per scenario."""
+    """Issue #168: every arm of each scenario; a JSON export and a Markdown report per scenario, written as
+    each scenario is done. ``--merge`` joins every scenario of ``--out-dir`` into one export (issue #170)."""
     from raildss_orchestrator import evaluate
 
+    if not args.ids and args.merge is None:
+        sys.exit("give scenario ids, or --merge PATH")
     world = run.load_world()
     arms = tuple(args.arm) if args.arm else evaluate.ARMS
     span_s = args.span_min * SECONDS_PER_MIN
@@ -125,9 +147,9 @@ def _evaluate(args: argparse.Namespace) -> int:
         ["python -m raildss_orchestrator evaluate", *args.ids]
         + [f"--arm {a}" for a in args.arm or []]
         + [f"--span-min {args.span_min:g}", f"--out-dir {args.out_dir.as_posix()}"]
+        + ([f"--merge {args.merge.as_posix()}"] if args.merge is not None else [])
     )
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    every: list[dict[str, Any]] = []
     for sc, rows in evaluate.run_scenarios(world, args.ids, arms=arms, span_s=span_s):
         doc = evaluate.export(rows, world, scenario_set=sc.id, generated_by=command, span_s=span_s)
         (args.out_dir / f"{sc.id}.json").write_text(
@@ -137,12 +159,11 @@ def _evaluate(args: argparse.Namespace) -> int:
             evaluate.markdown(sc, rows, command), encoding="utf-8", newline=NEWLINE
         )
         print(f"wrote {args.out_dir / sc.id}.json and .md")
-        every += rows
-    if len(args.ids) > 1:  # all scenarios of the run in one export, as the management view reads it
-        doc = evaluate.export(every, world, scenario_set="library-v1", generated_by=command, span_s=span_s)
-        (args.out_dir / "evaluation.json").write_text(
-            json.dumps(doc, indent=1) + NEWLINE, encoding="utf-8", newline=NEWLINE
-        )
+    if args.merge is not None:  # every scenario evaluated so far, in one export (issue #170)
+        merged = evaluate.merge(args.out_dir, world, generated_by=command)
+        args.merge.write_text(json.dumps(merged, indent=1) + NEWLINE, encoding="utf-8", newline=NEWLINE)
+        print(f"wrote {args.merge} ({len(merged['rows'])} rows)")
+        return 0
     return 0
 
 
@@ -298,10 +319,13 @@ def main(argv: list[str] | None = None) -> int:
     wf.add_argument("--arm", action="append", choices=["BL-1", "DSS"], help="arm to export (default both)")
     wf.add_argument("--span-min", type=float, default=None, help="length of the loop window in minutes")
     wf.add_argument("--out", type=Path, default=Path("web/public/data"), help="directory of the web data")
+    dr = sub.add_parser("dsc-report", help="the M2 demo success criteria from the committed evidence (#170)")
+    dr.add_argument("--write", action="store_true", help="write docs/kpi/dsc-m2.md (default: print it)")
     al = sub.add_parser("alert-load", help="alert load (H1, H2) of the DSS chain on the nominal days (#163)")
     al.add_argument("ids", nargs="*", help="scenario ids (default SCN-01 SCN-22)")
     al.add_argument("--tick-s", type=float, default=60.0, help="clock step over the day")
     al.add_argument("--report", type=Path, default=None, help="write the Markdown report here")
+    al.add_argument("--json", type=Path, default=None, help="write the KPIs per scenario here (#170)")
     sc = sub.add_parser("scenarios", help="KPIs of the v0 scenarios under BL-0 and the loop (issue #57)")
     sc.add_argument("ids", nargs="*", help="scenario ids (default: every executable one of library v1)")
     sc.add_argument("--no-loop", action="store_true", help="BL-0 only")
@@ -311,10 +335,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     sc.add_argument("--report", type=Path, default=None, help="write the Markdown report here")
     ev = sub.add_parser("evaluate", help="a scenario under BL-0, BL-1, BL-2, BL-3 and BL-5 (issue #168)")
-    ev.add_argument("ids", nargs="+", help="scenario ids of library v1")
+    ev.add_argument("ids", nargs="*", help="scenario ids of library v1")
     ev.add_argument("--arm", action="append", choices=["BL-0", "BL-1", "BL-2", "BL-3", "BL-5"])
     ev.add_argument("--span-min", type=float, default=30.0, help="loop window length, min")
     ev.add_argument("--out-dir", type=Path, default=Path("docs/kpi/evaluation"), help="where to write")
+    ev.add_argument(
+        "--merge", type=Path, default=None, help="write one export of every scenario in --out-dir here (#170)"
+    )
     bm = sub.add_parser("benchmark", help="latency on the full section and time-to-quality curves (#158)")
     bm.add_argument("action", choices=["latency", "curves", "report"])
     bm.add_argument(
@@ -339,6 +366,8 @@ def main(argv: list[str] | None = None) -> int:
         return _whatif(args)
     if args.cmd == "alert-load":
         return _alert_load(args)
+    if args.cmd == "dsc-report":
+        return _dsc_report(args)
     if args.cmd == "scenarios":
         return _scenarios(args)
     if args.cmd == "audit-replay":

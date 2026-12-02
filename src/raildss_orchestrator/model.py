@@ -202,6 +202,8 @@ class Contrast:
             return f"{self.first} first at {self.resource}: not possible ({rules})"
         if not self.reversed:
             return f"{self.first} first at {self.resource}: the plan keeps the same order"
+        if self.cost_min is None:  # the plan it is set against is not verified: no cost to quote (#170)
+            return f"{self.first} first at {self.resource}: verified (the plan it reverses is not)"
         return f"{self.first} first at {self.resource}: verified, {self.cost_min:+.1f} passenger delay-min"
 
 

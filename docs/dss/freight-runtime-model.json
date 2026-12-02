@@ -1,0 +1,18 @@
+{
+ "train_days": 20,
+ "test_days": 7,
+ "runs": 4979,
+ "metrics": {
+  "long_run_min": 60.0,
+  "mae_model_min": 7.788398374505624,
+  "mae_empirical_min": 8.319441654950793,
+  "mae_block_min": 8.285197830889738,
+  "mae_oracle_min": 8.06386824663587,
+  "coverage_model": 0.8001606748343041,
+  "coverage_empirical": 0.8212492468367142,
+  "long_share_runs": 0.038762803775858605,
+  "long_share_error": 0.3613544596774596,
+  "gain_empirical": 0.06383160102206531,
+  "gain_block": 0.05996229257579033
+ }
+}

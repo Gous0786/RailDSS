@@ -1,0 +1,61 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+f34e65c33cb8",
+  "scenario_set": "SCN-11",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-11 --span-min 30 --out-dir docs/kpi/evaluation",
+  "generated_on": "2026-12-02",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min."
+ },
+ "rows": [
+  {
+   "scenario": "SCN-11",
+   "title": "Unplanned special train inserted at KTV",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 69.89,
+    "A2_lop_count": 28.0,
+    "A4_mean_arrival_delay_min": 12.71,
+    "A4_max_arrival_delay_min": 97.54,
+    "A5_weighted_delay_train_min": 20900.17,
+    "A6_mean_exit_delay_min": 11.97,
+    "A6_median_exit_delay_min": 3.61,
+    "A6_p90_exit_delay_min": 47.87,
+    "A9_mean_time_lost_min": 13.31,
+    "B1_trains_exited": 199.0,
+    "C1_freight_speed_kmh": 21.58,
+    "C2_freight_detention_h": 242.78,
+    "F1_unplanned_stops": 624.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-11",
+   "arm": "BL-5",
+   "kpis": {
+    "A5_weighted_delay_train_min": null,
+    "A2_section_punctuality_pct": null,
+    "A4_mean_arrival_delay_min": null,
+    "A6_mean_exit_delay_min": null,
+    "A6_p90_exit_delay_min": null,
+    "B1_trains_exited": null,
+    "C2_freight_detention_h": 384.1,
+    "F1_unplanned_stops": null,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The historical reference (K1): the freight log of the day; it has freight only, no passenger actuals. Freight log of 2025-08-18."
+  }
+ ]
+}

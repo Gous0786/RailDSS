@@ -146,3 +146,13 @@ def test_the_feed_that_runs_on_delivers_what_a_feed_simulated_again_delivers(wor
     rest = [r for r in _resimulated(world, after, until_s) if r[0] > cut]
     expected = [(t, raw) for when, t, raw in first + rest if when <= origin + dt.timedelta(seconds=until_s)]
     assert got == expected
+
+
+def test_every_hour_the_greedy_hint_run_may_stop_on_is_a_stop_time() -> None:
+    """The hint run goes to HINT_END_S and ends on the first hour its window's trains have gone; that hour
+    must be on the template grid, on every platform (issue #170: SCN-09's OHE trip ended one at 34 h)."""
+    from raildss_orchestrator.twin import HINT_END_S
+    from raildss_twin.fork import stop_grid
+
+    grid = set(stop_grid())
+    assert all(float(h * 3600) in grid for h in range(int(HINT_END_S // 3600) + 1))

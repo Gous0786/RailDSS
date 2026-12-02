@@ -1,0 +1,148 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+f34e65c33cb8",
+  "scenario_set": "SCN-13",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-13 --span-min 30 --out-dir docs/kpi/evaluation",
+  "generated_on": "2026-12-02",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min."
+ },
+ "rows": [
+  {
+   "scenario": "SCN-13",
+   "title": "Long freight against short lines (CPP line 1 = 390 m, PDU siding = 300 m)",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.05,
+    "A2_lop_count": 18.0,
+    "A4_mean_arrival_delay_min": 14.99,
+    "A4_max_arrival_delay_min": 347.44,
+    "A5_weighted_delay_train_min": 23639.71,
+    "A6_mean_exit_delay_min": 18.01,
+    "A6_median_exit_delay_min": 2.17,
+    "A6_p90_exit_delay_min": 49.18,
+    "A9_mean_time_lost_min": 19.68,
+    "B1_trains_exited": 173.0,
+    "C1_freight_speed_kmh": 19.61,
+    "C2_freight_detention_h": 236.14,
+    "F1_unplanned_stops": 404.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-13",
+   "title": "Long freight against short lines (CPP line 1 = 390 m, PDU siding = 300 m)",
+   "arm": "BL-1",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.05,
+    "A2_lop_count": 18.0,
+    "A4_mean_arrival_delay_min": 16.2,
+    "A4_max_arrival_delay_min": 339.86,
+    "A5_weighted_delay_train_min": 23085.69,
+    "A6_mean_exit_delay_min": 16.4,
+    "A6_median_exit_delay_min": 2.17,
+    "A6_p90_exit_delay_min": 40.62,
+    "A9_mean_time_lost_min": 18.07,
+    "B1_trains_exited": 173.0,
+    "C1_freight_speed_kmh": 19.72,
+    "C2_freight_detention_h": 234.08,
+    "F1_unplanned_stops": 366.0,
+    "D1_median_conflict_lead_min": 51.0,
+    "D2_resolved_before_occurrence_pct": 71.26,
+    "H1_alerts_per_controller_hour": 10.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 3,
+    "built": 18
+   },
+   "notes": "The decision loop with the greedy planner (controller practice). Window 11.00-11.50 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-13",
+   "title": "Long freight against short lines (CPP line 1 = 390 m, PDU siding = 300 m)",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.05,
+    "A2_lop_count": 18.0,
+    "A4_mean_arrival_delay_min": 16.2,
+    "A4_max_arrival_delay_min": 339.86,
+    "A5_weighted_delay_train_min": 23085.69,
+    "A6_mean_exit_delay_min": 16.4,
+    "A6_median_exit_delay_min": 2.17,
+    "A6_p90_exit_delay_min": 40.62,
+    "A9_mean_time_lost_min": 18.07,
+    "B1_trains_exited": 173.0,
+    "C1_freight_speed_kmh": 19.72,
+    "C2_freight_detention_h": 234.08,
+    "F1_unplanned_stops": 366.0,
+    "D1_median_conflict_lead_min": 51.0,
+    "D2_resolved_before_occurrence_pct": 71.26,
+    "H1_alerts_per_controller_hour": 10.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 4,
+    "built": 34
+   },
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 11.00-11.50 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-13",
+   "title": "Long freight against short lines (CPP line 1 = 390 m, PDU siding = 300 m)",
+   "arm": "BL-3",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.05,
+    "A2_lop_count": 18.0,
+    "A4_mean_arrival_delay_min": 16.2,
+    "A4_max_arrival_delay_min": 339.86,
+    "A5_weighted_delay_train_min": 23085.69,
+    "A6_mean_exit_delay_min": 16.4,
+    "A6_median_exit_delay_min": 2.17,
+    "A6_p90_exit_delay_min": 40.62,
+    "A9_mean_time_lost_min": 18.07,
+    "B1_trains_exited": 173.0,
+    "C1_freight_speed_kmh": 19.72,
+    "C2_freight_detention_h": 234.08,
+    "F1_unplanned_stops": 367.0,
+    "D1_median_conflict_lead_min": 30.6,
+    "D2_resolved_before_occurrence_pct": 86.14,
+    "H1_alerts_per_controller_hour": 12.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 3,
+    "built": 33
+   },
+   "notes": "The DSS with the degraded predictor (pred.degraded noise on every ETA). Window 11.00-11.50 h; executed 0 head-on, 0 deadlocks."
+  },
+  {
+   "scenario": "SCN-13",
+   "arm": "BL-5",
+   "kpis": {
+    "A5_weighted_delay_train_min": null,
+    "A2_section_punctuality_pct": null,
+    "A4_mean_arrival_delay_min": null,
+    "A6_mean_exit_delay_min": null,
+    "A6_p90_exit_delay_min": null,
+    "B1_trains_exited": null,
+    "C2_freight_detention_h": 300.57,
+    "F1_unplanned_stops": null,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The historical reference (K1): the freight log of the day; it has freight only, no passenger actuals. Freight log of 2025-08-04."
+  }
+ ]
+}

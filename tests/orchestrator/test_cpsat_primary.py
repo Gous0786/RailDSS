@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from typing import Any
 
 from raildss_optimiser.greedy import Decision
 from raildss_orchestrator.loop import Orchestrator
@@ -58,3 +59,21 @@ def test_cpsat_carries_the_rolling_plan_only_when_verified_and_never_worse_than_
     assert any("Rolling plan by CP-SAT" in r for r in rows) or not any(
         c.solver.get("primary") for cy in summary.cycles for c in cy.candidates
     )
+
+
+def test_a_state_the_ir_cannot_take_gives_no_cpsat_plan_not_a_crash(monkeypatch: Any) -> None:
+    """SCN-14 (issue #170): a train whose twin path the IR cannot take; the cycle falls back to greedy."""
+    from types import SimpleNamespace
+
+    from raildss_twin import displib
+    from raildss_twin.sim import Directives
+
+    def refuse(*_a: Any, **_k: Any) -> Any:
+        raise ValueError("12704@2025-08-17: occupations ['BL:KBM~TIU/UP'] are not a path of its operations")
+
+    monkeypatch.setattr(displib, "build_instance", refuse)
+    monkeypatch.setattr(displib, "snapshot_from_occupancy", lambda *_a, **_k: None)
+    planner = TwinPlanner(run.load_world(), DAY, planner="cpsat", time_limit_s=1)
+    ctx = SimpleNamespace(now_s=8 * 3600.0, incidents=(), entry_delays={}, closures=(), exit_windows={})
+    full = SimpleNamespace(occupancy=[])
+    assert planner._cpsat(ctx, full, Directives(), None, seed=0) is None  # type: ignore[arg-type]

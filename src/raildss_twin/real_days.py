@@ -37,6 +37,30 @@ def _median(values: list[float]) -> float | None:
     return statistics.median(values) if values else None
 
 
+def freight_metrics(sim: Any, world: run.World, reference: dict[str, Any]) -> dict[str, Any]:
+    """Freight through-transit (loads calling at BL-5's number of section stations or more) and the dwell at
+    VZM of a run, as BL-5 counts them (DSC-20..22)."""
+    layout = world.layout
+    min_stations = int(reference["parameters"]["through_transit_min_stations"])  # as BL-5 counts them
+    through = [
+        (t.exit_s - t.plan.entry_s) / SECONDS_PER_HOUR
+        for t in sim.trains
+        if t.plan.kind == "freight"
+        and t.exit_s is not None
+        and t.plan.entry_s >= 0
+        and sum(1 for n in t.plan.nodes if not layout.ops[n.op].is_halt) >= min_stations
+    ]
+    dwell = station_dwell(sim, DWELL_OP)
+    long_min = float(reference["parameters"]["long_dwell_min"])
+    return {
+        "transit_median_h": _median(through),
+        "transit_n": len(through),
+        "vzm_p90_min": _q(dwell, P90),
+        "vzm_share_long": (sum(1 for x in dwell if x > long_min) / len(dwell)) if dwell else None,
+        "vzm_calls": len(dwell),
+    }
+
+
 def day_row(world: run.World, sc: scenario.Scenario, reference: dict[str, Any]) -> dict[str, Any]:
     """The comparison row of one real day (``sc`` is one of ``scenario.day_scenarios(SCN-22)``)."""
     kw = scenario.run_kwargs(sc, world)
@@ -52,31 +76,19 @@ def day_row(world: run.World, sc: scenario.Scenario, reference: dict[str, Any]) 
         setup=kw["setup"],
         sim_out=sims,
     )
-    sim = sims[0]
-    layout = world.layout
-    min_stations = int(reference["parameters"]["through_transit_min_stations"])  # as BL-5 counts them
-    through = [
-        (t.exit_s - t.plan.entry_s) / SECONDS_PER_HOUR
-        for t in sim.trains
-        if t.plan.kind == "freight"
-        and t.exit_s is not None
-        and t.plan.entry_s >= 0
-        and sum(1 for n in t.plan.nodes if not layout.ops[n.op].is_halt) >= min_stations
-    ]
-    dwell = station_dwell(sim, DWELL_OP)
-    long_min = float(reference["parameters"]["long_dwell_min"])
+    m = freight_metrics(sims[0], world, reference)
     day = sc.wtt_date.isoformat()
     hist_t = reference["through_transit_h"]["by_day"].get(day, {})
     hist_d = reference["dwell_min"]["by_day"].get(day, {}).get(DWELL_OP, {})
     return {
         "day": day,
-        "twin_transit_median_h": _median(through),
-        "twin_transit_n": len(through),
+        "twin_transit_median_h": m["transit_median_h"],
+        "twin_transit_n": m["transit_n"],
         "hist_transit_median_h": hist_t.get("median"),
         "hist_transit_n": hist_t.get("n"),
-        "twin_vzm_p90_min": _q(dwell, P90),
-        "twin_vzm_share_long": (sum(1 for x in dwell if x > long_min) / len(dwell)) if dwell else None,
-        "twin_vzm_calls": len(dwell),
+        "twin_vzm_p90_min": m["vzm_p90_min"],
+        "twin_vzm_share_long": m["vzm_share_long"],
+        "twin_vzm_calls": m["vzm_calls"],
         "hist_vzm_p90_min": hist_d.get("p90"),
         "hist_vzm_share_long": hist_d.get("share_over_long"),
         "twin_a2_pct": report.kpis["A2_section_punctuality_pct"],
