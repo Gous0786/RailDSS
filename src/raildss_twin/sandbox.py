@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import datetime as dt
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -31,7 +32,7 @@ from pydantic import BaseModel, Field
 from raildss_common.envelope import EventType
 from raildss_params import Register
 from raildss_twin import displib, run
-from raildss_twin.plans import day_start
+from raildss_twin.plans import Plan, day_start
 from raildss_twin.sim import Deadlock, Directives, RunReport, Sim, token
 from raildss_verifier import network
 from raildss_verifier.auditor import TrainMeta, audit, plan_from_trace
@@ -216,6 +217,44 @@ def _deadlock_violations(report: RunReport, start_s: float) -> list[G3Violation]
     return out
 
 
+@dataclass
+class BaselineDigest:
+    """What a G3 judgement needs of the baseline run (issue #213): a forked baseline comes back as this, not
+    as its whole simulation. ``kpis`` are the window KPIs (:func:`kpis`) over ``start_s``-``end_s``."""
+
+    report: RunReport
+    start_s: float
+    end_s: float
+    kpis: dict[str, float]
+
+
+def digest(report: RunReport, sim: Sim, day: dt.date, start_s: float, end_s: float) -> BaselineDigest:
+    return BaselineDigest(report, start_s, end_s, kpis(sim, day, start_s, end_s))
+
+
+def replay_directives(
+    plans: list[Plan], start_s: float, plan: SandboxPlan, standing: Directives | None
+) -> Directives:
+    """The directives a plan is replayed under: what already holds in the world (``standing``) and the
+    plan's holds, lines and short-terminations."""
+    # plans name trains as the trace does (no spaces); the twin keys them by run id
+    rid = {token(p.run_id): p.run_id for p in plans} | {p.run_id: p.run_id for p in plans}
+    held = standing or Directives()
+    return Directives(
+        holds=held.holds | {(rid.get(h.run_id, h.run_id), h.station): h.until_s for h in plan.holds},
+        lines=held.lines | {(rid.get(c.run_id, c.run_id), c.station): c.line_no for c in plan.lines},
+        from_s=min(start_s, held.from_s) if standing else start_s,
+        priority=held.priority,
+        closures=list(held.closures),
+        exit_windows=dict(held.exit_windows),
+        # the incidents and late entries the world knows of apply under the plan as in the baseline (#155)
+        entry_delays=dict(held.entry_delays),
+        incidents=list(held.incidents),
+        terminations=held.terminations
+        | {rid.get(r, r): s for r, s in plan.terminations.items()},  # issue #156
+    )
+
+
 def replay(
     world: run.World,
     day: dt.date,
@@ -227,7 +266,7 @@ def replay(
     net: network.Network | None = None,
     register: Register | None = None,
     standing: Directives | None = None,
-    baseline: tuple[RunReport, Sim] | None = None,
+    baseline: tuple[RunReport, Sim] | BaselineDigest | None = None,
 ) -> G3Result:
     """Fork at ``start_s``, replay ``plan`` over the horizon, and judge it (G3, deterministic).
 
@@ -249,23 +288,7 @@ def replay(
             directives=standing,
             scenario_id=f"{inst}-g3-baseline",
         )
-    base_report, base = baseline
-    # plans name trains as the trace does (no spaces); the twin keys them by run id
-    rid = {token(p.run_id): p.run_id for p in plans} | {p.run_id: p.run_id for p in plans}
-    held = standing or Directives()
-    directives = Directives(
-        holds=held.holds | {(rid.get(h.run_id, h.run_id), h.station): h.until_s for h in plan.holds},
-        lines=held.lines | {(rid.get(c.run_id, c.run_id), c.station): c.line_no for c in plan.lines},
-        from_s=min(start_s, held.from_s) if standing else start_s,
-        priority=held.priority,
-        closures=list(held.closures),
-        exit_windows=dict(held.exit_windows),
-        # the incidents and late entries the world knows of apply under the plan as in the baseline (#155)
-        entry_delays=dict(held.entry_delays),
-        incidents=list(held.incidents),
-        terminations=held.terminations
-        | {rid.get(r, r): s for r, s in plan.terminations.items()},  # issue #156
-    )
+    directives = replay_directives(plans, start_s, plan, standing)
     report, sim = run.run_day(
         world,
         day,
@@ -275,6 +298,35 @@ def replay(
         directives=directives,
         scenario_id=f"{inst}-g3-{plan.plan_id}",
     )
+    return judge(day, start_s, end_s, plan, report, sim, baseline, snapshot=snapshot, net=net, register=reg)
+
+
+def judge(
+    day: dt.date,
+    start_s: float,
+    end_s: float,
+    plan: SandboxPlan,
+    report: RunReport,
+    sim: Sim,
+    baseline: tuple[RunReport, Sim] | BaselineDigest | None,
+    *,
+    snapshot: displib.Snapshot | None,
+    net: network.Network,
+    register: Register,
+) -> G3Result:
+    """G3 of a plan replayed in ``sim`` (``report``) against the baseline: the rule catalogue on the
+    executed trace in the window, the deadlocks and stuck trains, the window KPIs and the departures."""
+    reg = register
+    base: Sim | None
+    if baseline is None:  # judged against the baseline later (:func:`with_baseline`, issue #213)
+        base_report, base, base_k = None, None, None
+    elif isinstance(baseline, BaselineDigest):
+        base_report, base, base_k = baseline.report, None, baseline.kpis
+        if (baseline.start_s, baseline.end_s) != (start_s, end_s):
+            raise ValueError("the baseline digest is for another window")
+    else:
+        base_report, base = baseline
+        base_k = kpis(base, day, start_s, end_s)
     context = CandidatePlan(
         plan_id=plan.plan_id,
         network_version=net.version,
@@ -331,7 +383,7 @@ def replay(
         for s in report.stuck
     ]
     violations.sort(key=lambda v: (v.time_s, v.rule_id, v.trains))
-    base_k, plan_k = kpis(base, day, start_s, end_s), kpis(sim, day, start_s, end_s)
+    plan_k = kpis(sim, day, start_s, end_s)
     status: Literal["PASS", "PASS_WITH_WARN", "FAIL"] = (
         "FAIL" if violations else "PASS_WITH_WARN" if warnings else "PASS"
     )
@@ -352,10 +404,10 @@ def replay(
         status=status,
         violations=violations,
         warnings=warnings,
-        kpis={"baseline": base_k, "plan": plan_k, "delta": _delta(plan_k, base_k)},
+        kpis={"baseline": base_k or {}, "plan": plan_k, "delta": _delta(plan_k, base_k) if base_k else {}},
         trace_hash=report.trace_hash,
-        baseline_trace_hash=base_report.trace_hash,
-        snapshot_mismatch=_mismatch(snapshot, base) if snapshot is not None else [],
+        baseline_trace_hash=base_report.trace_hash if base_report is not None else "",
+        snapshot_mismatch=_mismatch(snapshot, base) if snapshot is not None and base is not None else [],
         departures=[
             Departure(run_id=t.run_id, station=c.op, line_no=c.line_no, dep_s=c.dep_s)
             for t in realised.trains
@@ -374,6 +426,18 @@ def departures(
         sim.events, train_meta(sim), network.as_worked(net, sim.slw_log), day_start(day), register=register
     )
     return {(token(t.run_id), c.op): c.dep_s for t in realised.trains for c in t.calls[:-1]}
+
+
+def with_baseline(g3: G3Result, baseline: BaselineDigest) -> G3Result:
+    """A G3 judged without its baseline (:func:`judge`), with the baseline's KPIs and hash: the same result as
+    judged with it."""
+    plan_k = g3.kpis["plan"]
+    return g3.model_copy(
+        update={
+            "kpis": {"baseline": baseline.kpis, "plan": plan_k, "delta": _delta(plan_k, baseline.kpis)},
+            "baseline_trace_hash": baseline.report.trace_hash,
+        }
+    )
 
 
 def _delta(a: Mapping[str, float], b: Mapping[str, float]) -> dict[str, Any]:

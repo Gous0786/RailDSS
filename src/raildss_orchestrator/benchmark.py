@@ -68,10 +68,20 @@ def save_data(doc: Mapping[str, Any], path: Path = DATA_JSON) -> None:
     path.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
-def machine() -> dict[str, Any]:
+def machine(register: Register | None = None) -> dict[str, Any]:
+    import os
     from importlib.metadata import version
 
-    return {"platform": platform.platform(), "processor": platform.machine(), "ortools": version("ortools")}
+    par = (register or load()).value("opt.parallel")
+    return {
+        "platform": platform.platform(),
+        "processor": platform.machine(),
+        "cpus": os.cpu_count(),
+        "ortools": version("ortools"),
+        # issue #213: the twin runs of a cycle forked from templates at its state, this many at once
+        "forked": bool(par["fork"]) and hasattr(os, "fork"),
+        "fork_workers": int(par["workers"]),
+    }
 
 
 # --------------------------------------------------------------------------- latency (DSC-06)
@@ -154,7 +164,7 @@ def run_latency(
             "instances": saved,
         }
         print(f"{sid}: {len(doc['latency'][sid]['cycles'])} option cycles, {len(saved)} instances, {wall} s")
-        doc["machine"] = machine()
+        doc["machine"] = machine(world.register)
         if save is not None:
             save_data(doc, save)
     return doc
@@ -297,6 +307,7 @@ def render(doc: Mapping[str, Any], register: Register | None = None, command: st
     }
     names["disruption"] = "Disruption: first verified plan"
     runs = doc["latency"]
+    box = doc.get("machine", {})
     out = [
         "# Latency on the full section and time-to-quality curves (issue #158; DSC-06, DSC-07)",
         "",
@@ -308,9 +319,15 @@ def render(doc: Mapping[str, Any], register: Register | None = None, command: st
         f"- Scenarios: {len(runs)} of library v1 ({', '.join(sorted(runs))}); option cycles: "
         f"{sum(len(r['cycles']) for r in runs.values())}.",
         f"- Pending (not yet measured): {', '.join(pending(runs)) or 'none'}.",
-        f"- Machine: {doc.get('machine', {}).get('platform', '-')}, OR-Tools "
-        f"{doc.get('machine', {}).get('ortools', '-')}, `opt.workers` = {reg.value('opt.workers')}. A shared "
-        "workstation under load from other sessions: the timings are pessimistic.",
+        f"- Machine: {box.get('platform', '-')} ({box.get('cpus', '-')} CPUs), OR-Tools "
+        f"{box.get('ortools', '-')}, `opt.workers` = {reg.value('opt.workers')}.",
+        "- Twin runs: "
+        + (
+            f"forked from templates at the cycle's state (issue #213), up to "
+            f"{doc['machine']['fork_workers']} at once."
+            if box.get("forked")
+            else "each from midnight, one after another (no fork here, or `opt.parallel.fork` off)."
+        ),
         "",
         "## Latency (DSC-06)",
         "",

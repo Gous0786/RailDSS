@@ -45,15 +45,25 @@ def load_world(network_version: str | None = None, register: Register | None = N
     return World(tables, build_layout(tables), Timing(tables, reg), reg)
 
 
+_PLANS: dict[tuple[int, dt.date, str], tuple[World, list[Plan], list[Unsupported]]] = {}
+
+
 def plans_for(
     world: World, day: dt.date, day_instance: str | None = None
 ) -> tuple[list[Plan], list[Unsupported], str]:
+    """The day's train plans (passenger WTT and the freight day instance). Built once per world and day: a
+    planning cycle asks for them many times (issue #213), and nothing changes a plan."""
     inst = day_instance or f"{DAY_INSTANCE_PREFIX}{day.day:02d}"
-    pax, bad_pax = passenger_plans(world.tables, world.layout, world.timing, day)
-    frt, bad_frt, inst_day = freight_plans(world.tables, world.layout, world.timing, inst)
-    if inst_day != day:
-        raise ValueError(f"day instance {inst} is for {inst_day}, not {day}")
-    return sorted(pax + frt, key=lambda p: (p.entry_s, p.run_id)), bad_pax + bad_frt, inst
+    key = (id(world), day, inst)
+    hit = _PLANS.get(key)
+    if hit is None or hit[0] is not world:
+        pax, bad_pax = passenger_plans(world.tables, world.layout, world.timing, day)
+        frt, bad_frt, inst_day = freight_plans(world.tables, world.layout, world.timing, inst)
+        if inst_day != day:
+            raise ValueError(f"day instance {inst} is for {inst_day}, not {day}")
+        plans = sorted(pax + frt, key=lambda p: (p.entry_s, p.run_id))
+        hit = _PLANS[key] = (world, plans, bad_pax + bad_frt)
+    return list(hit[1]), list(hit[2]), inst
 
 
 def run_day(
@@ -73,6 +83,50 @@ def run_day(
     directives: Directives | None = None,
     perturb: bool = False,
 ) -> tuple[RunReport, Sim]:
+    sim, unsupported = build_sim(
+        world,
+        day,
+        seed=seed,
+        day_instance=day_instance,
+        sink=sink,
+        clock=clock,
+        until_s=until_s,
+        keep_events=keep_events,
+        plans=plans,
+        scenario_id=scenario_id,
+        observers=observers,
+        setup=setup,
+        directives=directives,
+        perturb=perturb,
+    )
+    t0 = time.perf_counter()
+    report = sim.run()
+    for o in observers:
+        o.close()
+    report.wall_s = round(time.perf_counter() - t0, 2)
+    report.unsupported = [{"run_id": u.run_id, "reason": u.reason} for u in unsupported]
+    return report, sim
+
+
+def build_sim(
+    world: World,
+    day: dt.date,
+    *,
+    seed: int | None = None,
+    day_instance: str | None = None,
+    sink: Sink | None = None,
+    clock: Clock | None = None,
+    until_s: float | None = None,
+    keep_events: bool = False,
+    plans: list[Plan] | None = None,
+    scenario_id: str | None = None,
+    observers: Sequence[Observer] = (),
+    setup: Callable[[Sim], object] | None = None,
+    directives: Directives | None = None,
+    perturb: bool = False,
+) -> tuple[Sim, list[Unsupported]]:
+    """The run of :func:`run_day`, built and not yet started (a fork template, issue #213, starts it and runs
+    it part of the way)."""
     reg = world.register
     seed = int(reg.value("twin.sim")["default_seed"]) if seed is None else seed
     unsupported: list[Unsupported] = []
@@ -114,13 +168,7 @@ def run_day(
         from raildss_twin.injector import Injector
 
         Injector(sim, directives.incidents)
-    t0 = time.perf_counter()
-    report = sim.run()
-    for o in observers:
-        o.close()
-    report.wall_s = round(time.perf_counter() - t0, 2)
-    report.unsupported = [{"run_id": u.run_id, "reason": u.reason} for u in unsupported]
-    return report, sim
+    return sim, unsupported
 
 
 def state_at(
