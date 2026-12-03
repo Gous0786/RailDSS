@@ -1,4 +1,4 @@
-# RailDSS architecture (as built at the end of M1)
+# RailDSS architecture (as built at the end of M2)
 
 RailDSS is an **advisory, non-SIL** decision-support system for an Indian Railways section controller.
 It comes with a section-level digital twin that stands in for the real railway. The twin produces the
@@ -53,13 +53,14 @@ re-verifies a recorded recommendation.
 | Ingestion and state | `raildss_dss.ingest`, `raildss_dss.state` | DS-1 validates and deduplicates the `obs.*` and `ops.*` feeds (DQ, dead-letter topics). DS-3 holds the train state and staleness. |
 | Prediction | `raildss_dss.predict`, `raildss_dss.runtime_model` | DS-4 ETAs. Freight runs: quantile LightGBM per block given the snapshot's congestion (`pred.freight_runtime_model`), else empirical quantiles from the log, else the technical minimum. Passenger: the WTT plus calibration. |
 | Conflict detection | `raildss_dss.conflicts` | DS-5 conflict types 1-4, 6 and 7 over the horizon (`cd.horizon_min`). |
-| Planning | `raildss_optimiser.greedy`, `.cpsat`, `.pipeline` | A greedy priority dispatcher (policy weights OD-04, 3-line choice, single-line working), re-planned on triggers with a freeze window (FR-OPT-07). CP-SAT is warm-started from the greedy plan on the DISPLIB-style IR (`raildss_twin.displib`). |
+| Planning | `raildss_optimiser.greedy`, `.cpsat`, `.pipeline`; `raildss_orchestrator.twin` (`TwinPlanner`) | A greedy priority dispatcher (policy weights OD-04, 3-line choice, single-line working), re-planned on triggers with a freeze window (FR-OPT-07). In the DSS arm (M2, #152) CP-SAT is the primary planner: a rolling horizon on the DISPLIB-style IR (`raildss_twin.displib`) warm-started from the greedy plan, keeping the frozen decisions, with contrasting options and 'why not' re-solves (#154), disruption options (re-cross, short-terminate or cancel, contingent ETR plans; #156) and boundary acceptance windows (#157). Options are ranked by the window's priority-weighted delay and released only if they beat doing nothing (#216). |
 | Verification | `raildss_verifier` (`gates`, `engine`, `rules`, `auditor`) | G0 checks state sanity and G1 solver feasibility. G2 is a declarative rule catalogue (`config/rule_catalogue.yaml`) with a 100 % mutation catch. The catalogue also covers the incidents in force (issue #151), which a plan or trace declares in its context: speed restrictions (VER-SPD-01), single-line working with no train entering the blocked line, no head-on and deadlock-free crossings (VER-SLW-01/02), and closed exits (VER-EXT-01). G2, G3 and the executed audits fill that context from the twin run. The offline auditor checks twin days. The verifier is independent of the twin, optimiser and ETL. |
-| G3 | `raildss_twin.sandbox` | Each option is replayed in the twin with its holds and lines and checked against the baseline. |
+| G3 | `raildss_twin.sandbox`, `raildss_twin.fork` | Each option is replayed in the twin with its holds and lines and checked against the baseline. Since #213 the cycle's twin runs are forked from templates held at the cycle's state and run in parallel (`os.fork`, Linux; on Windows every run goes from midnight). |
 | HITL | `raildss_hitl.lifecycle`, `.executor` | Recommendation lifecycle PROPOSED → PRESENTED (or REJECTED_BY_VERIFIER) → SANDBOX / ACCEPTED / REJECTED / EXPIRED / SUPERSEDED → PRE_EXEC_CHECK → ORDER_ISSUED → ACKNOWLEDGED / ORDER_DECLINED → EXECUTING → COMPLETED, model-checked in TLA+ (`specs/tla`). The executor re-verifies before execution, issues per-station control orders and handles acknowledgements and declines. |
 | KPIs | `raildss_dss.kpi`, `raildss_twin.kpi_eval`, `raildss_etl.kpi_reference` | The MVP KPI set (A2, A4-A6, B1, B6, C1, C2, F1, ...). BL-0 against the DSS arm. The historical reference from the freight log. |
 | Audit | `raildss_audit`, `raildss_orchestrator.auditing` | An append-only, hash-chained audit log (one chain per section and day). Any recommendation can be replayed. |
-| UI | `web/` (React and Vite) | The control chart (COA preset), schematic mimic (#87), queue, alerts, KPI strip, recommendation card and drawer, and audit view. It reads the exports in `web/public/data/` (`python -m raildss_twin chart`). |
+| Evaluation | `raildss_orchestrator.evaluate`, `.multiday`, `.benchmark`, `.alert_load`, `.dsc` | The comparison arms BL-0, BL-1 (greedy loop), BL-2 (DSS), BL-3 (degraded predictor), BL-5 (history) over scenario library v1 (#168, #170); the multi-day replay of real days (#169); latency and time-to-quality curves (#158); alert load (#163); the M2 demo success criteria report `docs/kpi/dsc-m2.md` (#170). |
+| UI | `web/` (React and Vite) | The control chart (COA preset), schematic mimic (#87), queue, alerts, KPI strip, recommendation card and drawer with the contrasting options, audit view, the disruption and what-if view (#172) and the management KPI view (#173, reading the evaluation export). It reads the exports in `web/public/data/` (`python -m raildss_twin chart`). |
 
 ## Package map
 
@@ -69,12 +70,12 @@ re-verifies a recorded recommendation.
 | `raildss_schema` | Canonical entities (micro, meso and macro), DDL, migrations, store |
 | `raildss_params` | Parameter register `config/parameters.yaml`: every rule value with a source and status; policy |
 | `raildss_etl` | ETL, DQ, validator, publication, rolling-stock templates, KPI reference, the `raildss` CLI |
-| `raildss_twin` | Digital twin, calibration, observation model, injector, agents, sandbox (G3), scenarios, chart and mimic export |
-| `raildss_dss` | DSS online services DS-1 to DS-5 and the KPI engine |
+| `raildss_twin` | Digital twin, calibration, observation model, injector, agents, sandbox (G3), forked runs, scenarios (library v1), chart and mimic export |
+| `raildss_dss` | DSS online services DS-1 to DS-5, the alert manager (DS-14), the freight run-time model and the KPI engine |
 | `raildss_optimiser` | Greedy dispatcher, CP-SAT, planning pipeline |
 | `raildss_verifier` | Gates G0-G2, rule catalogue and engine, offline auditor |
 | `raildss_hitl` | Recommendation lifecycle and executor |
-| `raildss_orchestrator` | Rolling decision loop, replay with KPI report, v0 scenario report, audit replay |
+| `raildss_orchestrator` | Rolling decision loop and `TwinPlanner`, replay with KPI report, scenario reports, evaluation harness, multi-day replay, benchmark, DSC report, audit replay |
 | `raildss_audit` | Hash-chained audit log, verify and export |
 | `web` | Controller UI (TypeScript, React, Vite) |
 
