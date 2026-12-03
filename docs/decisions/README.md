@@ -17,5 +17,6 @@ except for its status line.
 | [DR-0005](0005-dsc10-passenger-per-train-reference.md) | DSC-10 passenger KPI against each train's own booked time (#137) | Accepted |
 | [DR-0006](0006-network-version-governance.md) | Version governance: the network hash covers content; a content change needs a new network_version (#63) | Accepted |
 | [DR-0007](0007-static-table-version-stamps.md) | Static tables are exempt from policy and rule-catalogue stamps; N-05 enforces it (#65) | Accepted |
-| [DR-0008](0008-m1-exit-review.md) | M1 exit review: criteria evidence, deviations, M2 carry-over (#92) | Proposed |
+| [DR-0008](0008-m1-exit-review.md) | M1 exit review: criteria evidence, deviations, M2 carry-over (#92) | Accepted |
 | [DR-0009](0009-m2-product-owner-decisions.md) | M2 product-owner decisions: DSC-10 residual accepted, A5 termination penalty kept, LightGBM stays the freight run-time model (#150) | Accepted |
+| [DR-0010](0010-m2-exit-review.md) | M2 exit review: DSC criteria judged on `main`, deviations, not-met DSS-benefit criteria and root cause, M3 carry-over (#175) | Proposed |

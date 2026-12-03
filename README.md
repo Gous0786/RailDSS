@@ -17,7 +17,7 @@ published network is **`KTV-PSA-2025-08-r2`**.
 - [docs/README.md](docs/README.md): index of decision records, KPI reports, calibration, scenarios and reviews.
 - [docs/architecture.md](docs/architecture.md): pipeline, package map, import boundaries and data flow.
 
-The requirements live in the **RailDSS Software Specification** (v1.8, a project artefact).
+The requirements live in the **RailDSS Software Specification** (v1.9, a project artefact).
 
 ## Status
 
@@ -30,13 +30,24 @@ The requirements live in the **RailDSS Software Specification** (v1.8, a project
   - The mutation catch is 100 %, and TLA+ finds 0 violations.
   - The UI has the control chart, mimic, queue, alerts and cards.
   - Audit and replay work.
-- **Known limits** (DR-0008):
-  - Passenger timing: 31.9 % of spans are within 1 min of their own booked time. The ceiling of any
-    per-leg model is about 52 % (DR-0005). Accepted as a documented limitation (DR-0009).
-  - BL-0 freight has no detention model, so it is far faster than the log.
-  - The planner does not yet model TSRs, point failures or late-train disruptions.
-  - The DSS benefit is shown on one 2-hour demo window only.
-  - Face-validity round 2 ([review](docs/review/m2-face-validity.md)): FV-01 and FV-02 are closed or addressed; FV-03 to FV-06 are open; two new findings, FV-07 (the greedy loop raises A5 on the current twin) and FV-08 (connection-rule failures after T2, stale SCN-05 export).
+- **M2 (optimiser MVP demo): done, with deviations.** See [DR-0010](docs/decisions/0010-m2-exit-review.md)
+  and the criteria in [docs/kpi/dsc-m2.md](docs/kpi/dsc-m2.md).
+  - CP-SAT rolling horizon as the DSS planner (freeze, stability, line choice, single-line working),
+    contrasting options, disruption options (re-cross, short-terminate, contingent ETR plans), boundary
+    acceptance windows.
+  - Freight LightGBM run-time model; scenario library v1 (22 executable scenarios, the 27 real days);
+    comparison arms BL-0/1/2/3/5; what-if and management views; alert manager.
+  - Met: DSC-03, 05, 07, 08, 09, 12, 20; time-to-quality curves published.
+  - Deviations accepted: DSC-06 Tier 1 and disruption P95 (Tier 2 met), DSC-10 passenger timing, DSC-23
+    P50 MAE, the A5 termination penalty (DR-0009); fast runs need Linux (the forked twin).
+- **Known limits** (DR-0010):
+  - **The DSS does not yet beat greedy:** DSC-01, 02, 04, 21, 22 and 24 are not met. Only the orders of the
+    decisions released reach the ground truth, so CP-SAT's window gain barely moves the day's A5. This is
+    the first M3 work.
+  - DSC-11 (SME face validity) is not run: there is no SME panel.
+  - Passenger timing: 31.9 % of spans within 1 min of their own booked time (per-leg ceiling about 52 %,
+    DR-0005), accepted as a documented limitation (DR-0009).
+  - No passenger actuals: passenger KPIs are quoted against BL-0 only (FV-03).
 
 ## Quick start
 

@@ -17,6 +17,7 @@ The published network is `KTV-PSA-2025-08-r2`.
 | [DR-0007](decisions/0007-static-table-version-stamps.md) | Version stamps of static tables |
 | [DR-0008](decisions/0008-m1-exit-review.md) | **M1 exit review**: criteria evidence, deviations, M2 carry-over |
 | [DR-0009](decisions/0009-m2-product-owner-decisions.md) | **M2 product-owner decisions**: DSC-10 residual accepted, A5 termination penalty kept, DSC-23 deviation (LightGBM stays default) |
+| [DR-0010](decisions/0010-m2-exit-review.md) | **M2 exit review**: every DSC against its target, deviations, the not-met DSS-benefit criteria and their root cause, M3 carry-over |
 
 ## KPIs and evaluation
 
