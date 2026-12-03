@@ -149,3 +149,23 @@ def test_the_fork_is_checked_against_a_dss_snapshot(
     )
     moved = snap.model_copy(update={"trains": [wrong, *snap.trains[1:]]})
     assert g3(world, net, plan, snapshot=moved).snapshot_mismatch == [first.run_id]
+
+
+def test_holding_a_freight_train_in_the_window_raises_the_weighted_delay(
+    world: run.World, net: network.Network, baseline: tuple[Any, Any]
+) -> None:
+    """Issue #216: the window's priority-weighted delay (the rank of the loop's options) sees freight too:
+    a freight train held 30 min more inside the window is later at the window end."""
+    sim, executed = baseline
+    meta = sandbox.train_meta(sim)
+    train, call = next(
+        (t, c)
+        for t in executed.trains
+        if meta[t.run_id].kind == "freight"
+        for c in t.calls[1:-1]
+        if START_S + 600 <= c.dep_s <= START_S + HOUR_S
+    )
+    hold = sandbox.Hold(run_id=train.run_id, station=call.op, until_s=call.dep_s + 1800)
+    result = g3(world, net, sandbox.SandboxPlan(plan_id="hold", holds=[hold]))
+    assert result.kpis["delta"][sandbox.WEIGHTED] > 0
+    assert g3(world, net, sandbox.SandboxPlan(plan_id="bl0")).kpis["delta"][sandbox.WEIGHTED] == 0.0

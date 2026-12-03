@@ -57,6 +57,7 @@ H2 = "H2_flood_events"
 GREEDY, DSS, BL0 = "BL-1", "BL-2", "BL-0"
 LOOP_ARMS = ("BL-1", "BL-2", "BL-3")
 SAFETY = re.compile(r"executed (\d+) head-on, (\d+) deadlocks")
+ORDERS = re.compile(r"(\d+) recommendations accepted, (\d+) orders issued")
 REPLAYED = re.compile(r"(\d+) / (\d+) sampled recommendations reproduce exactly")
 DWELL_OP = "VZM"
 
@@ -159,6 +160,7 @@ class Evidence:
     library: list[str]  # the executable scenarios of library v1
     mutants: int
     rules: int
+    dated: dict[str, list[str]] = field(default_factory=dict)  # evaluation date -> scenarios
 
     @classmethod
     def load(cls) -> Evidence:
@@ -167,8 +169,11 @@ class Evidence:
 
         evaluation: dict[str, dict[str, dict[str, Any]]] = {}
         titles: dict[str, str] = {}
+        dated: dict[str, list[str]] = {}
         for p in sorted(EVAL_DIR.glob("SCN-*.json")):
-            for r in json.loads(p.read_text(encoding="utf-8"))["rows"]:
+            doc = json.loads(p.read_text(encoding="utf-8"))
+            dated.setdefault(doc["run"]["generated_on"], []).append(p.stem)
+            for r in doc["rows"]:
                 evaluation.setdefault(r["scenario"], {})[r["arm"]] = r
                 titles.setdefault(r["scenario"], r.get("title", ""))
         cat = catalogue.load()
@@ -188,12 +193,19 @@ class Evidence:
             library=[s.id for s in scenario.load_library_v1() if s.executable],
             mutants=sum(len(r.tests.negative) for r in cat.rules),
             rules=len(cat.rules),
+            dated=dated,
         )
 
     def kpi(self, sc: str, arm: str, key: str) -> float | None:
         row = self.evaluation.get(sc, {}).get(arm)
         v = row["kpis"].get(key) if row else None
         return None if v is None else float(v)
+
+    def orders(self, sc: str, arm: str) -> tuple[int, int] | None:
+        """(recommendations accepted, orders issued) of a loop arm, from the row's notes (issue #216)."""
+        row = self.evaluation.get(sc, {}).get(arm)
+        m = ORDERS.search(row.get("notes", "")) if row else None
+        return (int(m.group(1)), int(m.group(2))) if m else None
 
     def safety(self, sc: str, arm: str) -> tuple[int, int] | None:
         row = self.evaluation.get(sc, {}).get(arm)
@@ -689,6 +701,7 @@ def _scenario_rows(ev: Evidence, fam: set[str], slw: set[str]) -> Iterator[list[
         a5 = [ev.kpi(sc, a, A5) for a in (BL0, GREEDY, DSS)]
         pv = (ev.evaluation[sc].get(DSS) or {}).get("plans_verified") or {}
         safety = ev.safety(sc, DSS)
+        orders = ev.orders(sc, DSS)
         yield [
             sc,
             tags,
@@ -700,6 +713,7 @@ def _scenario_rows(ev: Evidence, fam: set[str], slw: set[str]) -> Iterator[list[
             _f(ev.kpi(sc, DSS, D2)),
             _f(ev.kpi(sc, "BL-3", A5), ".0f"),
             "-" if safety is None else f"{safety[0]} / {safety[1]}",
+            "-" if orders is None else f"{orders[0]} / {orders[1]}",
             f"{pv['verified']} / {pv['built']}" if pv else "-",
         ]
 
@@ -750,9 +764,15 @@ def render(ev: Evidence, reg: Register | None = None) -> str:
         "",
         "The loop arms plan in the scenario's window (around its first disruption, or its busiest hour); the "
         "KPIs are the day's, D1 and D2 the window's. BL-2 is the DSS (CP-SAT, auto-accept), BL-1 the greedy "
-        "loop, BL-3 the DSS with the degraded predictor. Executed: head-on / deadlocks in the ground truth "
-        "under the DSS. Plans: verified / built options of the DSS. Run on Linux (the forked twin, WSL 2, "
+        "loop, BL-3 the DSS with the degraded predictor. Head-on / deadlocks: executed in the ground truth "
+        "under the DSS. Orders: the DSS's recommendations accepted / orders issued, which the day's ground "
+        "truth runs under. Plans: verified / built options of the DSS. Run on Linux (the forked twin, WSL 2, "
         "6 CPUs), two scenarios at a time, so CP-SAT's 15 s solves shared the CPUs.",
+        "",
+        "Evaluated on: "
+        + "; ".join(f"{day} ({', '.join(ids)})" for day, ids in sorted(ev.dated.items()))
+        + ". The disruption families and the single-line-working scenarios were evaluated again after #216 "
+        "(ranking, no-change guard, overtaken frozen decisions); the others were not.",
         "",
     ]
     out += _table(
@@ -770,7 +790,8 @@ def render(ev: Evidence, reg: Register | None = None) -> str:
             "D1 (min)",
             "D2 (%)",
             "A5 BL-3",
-            "Executed",
+            "Head-on / deadlocks",
+            "Orders",
             "Plans",
         ),
         _scenario_rows(ev, fam, slw),
@@ -839,18 +860,18 @@ def _gaps(ev: Evidence, rows: Sequence[Criterion]) -> list[str]:
 
 
 DIAGNOSIS = (
-    "Why the DSS follows greedy (traced cycle by cycle on SCN-07, issue #170): the loop ranks a decision's "
-    "verified options by their passenger arrival delay against the baseline (`KPI_RANK`), and CP-SAT, "
-    "which minimises the priority-weighted delay of passenger and freight trains together, usually gives "
-    "more passenger delay than the greedy plan in the G3 replay; greedy's option is ranked first and "
-    "auto-accepted. CP-SAT's plan was ranked first in 2 of 16 cycles.",
-    "In about half the cycles no option is released: the greedy plan and its contrasts (and often "
-    "CP-SAT's) fail VER-FRZ-01 (a decision frozen by an order in force is changed), the plan-quality "
-    "follow-up of #213.",
-    "Several released options make a train of the decision more than `opt.per_train_later_cap_min` later "
-    "than BL-0 and are issued because no verified option keeps it within the bound (FV-05, #161).",
-    "These are M3 work on the planner (ranking on the objective the planner optimises, plans that keep the "
-    "frozen decisions); the evaluation records them and does not tune them away.",
+    "Found in #170 (SCN-07, cycle by cycle) and changed in #216: options were ranked by the passenger delay "
+    "alone, so greedy's option came before CP-SAT's; they are now ranked by the window's priority-weighted "
+    "delay (A5's weights). An option is released only if it beats doing nothing (the no-change guard, "
+    "`opt.release_min_gain_min`). A frozen decision that every plan of a cycle changes (VER-FRZ-01: the "
+    "world has overtaken it) is no longer frozen from the next cycle and its order is withdrawn; a train "
+    "with a frozen departure is not offered for short-termination. The verifier rule is unchanged.",
+    "What remains (traced on SCN-07 after #216): CP-SAT's option is released in most cycles and its G3 "
+    "gain in the window is large (tens to hundreds of weighted delay-minutes), but the day's A5 moves "
+    "little: only the orders of the decisions released reach the ground truth (holds of the trains of each "
+    "conflict), not the whole plan, and the twin dispatches everything else first come first served; the "
+    "loop arms therefore end close to BL-0 and often equal to each other. Carrying the plan's other "
+    "decisions as orders, and judging options over the day rather than a 2 h window, are the next steps.",
 )
 DISRUPTION_155 = (
     "SCN-02",

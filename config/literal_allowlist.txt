@@ -105,6 +105,7 @@ src/raildss_twin/chart.py: 12  # midday hour used to pick the demo train determi
 src/raildss_twin/chart.py: 60  # seconds per minute and minutes per hour (unit conversion), not a rule value
 src/raildss_twin/calibration.py: 0.1  # p10 quantile level, the definition of the log reference, not a rule value
 src/raildss_twin/sandbox.py: 60  # seconds per minute (unit conversion), not a rule value
+src/raildss_twin/sandbox.py: 2  # index of the last leg of a path (its two last stations), as kpi_eval.free_run_s, not a rule value
 src/raildss_verifier/gates.py: 60  # seconds per minute (unit conversion), not a rule value
 src/raildss_dss/__main__.py: 16  # characters of the snapshot hash shown per CLI line, not a rule value
 src/raildss_dss/state.py: 60  # seconds per minute (unit conversion), not a rule value

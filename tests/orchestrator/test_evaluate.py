@@ -68,3 +68,19 @@ def test_the_cli_writes_a_valid_export_and_report(tmp_path: Path) -> None:
     md = (out / "SCN-07.md").read_text(encoding="utf-8")
     assert "BL-3 - BL-0" in md and "| A5_weighted_delay_train_min |" in md
     assert evaluate.ARMS == ("BL-0", "BL-1", "BL-2", "BL-3", "BL-5")  # the default: every arm
+
+
+def test_the_accepted_orders_are_executed_in_the_arms_ground_truth(world: run.World) -> None:
+    """Issue #216: an accepted recommendation reaches the twin: the arm's day runs under the orders in
+    force (its holds and lines), BL-0 under none; the evaluation row counts them."""
+    from raildss_orchestrator.scenarios import with_loop
+
+    sc = _sc("SCN-10")
+    sims: dict[str, Any] = {}
+    summary, _ = with_loop(world, sc, "BL-1", SPAN_S, sims_out=sims)
+    assert summary.accepted > 0 and summary.orders > 0
+    arm, base = sims["BL-1"].directives, sims["BL-0"].directives
+    assert arm.holds or arm.lines
+    assert not base.holds and not base.lines
+    row = next(r for r in evaluate.evaluate(world, sc, arms=("BL-1",), span_s=SPAN_S) if r["arm"] == "BL-1")
+    assert f"{summary.accepted} recommendations accepted, {summary.orders} orders issued" in row["notes"]

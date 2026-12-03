@@ -75,7 +75,7 @@ export function whyNotList(p: Preview, first?: string): WhyNot[] {
 export function whyNotText(w: WhyNot): string {
   if (!w.verified) return `${w.first} first at ${w.resource}: not possible (${w.fail.join(", ") || "rules"})`;
   if (!w.reversed) return `${w.first} first at ${w.resource}: the best plan keeps this order already`;
-  const cost = w.cost_min === null ? "" : `, ${w.cost_min >= 0 ? "+" : "−"}${Math.abs(w.cost_min).toFixed(1)} passenger delay-min against the best plan`;
+  const cost = w.cost_min === null ? "" : `, ${w.cost_min >= 0 ? "+" : "−"}${Math.abs(w.cost_min).toFixed(1)} weighted delay-min against the best plan`;
   return `${w.first} first at ${w.resource}: possible and verified${cost}`;
 }
 

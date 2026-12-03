@@ -41,6 +41,7 @@ from raildss_dss.state import PlanDirectory, StateEstimator
 from raildss_optimiser import cpsat
 from raildss_optimiser.greedy import Decision, GreedyDispatcher, GreedyPlan, Hold
 from raildss_params import Register
+from raildss_params.policy import weight_of
 from raildss_twin import displib, run, sandbox
 from raildss_twin.displib_check import schedule_from_trace
 from raildss_twin.fork import Future, Runs, divergence, stop_grid
@@ -1042,7 +1043,10 @@ class TwinPlanner:
             name = "cancel" if cancel else "short-term"
             cand = self._greedy(ctx, alt, standing, baseline, name=name, terminations={rid: station})
             cand.cancelled = frozenset({rid}) if cancel else frozenset()
-            cand.penalty_min = self.terminate_penalty
+            # what A5 charges the termination: the penalty weighted by the train's class (issue #216)
+            plan = self.plans.get(token(rid)) or self.plans.get(rid)
+            weight = weight_of(plan.category, self.reg) if plan is not None else 1.0
+            cand.penalty_min = self.terminate_penalty * weight
             out.append(cand)
         return out
 
@@ -1053,12 +1057,15 @@ class TwinPlanner:
 
     def _terminable(self, ctx: PlanContext, held: Sequence[Hold]) -> tuple[str, str, bool] | None:
         """The passenger train held longest (at least ``terminate_min_hold_min``) at a station it stops at:
-        (run id, station, cancelled); a cancellation when that is its first station and it has not entered."""
+        (run id, station, cancelled); a cancellation when that is its first station and it has not entered.
+        A train with a frozen departure ahead is not offered: ending it would change a frozen decision
+        (VER-FRZ-01; issue #216)."""
+        frozen = {f.run_id for f in ctx.frozen + ctx.history if f.dep_s >= ctx.now_s}
         for h in held:
             p = self.plans.get(h.run_id)
             if h.held_s < self.terminate_hold_s or p is None or p.kind != "passenger" or not p.timetabled:
                 continue
-            if h.run_id in ctx.commit_terminations:
+            if h.run_id in ctx.commit_terminations or h.run_id in frozen:
                 continue
             if p.nodes[0].op == h.station:
                 if p.entry_s >= ctx.now_s:

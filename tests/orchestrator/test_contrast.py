@@ -67,7 +67,7 @@ def test_why_not_re_solves_in_the_last_plan_context() -> None:
     orch.tick(NOW0)
     ans = orch.why_not(("A", "B"), "B", "S1~S2")
     assert ans is not None and ans.verified and ans.cost_min == 9.0
-    assert ans.answer() == "B first at S1~S2: verified, +9.0 passenger delay-min"
+    assert ans.answer() == "B first at S1~S2: verified, +9.0 weighted delay-min"
     assert orch.planner.asked == [("plan-0", ("A", "B"), "B", "S1~S2")]
 
 

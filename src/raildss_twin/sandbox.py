@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field
 
 from raildss_common.envelope import EventType
 from raildss_params import Register
+from raildss_params.policy import weight_of
 from raildss_twin import displib, run
 from raildss_twin.plans import Plan, day_start
 from raildss_twin.sim import Deadlock, Directives, RunReport, Sim, token
@@ -48,6 +49,7 @@ from raildss_verifier.model import (
 )
 
 SECONDS_PER_MIN = 60
+WEIGHTED = "weighted_delay_min"  # the window KPI options are ranked by (issue #216)
 
 
 class Hold(BaseModel):
@@ -117,8 +119,54 @@ def train_meta(sim: Sim) -> dict[str, TrainMeta]:
     }
 
 
+def references(sim: Sim, plan: Plan) -> list[tuple[str, float]]:
+    """A train's block stations with the time it is due there: the booked arrival of a timetabled train;
+    a freight train's entry plus its unimpeded legs (as A5's free run, ``kpi_eval.free_run_s``)."""
+    key = id(plan)
+    hit = _REFS.get(key)
+    if hit is not None and hit[0] is plan:
+        return hit[1]
+    nodes = [n for n in plan.nodes if not sim.layout.ops[n.op].is_halt]
+    if plan.timetabled:
+        out = [(n.op, n.arr) for n in nodes]
+    else:
+        t, out, last = plan.entry_s, [], len(nodes) - 2
+        for k, n in enumerate(nodes):
+            out.append((n.op, t))
+            if k <= last:
+                t += sim.timing.leg(plan, n.op, nodes[k + 1].op, k == 0, k == last)
+    _REFS[key] = (plan, out)
+    return out
+
+
+_REFS: dict[int, tuple[Plan, list[tuple[str, float]]]] = {}
+
+
+def weighted_delay_min(sim: Sim, start_s: float, end_s: float) -> float:
+    """The priority-weighted lateness of the trains in the section at the end of the window (min): each
+    train's class weight (``policy.weights``, as A5) times how late it is against its reference
+    (:func:`references`) at the last block station it reached, or, when it is already overdue at the next
+    one, how overdue. The difference between two runs of the same window is the A5 change the window makes
+    so far (issue #216: the measure the loop ranks options by)."""
+    total = 0.0
+    for t in sim.trains:
+        refs = references(sim, t.plan)
+        reached = [sim.reached.get((t.plan.run_id, op)) for op, _ in refs]
+        k = max((i for i, r in enumerate(reached) if r is not None and r <= end_s), default=-1)
+        if k == len(refs) - 1 and (reached[k] or 0.0) < start_s:
+            continue  # it left before the window: the same in every run of it
+        late = (reached[k] or 0.0) - refs[k][1] if k >= 0 else 0.0
+        if k + 1 < len(refs) and refs[k + 1][1] < end_s:
+            late = max(late, end_s - refs[k + 1][1])  # not there yet, and due already
+        elif k < 0:
+            continue  # not due in the section yet
+        total += weight_of(t.plan.category, sim.register) * max(0.0, late)
+    return round(total / SECONDS_PER_MIN, 1)
+
+
 def kpis(sim: Sim, day: dt.date, start_s: float, end_s: float) -> dict[str, float]:
-    """Window KPIs: passenger arrival delay (total and worst, min) and trains that left the section."""
+    """Window KPIs: passenger arrival delay (total and worst, min), trains that left the section, and the
+    priority-weighted delay (:func:`weighted_delay_min`) the loop ranks options by."""
     origin = day_start(day)
     delays = [
         max(0.0, float(ev.payload["delay_s"]))
@@ -132,6 +180,7 @@ def kpis(sim: Sim, day: dt.date, start_s: float, end_s: float) -> dict[str, floa
         "passenger_arrival_delay_min": round(sum(delays) / SECONDS_PER_MIN, 1),
         "max_arrival_delay_min": round(max(delays, default=0.0) / SECONDS_PER_MIN, 1),
         "trains_exited": float(exited),
+        WEIGHTED: weighted_delay_min(sim, start_s, end_s),
     }
 
 

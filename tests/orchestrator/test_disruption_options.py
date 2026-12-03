@@ -31,7 +31,7 @@ def short_term(delta: float, penalty: float, *, cancel: bool = False) -> Candida
 
 def test_a_short_termination_is_ranked_with_its_penalty_and_ordered_first() -> None:
     cand = short_term(-50.0, 120.0)
-    assert cand.delta[KPI_RANK] == 70.0  # -50 delay-min of the passengers + 120 for the terminated train
+    assert cand.delta[KPI_RANK] == 70.0  # -50 weighted delay-min + the 120 min penalty
     actions = cand.actions_for(("A", "B"), "S1~S2")
     assert actions[0] == PlanAction(kind="short_terminate", run_id="A", station="S1")
     assert actions[0].phrase() == "SM/S1: short-terminate A"

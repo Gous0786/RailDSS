@@ -122,7 +122,8 @@ def evaluate(
                 "plans_verified": {"verified": verified, "built": built},
                 "notes": f"{NOTES[arm]} Window {summary.from_s / SECONDS_PER_HOUR:.2f}-"
                 f"{summary.to_s / SECONDS_PER_HOUR:.2f} h; "
-                f"executed {safety.get('head_on', 0)} head-on, {safety.get('deadlocks', 0)} deadlocks.",
+                f"executed {safety.get('head_on', 0)} head-on, {safety.get('deadlocks', 0)} deadlocks; "
+                f"{summary.accepted} recommendations accepted, {summary.orders} orders issued.",
             }
         )
     if "BL-0" in arms:
