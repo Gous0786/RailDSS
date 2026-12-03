@@ -241,6 +241,9 @@ class Orchestrator:
         self._revised_incidents: set[int] = set()  # cleared or past their announced ETR (issue #156)
         self._reopen = False  # an incident became known or changed: re-open the commit window (#156)
         self._withdrawn: set[str] = set()  # order ids withdrawn by a re-opened commit window
+        # (train, station) of frozen decisions the world has overtaken: every plan of the last cycle changed
+        # them (VER-FRZ-01), so they are no longer frozen and their orders are withdrawn (issue #216)
+        self._overtaken: set[tuple[str, str]] = set()
         self._ends: dict[str, tuple[str, str]] = {}  # order id -> (run id, station): short-term., cancel
         self._last_plan: list[Decision] = []
         self._view: DssView | None = None
@@ -251,6 +254,7 @@ class Orchestrator:
         # FV-05 (issue #161): an option making a train of its decision more than this later than BL-0 is
         # ranked after the ones that do not; offered anyway, it carries the reason
         self.cap_min = float(self.register.value("opt.per_train_later_cap_min"))
+        self.min_gain_min = float(self.register.value("opt.release_min_gain_min"))
         self.later_reasons: dict[str, str] = {}
         self._known = 0  # disruptions and incidents known so far (a new one is a material change)
         self._tolerance_s = order_tolerance_s(self.register)
@@ -465,6 +469,8 @@ class Orchestrator:
         targets, blocked = self._releasable(view)
         reopen, self._reopen = self._reopen, False
         withdrawn = self._reopen_window() if reopen else 0
+        overtaken, self._overtaken = self._overtaken, set()
+        released_frozen = self._release_overtaken(overtaken)
         frozen = self.cadence.freeze([] if reopen else self._last_plan, now)
         holds, lines = self.commitments()
         horizon = now + self.cadence.freeze_s
@@ -474,7 +480,11 @@ class Orchestrator:
         frozen += [d for d in ahead if d.dep_s < horizon or (d.run_id, d.station) in foreign]
         # one decision per train and station: an accepted order overrides the last plan's (issue #152; with
         # a planner that does not reproduce its own earlier decisions the two can differ)
-        frozen = list({(d.run_id, d.station): d for d in frozen}.values())
+        frozen = [
+            d
+            for d in {(d.run_id, d.station): d for d in frozen}.values()
+            if (d.run_id, d.station) not in overtaken
+        ]
         committed = [d for d in ahead if d.dep_s >= horizon and (d.run_id, d.station) not in foreign]
         past = {(d.run_id, d.station): d for d in self.cadence.history()}
         past |= {
@@ -482,6 +492,7 @@ class Orchestrator:
             for oid, d in self._decisions.items()
             if d.dep_s < now and self._in_force(oid)
         }
+        past = {k: d for k, d in past.items() if k not in overtaken}
         disruption = "disruption" in triggers or bool(closures)
         limits = self.register.value("opt.time_limit_s")
         ctx = PlanContext(
@@ -511,6 +522,12 @@ class Orchestrator:
         planned = self.planner.plan(ctx)
         if withdrawn:
             planned.notes.append(f"incident: commit window re-opened, {withdrawn} orders withdrawn")
+        if overtaken:
+            planned.notes.append(
+                f"frozen: {len(overtaken)} decisions overtaken by the world re-planned, "
+                f"{released_frozen} orders withdrawn"
+            )
+        self._overtaken = self._unkeepable(planned, ctx)
         if self.audit is not None:
             self._run_id = self.audit.plan_run(ctx, view, planned.candidates)
         self.cadence.mark(now)
@@ -623,6 +640,36 @@ class Orchestrator:
     def _closure_name(c: Closure) -> str:
         return f"{c.segment}/{c.line_id or '*'}@{c.start_s:g}-{c.end_s:g}"
 
+    def _unkeepable(self, planned: PlanSet, ctx: PlanContext) -> set[tuple[str, str]]:
+        """Frozen decisions no plan of the cycle keeps (issue #216): when every candidate fails VER-FRZ-01 on
+        the same frozen decision, the world has overtaken it (the train cannot leave at that time or on that
+        line any more; doing nothing new does not keep it either). The rule stays as it is: those decisions
+        are re-planned from the next cycle, as a re-opened commit window re-plans an incident's."""
+        cands = planned.candidates
+        if not cands or any(c.verified for c in cands):
+            return set()
+        keyed = {(token(d.run_id), round(d.dep_s)): (d.run_id, d.station) for d in ctx.frozen + ctx.history}
+        common: set[tuple[str, str]] | None = None
+        for c in cands:
+            hits = {keyed[(token(r), t)] for r, t in c.frozen_violations() if (token(r), t) in keyed}
+            common = hits if common is None else common & hits
+        return common or set()
+
+    def _release_overtaken(self, overtaken: set[tuple[str, str]]) -> int:
+        """Withdraw the orders of overtaken frozen decisions (the next plan gives new ones)."""
+        out = 0
+        for oid, d in self._decisions.items():
+            if (d.run_id, d.station) in overtaken and self._in_force(oid):
+                self._withdrawn.add(oid)
+                out += 1
+        if out:
+            self._commit()
+        return out
+
+    def _beats_no_change(self, cand: Candidate) -> bool:
+        gain = cand.delta.get(KPI_RANK)
+        return gain is not None and gain < -self.min_gain_min
+
     def _committed(self, conflict: Any) -> bool:
         prefix = self._context(conflict, "")
         return any(str(r.context).startswith(prefix) and r.status in COMMITTED for r in self.lc.recs.values())
@@ -635,8 +682,12 @@ class Orchestrator:
     def _release(
         self, targets: list[Any], planned: PlanSet, view: DssView, closures: list[Closure]
     ) -> list[OptionRecord]:
+        # ranked by the priority-weighted delay of the window (A5's measure, issue #216); the no-change guard:
+        # an option is released only if it beats doing nothing (the world under the orders in force, the G3
+        # baseline) by at least opt.release_min_gain_min
         ranked = sorted(
-            (c for c in planned.candidates if c.verified), key=lambda c: (c.delta.get(KPI_RANK, 0.0), c.name)
+            (c for c in planned.candidates if c.verified and self._beats_no_change(c)),
+            key=lambda c: (c.delta.get(KPI_RANK, 0.0), c.name),
         )
         names = [self._closure_name(c) for c in closures]
         holds, lines = self.commitments()

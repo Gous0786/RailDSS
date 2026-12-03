@@ -1271,6 +1271,14 @@ parameters:
     owner: dss
     valid_from: 2026-11-03
     notes: "A recommendation in execution diverges when a train it gives orders to leaves the station further than this from the plan (beyond the COA resolution), is received on another line or leaves before its hold (raildss_orchestrator.loop, issue #161)."
+  - key: opt.release_min_gain_min
+    value: 0.0
+    unit: min (priority-weighted delay)
+    source: "issue #216: the DSS releases a plan only if it beats doing nothing on the predicted objective"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-03
+    notes: "A verified option is released only if its window's priority-weighted delay (sandbox.weighted_delay_min, A5's weights) is lower than the G3 baseline's (the world under the orders in force, no new order) by more than this. 0: strictly better."
   - key: opt.per_train_later_cap_min
     value: 30
     unit: min

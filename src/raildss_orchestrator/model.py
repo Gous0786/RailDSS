@@ -16,7 +16,10 @@ from raildss_verifier.gates import GateResult, StateSnapshot
 from raildss_verifier.model import Report, Status
 
 MAX_OPTIONS = 3  # FR-OPT-07: at most three verified options per decision, plus the baseline
-KPI_RANK = "passenger_arrival_delay_min"
+# options are ranked by the priority-weighted delay of the window (A5's weights), the measure DSC-01 judges;
+# the passenger delay stays in the KPI deltas as an explanation (issue #216)
+KPI_RANK = "weighted_delay_min"
+FROZEN_RULE = "VER-FRZ-01"  # frozen decisions are unchanged
 
 
 class ConflictLike(Protocol):
@@ -96,7 +99,8 @@ class Candidate:
     g3: G3Result
     solver: dict[str, Any] = field(default_factory=dict)
     # disruption options (issue #156): trains it short-terminates (or cancels at their first station),
-    # run id -> station, each ranked with ``penalty_min`` passenger delay-minutes (opt.disruption)
+    # run id -> station, each ranked with ``penalty_min`` weighted delay-minutes (opt.disruption, times the
+    # train's class weight as A5 charges it)
     terminations: dict[str, str] = field(default_factory=dict)
     cancelled: frozenset[str] = frozenset()
     penalty_min: float = 0.0
@@ -126,6 +130,23 @@ class Candidate:
     @property
     def verified(self) -> bool:
         return not self.fail_rules
+
+    def frozen_violations(self) -> set[tuple[str, int]]:
+        """The frozen decisions this plan changes (VER-FRZ-01, from G2 and G3): (train, its frozen departure
+        rounded to the second), as the rule reports them (the violation's time is the frozen departure)."""
+        out = {
+            (v.trains[0], round(v.time_s))
+            for r in (self.g2.results if self.g2 else [])
+            if r.rule_id == FROZEN_RULE
+            for v in r.violations
+            if v.trains
+        }
+        out |= {
+            (v.trains[0], round(v.time_s))
+            for v in self.g3.violations
+            if v.rule_id == FROZEN_RULE and v.trains
+        }
+        return out
 
     @property
     def delta(self) -> dict[str, float]:
@@ -204,7 +225,7 @@ class Contrast:
             return f"{self.first} first at {self.resource}: the plan keeps the same order"
         if self.cost_min is None:  # the plan it is set against is not verified: no cost to quote (#170)
             return f"{self.first} first at {self.resource}: verified (the plan it reverses is not)"
-        return f"{self.first} first at {self.resource}: verified, {self.cost_min:+.1f} passenger delay-min"
+        return f"{self.first} first at {self.resource}: verified, {self.cost_min:+.1f} weighted delay-min"
 
 
 @dataclass

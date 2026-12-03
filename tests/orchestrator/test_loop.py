@@ -23,7 +23,7 @@ from raildss_orchestrator.model import (
     PlanSet,
 )
 from raildss_params import load
-from raildss_twin.sandbox import Departure, G3Result
+from raildss_twin.sandbox import Departure, G3Result, G3Violation
 from raildss_twin.sim import Closure
 from raildss_verifier import gates
 
@@ -316,3 +316,82 @@ def test_a_conflict_of_a_train_under_a_released_recommendation_is_not_a_new_aler
     assert k.raw_alerts == 3 and k.alerts == 2  # the (A, C) conflict is suppressed, the P1 is shown
     assert k.handled is not None and k.handled["suppressed"] == 1
     assert k.by_priority == {"P1": 1, "P2": 1}
+
+
+def test_options_are_ranked_by_the_weighted_delay_with_the_passenger_delay_as_explanation() -> None:
+    """Issue #216: the rank is A5's priority-weighted delay, not the passenger delay alone."""
+    greedy = candidate("greedy", -2.0, hold_until=NOW0 + 600)  # little weighted gain ...
+    greedy.g3.kpis["delta"]["passenger_arrival_delay_min"] = -10.0  # ... but the most passenger delay saved
+    cpsat = candidate("cpsat", -8.0, hold_until=NOW0 + 700)
+    cpsat.g3.kpis["delta"]["passenger_arrival_delay_min"] = -3.0
+    orch, dss, _ = make([greedy, cpsat], auto_accept=False)
+    dss.script = {NOW0: [FakeConflict(2, ("A", "B"), "S1~S2")]}
+    cycle = orch.tick(NOW0)
+    assert cycle is not None
+    assert [r.candidate for r in cycle.released] == ["cpsat", "greedy"]
+    assert cycle.released[1].kpi_delta["passenger_arrival_delay_min"] == -10.0  # still shown
+
+
+@pytest.mark.parametrize(("delta", "released"), [(3.0, False), (0.0, False), (-0.5, True)])
+def test_an_option_is_released_only_if_it_beats_doing_nothing(delta: float, released: bool) -> None:
+    """Issue #216: the no-change guard (opt.release_min_gain_min): the G3 baseline is the world under the
+    orders in force; an option no better than it is not released."""
+    orch, dss, _ = make([candidate("greedy", delta, hold_until=NOW0 + 600)], auto_accept=False)
+    dss.script = {NOW0: [FakeConflict(2, ("A", "B"), "S1~S2")]}
+    cycle = orch.tick(NOW0)
+    assert cycle is not None
+    assert bool(cycle.released) is released
+    assert cycle.candidates[0].verified  # verified, but not offered
+
+
+def _changes_frozen(name: str, run_id: str, dep_s: float) -> Candidate:
+    """A plan whose replay changes the frozen decision of ``run_id`` leaving at ``dep_s`` (VER-FRZ-01)."""
+    c = candidate(name, -5.0, hold_until=dep_s)
+    c.g3 = c.g3.model_copy(
+        update={
+            "status": "FAIL",
+            "violations": [
+                G3Violation(rule_id="VER-FRZ-01", trains=[run_id], time_s=dep_s, detail="x", source="replay")
+            ],
+        }
+    )
+    return c
+
+
+def test_a_frozen_decision_every_plan_changes_is_overtaken_and_replanned() -> None:
+    """Issue #216: when no plan of a cycle can keep a frozen decision (the world has overtaken it), the next
+    cycle no longer freezes it and its order is withdrawn; the rule (VER-FRZ-01) is unchanged."""
+    hold = NOW0 + 800  # inside the 10 min freeze window at every 5 min cycle
+    orch, dss, planner = make([candidate("greedy", -5.0, hold_until=hold)])
+    dss.script = {NOW0: [FakeConflict(2, ("A", "B"), "S1~S2")]}
+    orch.tick(NOW0)  # accepted: A held at S1 until `hold`, an order in force
+    assert orch.commitments()[0] == {("A", "S1"): hold}
+    planner.cands = [_changes_frozen("greedy", "A", hold), _changes_frozen("cpsat", "A", hold)]
+    dss.script[NOW0 + 300.0] = [
+        FakeConflict(2, ("A", "C"), "S1~S3")
+    ]  # a new decision: the plans are verified
+    dss.version += 1
+    orch.tick(NOW0 + 300.0)
+    assert any(f.run_id == "A" and f.station == "S1" for f in planner.contexts[-1].frozen)
+    planner.cands = [candidate("greedy", -5.0, hold_until=hold + 300)]
+    dss.version += 1
+    cycle = orch.tick(NOW0 + 600.0)
+    assert cycle is not None
+    ctx = planner.contexts[-1]
+    assert not any(f.run_id == "A" and f.station == "S1" for f in ctx.frozen + ctx.history)
+    assert any(n.startswith("frozen: 1 decisions overtaken") for n in cycle.notes)
+
+
+def test_one_plan_that_keeps_the_frozen_decision_keeps_it_frozen() -> None:
+    hold = NOW0 + 800  # inside the 10 min freeze window at every 5 min cycle
+    orch, dss, planner = make([candidate("greedy", -5.0, hold_until=hold)])
+    dss.script = {NOW0: [FakeConflict(2, ("A", "B"), "S1~S2")]}
+    orch.tick(NOW0)
+    planner.cands = [_changes_frozen("greedy", "A", hold), candidate("cpsat", -5.0, hold_until=hold)]
+    dss.script[NOW0 + 300.0] = [FakeConflict(2, ("A", "C"), "S1~S3")]
+    dss.version += 1
+    orch.tick(NOW0 + 300.0)
+    dss.version += 1
+    orch.tick(NOW0 + 600.0)
+    assert any(f.run_id == "A" and f.station == "S1" for f in planner.contexts[-1].frozen)
+    assert orch.commitments()[0] == {("A", "S1"): hold}

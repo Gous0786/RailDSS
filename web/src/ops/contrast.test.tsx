@@ -113,11 +113,11 @@ describe("why not", () => {
     expect(list).toHaveLength(3);
     expect(whyNotList(THREE.preview, "20842")).toHaveLength(1);
     expect(whyNotList(exportOf([A]).preview)).toEqual([]); // no re-solve: tolerated
-    expect(whyNotText(WHY[0])).toBe("20842 first at KBM~NWP: possible and verified, +7.7 passenger delay-min against the best plan");
+    expect(whyNotText(WHY[0])).toBe("20842 first at KBM~NWP: possible and verified, +7.7 weighted delay-min against the best plan");
     expect(whyNotText(WHY[1])).toBe("20830 first at KBM~NWP: not possible (VER-XNG-01, VER-HDW-02)");
     expect(whyNotText(WHY[2])).toBe("12503 first at KBM~NWP: the best plan keeps this order already");
     expect(WHY.map(whyNotState)).toEqual(["possible", "impossible", "same"]);
-    expect(whyNotText({ ...WHY[0], cost_min: -1.25 })).toContain("−1.3 passenger delay-min"); // a cheaper other order
+    expect(whyNotText({ ...WHY[0], cost_min: -1.25 })).toContain("−1.3 weighted delay-min"); // a cheaper other order
   });
 });
 

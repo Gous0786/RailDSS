@@ -120,7 +120,7 @@ export interface WhyNot {
   resource: string;
   verified: boolean; // the re-solved plan passed the gates
   reversed: boolean; // it really reverses the order of the best plan
-  cost_min: number | null; // passenger delay-min against the best plan (positive: it costs more)
+  cost_min: number | null; // priority-weighted delay-min against the best plan (positive: it costs more)
   fail: string[]; // the rules that forbid it
   answer: string;
 }

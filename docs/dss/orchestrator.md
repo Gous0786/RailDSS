@@ -11,7 +11,14 @@ a CP-SAT solution warm-started with the greedy schedule (#76, `--alternatives N`
 checks each option: G0 (state sanity, before the solve and before execution), G1 (solver feasibility),
 G2 (rules) and G3 (sandbox replay, which also gives the KPI delta against BL-0). Per detected conflict at
 most three verified options, ranked by that delta, enter the HITL lifecycle (#82); the baseline travels
-with them. Headless, the best option is accepted, the executor (#83) issues the orders, the station
+with them. The rank is the window's **priority-weighted delay** (`weighted_delay_min`: each train's
+`policy.weights` class weight times how late it is at the window end, against its booked time or, for
+freight, its entry plus its unimpeded legs), the measure A5 and DSC-01 use; the passenger delay stays in
+the delta as an explanation (#216). An option is released only if it beats doing nothing, the G3 baseline
+(the world under the orders in force), by more than `opt.release_min_gain_min` (the no-change guard). A
+frozen decision that every plan of a cycle changes (VER-FRZ-01) has been overtaken by the world: from the
+next cycle it is no longer frozen and its order is withdrawn, as a re-opened commit window does for an
+incident; the rule itself is unchanged. Headless, the best option is accepted, the executor (#83) issues the orders, the station
 masters acknowledge them and the twin is re-simulated under them. `--kpis` ends with the day's KPIs, DSS
 arm against BL-0 (#81).
 
@@ -65,7 +72,7 @@ plan changed by more than `opt.stability.churn_s`). See `docs/kpi/replay-cpsat-k
 **Disruption options** (issue #156, FR-OPT-11; register `opt.disruption`):
 - **What the plans assume.** An incident announced with an ETR is planned to end at that ETR until it clears or the ETR passes. At that point the injector announces the real end, plans use it, and the loop re-plans on a `disruption` trigger. Both events re-open the commit window. The last plan's frozen decisions and the orders not yet executed were made without the incident (a train due to leave into a dead OHE zone cannot), so the loop withdraws them and the cycle's options give the new orders. Decisions that have started stay history.
 - **Re-order / re-cross.** While an incident or closure is in force in the horizon, a `recross` option serves first the train the greedy plan holds longest. The trains it waited for wait instead, so the crossing or overtaking happens at another station.
-- **Short-terminate / cancel.** This option is policy-gated (`short_terminate`). For the passenger train the plan holds longest, if the hold is at least `terminate_min_hold_min` at a station where it stops, a `short-term` option ends its run there. A `cancel` option is offered instead when that station is its first and the train has not entered. The option ranks with `terminate_penalty_min` passenger delay-minutes added. Accepted, it becomes the order `SM/<station>: short-terminate <train>` (or `Control: cancel <train>`) and the twin directive `Directives.terminations`. The world, every later plan, G3 and the day's KPIs apply it, and a terminated train does not count as having left the section (B1).
+- **Short-terminate / cancel.** This option is policy-gated (`short_terminate`). For the passenger train the plan holds longest, if the hold is at least `terminate_min_hold_min` at a station where it stops, a `short-term` option ends its run there. A `cancel` option is offered instead when that station is its first and the train has not entered. The option ranks with `terminate_penalty_min` times the train's class weight added (as A5 charges it); a train with a frozen departure ahead is not offered. Accepted, it becomes the order `SM/<station>: short-terminate <train>` (or `Control: cancel <train>`) and the twin directive `Directives.terminations`. The world, every later plan, G3 and the day's KPIs apply it, and a terminated train does not count as having left the section (B1).
 - **Contingent ETR plans.** On a disruption cycle with an incident whose ETR is still ahead, the planner builds plans for ETR + each of `contingent_etr_min` (30, 60 min). The cycle's own plan is the plan for the ETR. Each is verified (G2, G3) in its own scenario, where the incident lasts that much longer. The cycle record lists them with the switch rule ("if not restored by hh:mm, switch to the plan for ETR hh:mm").
 - **First-plan latency (DSC-06).** `CycleRecord.first_plan_s` is the wall time to the first verified option. The scenario report gives its P95 over the disruption cycles.
 - **Single-line working in G2 / G3.** A plan run under a loco failure with single-line working is audited against the network as it was worked (`network.as_worked`: the remaining line both ways, the blocked line's connections borrowed).
