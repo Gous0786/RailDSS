@@ -2,11 +2,11 @@
  "schema_version": 1,
  "run": {
   "network_version": "KTV-PSA-2025-08-r2",
-  "register_version": "2026.11.1+f34e65c33cb8",
+  "register_version": "2026.11.1+d516d512111e",
   "scenario_set": "SCN-02",
   "seed": 0,
   "generated_by": "python -m raildss_orchestrator evaluate SCN-02 --span-min 30 --out-dir docs/kpi/evaluation",
-  "generated_on": "2026-12-02",
+  "generated_on": "2026-12-03",
   "sample": false,
   "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min."
  },
@@ -44,27 +44,27 @@
    "kpis": {
     "A2_section_punctuality_pct": 80.0,
     "A2_lop_count": 17.0,
-    "A4_mean_arrival_delay_min": 10.31,
+    "A4_mean_arrival_delay_min": 10.03,
     "A4_max_arrival_delay_min": 127.19,
-    "A5_weighted_delay_train_min": 19223.52,
-    "A6_mean_exit_delay_min": 8.73,
+    "A5_weighted_delay_train_min": 19055.83,
+    "A6_mean_exit_delay_min": 8.53,
     "A6_median_exit_delay_min": 1.67,
-    "A6_p90_exit_delay_min": 33.52,
-    "A9_mean_time_lost_min": 10.02,
+    "A6_p90_exit_delay_min": 32.8,
+    "A9_mean_time_lost_min": 9.81,
     "B1_trains_exited": 182.0,
-    "C1_freight_speed_kmh": 19.78,
-    "C2_freight_detention_h": 238.28,
-    "F1_unplanned_stops": 401.0,
+    "C1_freight_speed_kmh": 19.84,
+    "C2_freight_detention_h": 237.04,
+    "F1_unplanned_stops": 389.0,
     "D1_median_conflict_lead_min": 46.6,
     "D2_resolved_before_occurrence_pct": 75.56,
     "H1_alerts_per_controller_hour": 6.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 19,
-    "built": 19
+    "verified": 23,
+    "built": 23
    },
-   "notes": "The decision loop with the greedy planner (controller practice). Window 14.98-15.48 h; executed 0 head-on, 0 deadlocks."
+   "notes": "The decision loop with the greedy planner (controller practice). Window 14.98-15.48 h; executed 0 head-on, 0 deadlocks; 0 recommendations accepted, 0 orders issued."
   },
   {
    "scenario": "SCN-02",
@@ -73,27 +73,27 @@
    "kpis": {
     "A2_section_punctuality_pct": 80.0,
     "A2_lop_count": 17.0,
-    "A4_mean_arrival_delay_min": 10.31,
+    "A4_mean_arrival_delay_min": 10.03,
     "A4_max_arrival_delay_min": 127.19,
-    "A5_weighted_delay_train_min": 19223.52,
-    "A6_mean_exit_delay_min": 8.73,
+    "A5_weighted_delay_train_min": 19055.83,
+    "A6_mean_exit_delay_min": 8.53,
     "A6_median_exit_delay_min": 1.67,
-    "A6_p90_exit_delay_min": 33.52,
-    "A9_mean_time_lost_min": 10.02,
+    "A6_p90_exit_delay_min": 32.8,
+    "A9_mean_time_lost_min": 9.81,
     "B1_trains_exited": 182.0,
-    "C1_freight_speed_kmh": 19.78,
-    "C2_freight_detention_h": 238.28,
-    "F1_unplanned_stops": 401.0,
+    "C1_freight_speed_kmh": 19.84,
+    "C2_freight_detention_h": 237.04,
+    "F1_unplanned_stops": 389.0,
     "D1_median_conflict_lead_min": 46.6,
     "D2_resolved_before_occurrence_pct": 75.56,
     "H1_alerts_per_controller_hour": 6.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 33,
-    "built": 33
+    "verified": 36,
+    "built": 36
    },
-   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 14.98-15.48 h; executed 0 head-on, 0 deadlocks."
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 14.98-15.48 h; executed 0 head-on, 0 deadlocks; 0 recommendations accepted, 0 orders issued."
   },
   {
    "scenario": "SCN-02",
@@ -112,17 +112,17 @@
     "B1_trains_exited": 182.0,
     "C1_freight_speed_kmh": 19.84,
     "C2_freight_detention_h": 237.04,
-    "F1_unplanned_stops": 387.0,
+    "F1_unplanned_stops": 389.0,
     "D1_median_conflict_lead_min": 39.6,
-    "D2_resolved_before_occurrence_pct": 92.47,
+    "D2_resolved_before_occurrence_pct": 89.25,
     "H1_alerts_per_controller_hour": 12.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 26,
-    "built": 27
+    "verified": 28,
+    "built": 28
    },
-   "notes": "The DSS with the degraded predictor (pred.degraded noise on every ETA). Window 14.98-15.48 h; executed 0 head-on, 0 deadlocks."
+   "notes": "The DSS with the degraded predictor (pred.degraded noise on every ETA). Window 14.98-15.48 h; executed 0 head-on, 0 deadlocks; 1 recommendations accepted, 1 orders issued."
   },
   {
    "scenario": "SCN-02",

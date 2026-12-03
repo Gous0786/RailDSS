@@ -2,11 +2,11 @@
  "schema_version": 1,
  "run": {
   "network_version": "KTV-PSA-2025-08-r2",
-  "register_version": "2026.11.1+f34e65c33cb8",
+  "register_version": "2026.11.1+d516d512111e",
   "scenario_set": "SCN-03",
   "seed": 0,
   "generated_by": "python -m raildss_orchestrator evaluate SCN-03 --span-min 30 --out-dir docs/kpi/evaluation",
-  "generated_on": "2026-12-02",
+  "generated_on": "2026-12-03",
   "sample": false,
   "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min."
  },
@@ -44,27 +44,27 @@
    "kpis": {
     "A2_section_punctuality_pct": 64.37,
     "A2_lop_count": 31.0,
-    "A4_mean_arrival_delay_min": 21.59,
-    "A4_max_arrival_delay_min": 232.76,
-    "A5_weighted_delay_train_min": 28513.98,
-    "A6_mean_exit_delay_min": 27.03,
+    "A4_mean_arrival_delay_min": 19.46,
+    "A4_max_arrival_delay_min": 214.7,
+    "A5_weighted_delay_train_min": 27083.44,
+    "A6_mean_exit_delay_min": 24.39,
     "A6_median_exit_delay_min": 4.17,
-    "A6_p90_exit_delay_min": 82.92,
-    "A9_mean_time_lost_min": 28.69,
+    "A6_p90_exit_delay_min": 77.41,
+    "A9_mean_time_lost_min": 26.05,
     "B1_trains_exited": 176.0,
-    "C1_freight_speed_kmh": 19.24,
-    "C2_freight_detention_h": 245.78,
-    "F1_unplanned_stops": 541.0,
-    "D1_median_conflict_lead_min": 32.0,
-    "D2_resolved_before_occurrence_pct": 66.67,
+    "C1_freight_speed_kmh": 19.41,
+    "C2_freight_detention_h": 241.88,
+    "F1_unplanned_stops": 565.0,
+    "D1_median_conflict_lead_min": 30.8,
+    "D2_resolved_before_occurrence_pct": 67.44,
     "H1_alerts_per_controller_hour": 10.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 11,
-    "built": 36
+    "verified": 31,
+    "built": 39
    },
-   "notes": "The decision loop with the greedy planner (controller practice). Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks."
+   "notes": "The decision loop with the greedy planner (controller practice). Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks; 46 recommendations accepted, 51 orders issued."
   },
   {
    "scenario": "SCN-03",
@@ -73,27 +73,27 @@
    "kpis": {
     "A2_section_punctuality_pct": 64.37,
     "A2_lop_count": 31.0,
-    "A4_mean_arrival_delay_min": 21.59,
-    "A4_max_arrival_delay_min": 232.76,
-    "A5_weighted_delay_train_min": 28513.98,
-    "A6_mean_exit_delay_min": 27.03,
+    "A4_mean_arrival_delay_min": 19.46,
+    "A4_max_arrival_delay_min": 214.7,
+    "A5_weighted_delay_train_min": 27083.44,
+    "A6_mean_exit_delay_min": 24.39,
     "A6_median_exit_delay_min": 4.17,
-    "A6_p90_exit_delay_min": 82.92,
-    "A9_mean_time_lost_min": 28.69,
+    "A6_p90_exit_delay_min": 77.41,
+    "A9_mean_time_lost_min": 26.05,
     "B1_trains_exited": 176.0,
-    "C1_freight_speed_kmh": 19.24,
-    "C2_freight_detention_h": 245.78,
-    "F1_unplanned_stops": 542.0,
-    "D1_median_conflict_lead_min": 32.0,
-    "D2_resolved_before_occurrence_pct": 66.67,
+    "C1_freight_speed_kmh": 19.41,
+    "C2_freight_detention_h": 241.88,
+    "F1_unplanned_stops": 567.0,
+    "D1_median_conflict_lead_min": 30.8,
+    "D2_resolved_before_occurrence_pct": 67.44,
     "H1_alerts_per_controller_hour": 10.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 26,
-    "built": 51
+    "verified": 44,
+    "built": 53
    },
-   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks."
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks; 47 recommendations accepted, 51 orders issued."
   },
   {
    "scenario": "SCN-03",
@@ -104,25 +104,25 @@
     "A2_lop_count": 31.0,
     "A4_mean_arrival_delay_min": 20.35,
     "A4_max_arrival_delay_min": 214.7,
-    "A5_weighted_delay_train_min": 27625.18,
-    "A6_mean_exit_delay_min": 25.56,
+    "A5_weighted_delay_train_min": 27773.75,
+    "A6_mean_exit_delay_min": 25.9,
     "A6_median_exit_delay_min": 4.17,
-    "A6_p90_exit_delay_min": 82.92,
-    "A9_mean_time_lost_min": 27.22,
+    "A6_p90_exit_delay_min": 84.88,
+    "A9_mean_time_lost_min": 27.56,
     "B1_trains_exited": 176.0,
     "C1_freight_speed_kmh": 19.38,
-    "C2_freight_detention_h": 242.47,
-    "F1_unplanned_stops": 562.0,
+    "C2_freight_detention_h": 242.5,
+    "F1_unplanned_stops": 563.0,
     "D1_median_conflict_lead_min": 30.0,
     "D2_resolved_before_occurrence_pct": 85.96,
     "H1_alerts_per_controller_hour": 10.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 30,
-    "built": 40
+    "verified": 40,
+    "built": 43
    },
-   "notes": "The DSS with the degraded predictor (pred.degraded noise on every ETA). Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks."
+   "notes": "The DSS with the degraded predictor (pred.degraded noise on every ETA). Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks; 20 recommendations accepted, 21 orders issued."
   },
   {
    "scenario": "SCN-03",
