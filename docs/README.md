@@ -4,6 +4,10 @@ Start with the [project README](../README.md) for setup, one-command runs and st
 [architecture.md](architecture.md) for the pipeline, package map, import boundaries and data flow.
 The published network is `KTV-PSA-2025-08-r2`.
 
+**Where the project stands:** [roadmap.md](roadmap.md). M0, M1 and M2 are done (M2 with deviations,
+[DR-0010](decisions/0010-m2-exit-review.md)); **M3 (uncertainty and disruptions) is in progress**. The roadmap
+lists its goals, critical path and exit criteria.
+
 ## Decision records ([index](decisions/README.md))
 
 | Record | Subject |
@@ -22,9 +26,23 @@ The published network is `KTV-PSA-2025-08-r2`.
 ## KPIs and evaluation
 
 - [**M2 demo success criteria**](kpi/dsc-m2.md): every DSC value over library v1 against its target, with the
-  command that produced it and the deviations the product owner accepted (#170).
-- [Closed-loop replay of 2025-08-20](kpi/replay-ktv-psa-2025-08-20.md): DSS against BL-0, the M1 demo.
+  command that produced it and the deviations the product owner accepted (#170). The M3 baseline.
+- [Evaluation of library v1](kpi/evaluation/), one report and JSON per scenario (BL-0/1/2/3/5; #168, #170, #216),
+  and the [evaluation export](kpi/evaluation-export.md) the management view reads (#173).
+- [Closed-loop replay of 2025-08-20](kpi/replay-ktv-psa-2025-08-20.md): DSS (greedy options, 08-10 h) against
+  BL-0, the demo replay. Variants: [CP-SAT as the primary planner](kpi/replay-cpsat-ktv-psa-2025-08-20.md)
+  (08-09 h, #152) and [contrasting options](kpi/replay-contrast-ktv-psa-2025-08-20.md) (08-08:30 h, #154).
+- [Replay determinism](kpi/replay-determinism-2025-08-20.md) (DSC-12, #164).
+- [Multi-day replay](kpi/multi-day-replay.md): BL-1 and BL-2 against BL-0 on five real days (DSC-21, DSC-22;
+  #169, before #216).
+- [SCN-22: the 27 real freight days against BL-5](kpi/real-days-bl5.md) (DSC-20, #166) and
+  [freight detention and baseline realism](kpi/freight-detention-dsc20.md) (#145).
+- Alert load (DSC-09, #209): [the tuned nominal days](kpi/alert-load-nominal.md) and
+  [the other nominal days](kpi/alert-load-holdout.md).
 - [KPIs of the v0 scenarios](kpi/scenarios-v0.md): BL-0 and the decision loop.
+- [KPIs of the disruption-option scenarios](kpi/scenarios-disruption-options.md) (#155),
+  [boundary acceptance windows on SCN-23](kpi/scenarios-exit-windows.md) (#157) and
+  [CP-SAT on the 3-line block, line blocks and single-line working](kpi/cpsat-lines-slw.md) (#153).
 - [Historical reference KPIs](kpi/historical-reference-ktv-psa.md) (BL-5, from the freight log), with
   its [JSON](kpi/historical-reference-ktv-psa.json).
 - [BL-0 against the historical day](kpi/bl0-reference-check-2025-08-20.md): the K1 reference check.
@@ -36,7 +54,8 @@ The published network is `KTV-PSA-2025-08-r2`.
 - [Running-time calibration report](twin/runtime-calibration.md) (DSC-10: freight met; the passenger residual is accepted as a
   documented limitation, DR-0009) and the [passenger residual](twin/passenger-residual.md).
 - [Solver-facing IR, DISPLIB-style](twin/displib-ir.md) and the [DISPLIB cross-check](twin/displib-crosscheck.md).
-- Scenarios: [`scenarios/v0`](../scenarios/v0/INDEX.md) (10 scenarios, executable in the twin).
+- Scenarios: [`scenarios/v0`](../scenarios/v0/INDEX.md) (10 scenarios) and [`scenarios/v1`](../scenarios/v1/INDEX.md)
+  (12 more); library v1 is both, 22 scenarios executable in the twin.
 
 ## Reviews
 

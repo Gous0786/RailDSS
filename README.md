@@ -16,8 +16,9 @@ published network is **`KTV-PSA-2025-08-r2`**.
 **Documentation:**
 - [docs/README.md](docs/README.md): index of decision records, KPI reports, calibration, scenarios and reviews.
 - [docs/architecture.md](docs/architecture.md): pipeline, package map, import boundaries and data flow.
+- [docs/roadmap.md](docs/roadmap.md): milestones M0-M6 with status, the M3 goals, critical path and exit criteria.
 
-The requirements live in the **RailDSS Software Specification** (v1.9, a project artefact).
+The requirements live in the **RailDSS Software Specification** (v2.0, a project artefact).
 
 ## Status
 
@@ -40,10 +41,20 @@ The requirements live in the **RailDSS Software Specification** (v1.9, a project
   - Met: DSC-03, 05, 07, 08, 09, 12, 20; time-to-quality curves published.
   - Deviations accepted: DSC-06 Tier 1 and disruption P95 (Tier 2 met), DSC-10 passenger timing, DSC-23
     P50 MAE, the A5 termination penalty (DR-0009); fast runs need Linux (the forked twin).
+- **M3 (uncertainty and disruptions): in progress.** See [docs/roadmap.md](docs/roadmap.md) and the
+  [M3 milestone](https://github.com/Gous0786/RailDSS/milestone/4).
+  - First: make the DSS beat greedy (DSC-01, 02, 04, 21, 22, 24) by carrying the whole DSS plan into the
+    ground truth and judging options over a horizon that matches A5. Then evaluate on at least 5 seeds per
+    scenario with a deterministic CP-SAT setting, and meet DSC-06 in full.
+  - Then the uncertainty layers: passenger quantile + conformal models, Monte Carlo P(conflict) and G3, Z3 G4
+    (DSC-13, 16, 19).
 - **Known limits** (DR-0010):
   - **The DSS does not yet beat greedy:** DSC-01, 02, 04, 21, 22 and 24 are not met. Only the orders of the
     decisions released reach the ground truth, so CP-SAT's window gain barely moves the day's A5. This is
     the first M3 work.
+  - **On the 2025-08-20 demo replay the DSS is behind doing nothing:** A5 33,359 against BL-0 30,513 (+9 %),
+    though P90 exit delay falls 8.7 min and unplanned stops by 30; freight detention rises 22 h (WSL run,
+    2026-12-04).
   - DSC-11 (SME face validity) is not run: there is no SME panel.
   - Passenger timing: 31.9 % of spans within 1 min of their own booked time (per-leg ceiling about 52 %,
     DR-0005), accepted as a documented limitation (DR-0009).
@@ -56,7 +67,16 @@ Needs [uv](https://docs.astral.sh/uv/) and, for the web UI, Node.js 20+.
 ```bash
 uv python install 3.12 && uv sync      # Python 3.12 and every dependency
 npm --prefix web ci                    # web UI dependencies
+npm --prefix web run dev -- --host 127.0.0.1 --port 5173   # web UI on http://127.0.0.1:5173
 ```
+
+`npm --prefix web start` also works, but it re-installs and opens a browser (`--open`); `run dev` is the
+command to use from a terminal or a remote session.
+
+**Run the replay, scenarios and evaluation in Linux (WSL 2 on Windows).** The forked twin uses `os.fork`;
+on Windows every twin run replays from midnight and is 5-10× slower (DR-0010 D5). In WSL, keep the checkout
+on the Linux filesystem (for example `~/raildss`), run `uv sync` there, and use the same `uv run ...`
+commands. The web UI, the checks and the tests run on either.
 
 ## One-command runs
 
@@ -66,7 +86,7 @@ npm --prefix web ci                    # web UI dependencies
 | Closed-loop replay demo (DSS against BL-0, 08:00-10:00) | `uv run python -m raildss_orchestrator replay --report docs/kpi/replay-ktv-psa-2025-08-20.md` |
 | Disruption scenarios: twin hashes | `uv run python -m raildss_twin scenario run` |
 | Disruption scenarios: KPIs under BL-0 and the loop | `uv run python -m raildss_orchestrator scenarios --report docs/kpi/scenarios-v0.md` |
-| Web UI (control chart; `G` mimic; queue, alerts, cards; `L` audit) | `npm --prefix web start` (opens http://localhost:5173) |
+| Web UI (control chart; `G` mimic; queue, alerts, cards; `L` audit) | `npm --prefix web run dev -- --host 127.0.0.1 --port 5173` (http://127.0.0.1:5173) |
 | Export a day for the web UI | `uv run python -m raildss_twin chart --date 2025-08-20` |
 | M2 demo success criteria (DSC-01..12, 20..24) from the committed evidence | `uv run python -m raildss_orchestrator dsc-report --write` (`docs/kpi/dsc-m2.md`) |
 | Evaluation of library v1 (BL-0/1/2/3/5), in batches, then the management view's export | `uv run python -m raildss_orchestrator evaluate SCN-02 SCN-03 --span-min 30`, then `evaluate --merge web/public/data/evaluation.json` |
@@ -297,12 +317,14 @@ It reports types 1-4, 6 and 7 with priority, lead time, the P90 near-conflict ba
 
 A React app in `web/` shows the COA-style time-distance control chart of a twin day on KTV-PSA:
 stations and loops on the distance axis, the twin's actual train lines (solid), the WTT (faint), the
-"now" line, and a recommendation preview with a before/after toggle. Run it with one command (needs
-Node.js 20+):
+"now" line, and a recommendation preview with a before/after toggle. Run it with (needs Node.js 20+):
 
 ```bash
-npm --prefix web start          # installs, starts Vite and opens http://localhost:5173
+npm --prefix web ci                                        # once
+npm --prefix web run dev -- --host 127.0.0.1 --port 5173   # Vite on http://127.0.0.1:5173
 ```
+
+`npm --prefix web start` does the same but re-installs first and opens a browser (`vite --open`).
 
 The chart reads `web/public/data/<day>.json`, which comes from a twin replay. The data for 2025-08-20
 is committed. Export another day with:
@@ -333,7 +355,7 @@ Packaging and attributions (issue #89): the chart and the About page are separat
 Copernicus attributions, the production dependencies with their licences and the Grafana note; the chart
 carries a corner "© OpenStreetMap contributors" link (DR-0001 §5.3). Production dependencies are pinned
 exactly. To show a "Health ↗" link to Grafana (an unmodified, separate service, DR-0001 §4), start the UI with
-`VITE_GRAFANA_URL=http://localhost:3000 npm --prefix web start`.
+`VITE_GRAFANA_URL=http://localhost:3000 npm --prefix web run dev -- --host 127.0.0.1 --port 5173`.
 
 ## Greedy priority dispatcher (issue #75)
 
@@ -360,9 +382,13 @@ adds a closure and `--out run.json` keeps the full log. `python -m raildss_orche
 loop without the report. See `docs/dss/orchestrator.md`. The result of the committed run is in
 `docs/kpi/replay-ktv-psa-2025-08-20.md`.
 
-The committed run (greedy options, 08:00-10:00, regenerated for DR-0008) executes 37 accepted
-recommendations in the twin and ends ahead of BL-0: A5 weighted delay -6.1 % (13211 against 14071
-train-min), P90 exit delay -19.1 min, unplanned stops -39. All 81 candidate plans pass gates G0-G3. The
+The committed report (greedy options, 08:00-10:00, last regenerated for #161) has 117 of 117 candidate
+plans verified (G0-G3), 58 recommendations accepted and 75 control orders issued. The DSS ends **behind**
+BL-0 on the day's A5 (32,457 against 30,513 train-min, +6.4 %), although its P90 exit delay is lower (65.1
+against 84.9 min). A run on 2026-12-04 in WSL with the current `main` gave the same picture: 108 of 121 plans
+verified, 55 accepted, 71 orders, A5 33,359 against 30,513 (+9 %), P90 exit delay -8.7 min, 30 fewer
+unplanned stops, freight detention +22 h. Making the DSS no worse than BL-0 here is an M3 exit criterion
+([roadmap](docs/roadmap.md)). Run it in WSL: on Windows it replays from midnight and is much slower. The
 greedy plan is a pure function of the day and its directives, so an unchanged world reproduces the
 decisions of earlier plans. Frozen decisions (commit window, started, accepted orders) are therefore only
 checked (VER-FRZ-01). They are imposed as holds only when the world changes (a closure or a closed exit),
