@@ -97,6 +97,7 @@ class CandidateRecord(BaseModel):
     g3: str
     kpi_delta: dict[str, float]
     solver: dict[str, Any] = Field(default_factory=dict)
+    decisions: int = 0  # the plan's decisions (departures and lines of the trains it sequences; issue #221)
 
 
 class ContingentRecord(BaseModel):
@@ -180,6 +181,40 @@ class RunSummary(BaseModel):
     # FV-05: run id -> why an accepted option made it more than the cap later than BL-0
     later_reasons: dict[str, str] = Field(default_factory=dict)
     later_cap_min: float = 0.0
+
+
+@dataclass(frozen=True)
+class InForce:
+    """An order in force (issued or acknowledged, not declined or withdrawn) and what it commits the world
+    to: a hold, a line or the end of a train's run (issue #221: which cycle's orders reach the ground
+    truth)."""
+
+    order_id: str
+    rec_id: str
+    issued_s: float
+    run_id: str
+    station: str
+    hold_until_s: float | None = None
+    line_no: int | None = None
+    ends: bool = False  # short-terminated or cancelled at ``station``
+
+
+def commitments_of(
+    orders: Sequence[InForce],
+) -> tuple[dict[tuple[str, str], float], dict[tuple[str, str], int], dict[str, str]]:
+    """Holds, lines and ends of a set of orders in force, a later order replacing an earlier one at the same
+    train and station: what the ground truth runs under."""
+    holds: dict[tuple[str, str], float] = {}
+    lines: dict[tuple[str, str], int] = {}
+    ends: dict[str, str] = {}
+    for o in orders:
+        if o.ends:
+            ends[o.run_id] = o.station
+        elif o.hold_until_s is not None:
+            holds[(o.run_id, o.station)] = o.hold_until_s
+        elif o.line_no is not None:
+            lines[(o.run_id, o.station)] = o.line_no
+    return holds, lines, ends
 
 
 @dataclass
@@ -549,6 +584,7 @@ class Orchestrator:
                     g3=c.g3.status,
                     kpi_delta=c.delta,
                     solver=c.solver,
+                    decisions=len(c.decisions),
                 )
                 for c in planned.candidates
             ],
@@ -1046,23 +1082,34 @@ class Orchestrator:
         order = self.executor.orders.get(order_id)
         return order is not None and order.status != "DECLINED" and order_id not in self._withdrawn
 
-    def commitments(self) -> tuple[dict[tuple[str, str], float], dict[tuple[str, str], int]]:
-        """Holds and lines of the orders in force (issued or acknowledged, not declined)."""
-        holds: dict[tuple[str, str], float] = {}
-        lines: dict[tuple[str, str], int] = {}
+    def orders_in_force(self) -> list[InForce]:
+        """The orders in force in the order they were issued: holds and lines, then the ends of runs."""
+        out: list[InForce] = []
         for oid, d in self._decisions.items():
             if not self._in_force(oid):
                 continue
             order = self.executor.orders[oid]
             if order.action.kind == "hold_until" and order.action.until_s is not None:
-                holds[(d.run_id, d.station)] = order.action.until_s
+                hold, line = order.action.until_s, None
             elif order.action.line_no is not None:
-                lines[(d.run_id, d.station)] = order.action.line_no
+                hold, line = None, order.action.line_no
+            else:
+                continue
+            out.append(InForce(oid, order.rec_id, order.issued_s, d.run_id, d.station, hold, line))
+        for oid, (rid, station) in self._ends.items():
+            if self._in_force(oid):
+                order = self.executor.orders[oid]
+                out.append(InForce(oid, order.rec_id, order.issued_s, rid, station, ends=True))
+        return out
+
+    def commitments(self) -> tuple[dict[tuple[str, str], float], dict[tuple[str, str], int]]:
+        """Holds and lines of the orders in force (issued or acknowledged, not declined)."""
+        holds, lines, _ = commitments_of(self.orders_in_force())
         return holds, lines
 
     def terminations(self) -> dict[str, str]:
         """Short-terminations and cancellations in force: run id -> station (issue #156)."""
-        return {rid: station for oid, (rid, station) in self._ends.items() if self._in_force(oid)}
+        return commitments_of(self.orders_in_force())[-1]
 
     # ------------------------------------------------------------------ result
     def summary(self, from_s: float, to_s: float) -> RunSummary:

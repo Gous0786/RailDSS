@@ -169,11 +169,15 @@ def with_loop(
     start_s: float | None = None,
     sims_out: dict[str, Any] | None = None,
     deterministic: bool = False,
+    attribution: bool = False,
 ) -> tuple[RunSummary, dict[str, Any]]:
     """The decision loop around the scenario's first disruption with the arm's planner, and the day's KPIs
     against BL-0 under the same disruptions. ``start_s`` fixes the start of the loop window (multi-day
     replay, issue #169); ``sims_out`` receives the runs of the arm and of BL-0. ``deterministic``: CP-SAT with
-    a deterministic time limit (evaluation, issue #220)."""
+    a deterministic time limit (evaluation, issue #220). ``attribution``: the predicted against the realised
+    gain
+    of every cycle (issue #221), under ``comparison["attribution"]``; it replays the day once per cycle that
+    adds orders."""
     loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s, deterministic)
     closures, exits, incidents, delays = (
         known["closures"],
@@ -209,6 +213,25 @@ def with_loop(
             gt_occurrence(gt, dss.origin, world.register), to_s=to_s
         ).as_dict()
     comparison["alerts"] = loop.alert_log.kpis(from_s, to_s).as_dict()  # H1, H2 (DSC-09)
+    if attribution:
+        from .attribution import A5, attribute
+
+        att = attribute(
+            world,
+            day,
+            loop,
+            summary,
+            closures=closures,
+            exit_windows=exits,
+            incidents=incidents,
+            entry_delays=delays,
+        )
+        if att.a5_all != comparison["arms"][arm][A5]:  # the replays rebuild the arm's orders (a check)
+            att.notes.append(
+                f"the replay under every order gives A5 {att.a5_all:.1f}, "
+                f"the arm {comparison['arms'][arm][A5]:.1f}"
+            )
+        comparison["attribution"] = att
     return summary, comparison
 
 
