@@ -53,6 +53,10 @@ class SolveResult(BaseModel):
     bound: float | None = None
     wall_s: float
     build_s: float | None = None  # building the model, before the solver starts (issue #158)
+    # the solver's deterministic time used (issue #220); with a deterministic limit the result does not depend
+    # on the machine's load, unless the wall-clock safety cap stopped it first (``wall_capped``)
+    deterministic_time: float | None = None
+    wall_capped: bool = False
     first_feasible_s: float | None = None
     trajectory: list[tuple[float, float]] = Field(default_factory=list)  # (wall s, objective) improvements
     solution: dict[str, Any] | None = None
@@ -179,8 +183,15 @@ def solve(
     preferred: Sequence[Preferred] = (),
     stability: tuple[int, int] = (0, 0),
     delay_cap: float | None = None,
+    deterministic_time: float | None = None,
 ) -> SolveResult:
-    """Build and solve the CP-SAT model; the result carries a DISPLIB solution when one is found."""
+    """Build and solve the CP-SAT model; the result carries a DISPLIB solution when one is found.
+
+    ``deterministic_time`` (issue #220, evaluation) makes the solve reproducible: the search stops after that
+    much of CP-SAT's deterministic time instead of a wall-clock budget, and its workers are interleaved
+    deterministically (``interleave_search``, with more than one), so the same model and seed give the same
+    solution on any machine and load. ``time_limit_s`` is then only a wall-clock safety cap; a solve it
+    stops is flagged ``wall_capped`` (not reproducible)."""
     called = time.perf_counter()
     trains: Sequence[Sequence[Mapping[str, Any]]] = problem["trains"]
     horizon = _horizon(problem)
@@ -292,15 +303,25 @@ def solve(
     solver.parameters.max_time_in_seconds = time_limit_s
     solver.parameters.num_search_workers = workers
     solver.parameters.random_seed = seed
+    if deterministic_time is not None:
+        solver.parameters.max_deterministic_time = deterministic_time
+        if workers > 1:  # parallel workers are deterministic only interleaved
+            solver.parameters.interleave_search = True
     t0 = time.perf_counter()
     progress = _Progress(t0)
     status = solver.solve(m, progress)
     wall = round(time.perf_counter() - t0, 3)
     name = solver.status_name(status)
+    dtime = float(solver.deterministic_time)
     result = SolveResult(
         status=name,
         wall_s=wall,
         build_s=round(t0 - called, 3),
+        deterministic_time=round(dtime, 3),
+        wall_capped=deterministic_time is not None
+        and status not in (cp_model.OPTIMAL, cp_model.INFEASIBLE)
+        and dtime < deterministic_time
+        and wall >= time_limit_s,
         trajectory=progress.points,
         first_feasible_s=progress.points[0][0] if progress.points else None,
         size={

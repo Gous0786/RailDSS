@@ -70,9 +70,17 @@ def _kpis(values: dict[str, Any]) -> dict[str, float | None]:
 
 
 def run_one(
-    world: run.World, day: str, arm: str, *, from_h: float = FROM_H, span_h: float = SPAN_H
+    world: run.World,
+    day: str,
+    arm: str,
+    *,
+    from_h: float = FROM_H,
+    span_h: float = SPAN_H,
+    deterministic: bool = True,
 ) -> dict[str, Any]:
-    """The loop of one arm over the window of one day, and the day's KPIs against BL-0."""
+    """The loop of one arm over the window of one day, and the day's KPIs against BL-0. ``deterministic``:
+    CP-SAT with a deterministic time limit (issue #220); the planner commit is recorded with the result."""
+    from raildss_orchestrator.evaluate import planner_commit
     from raildss_twin.bl0_check import REFERENCE_JSON
     from raildss_twin.real_days import freight_metrics
 
@@ -80,7 +88,13 @@ def run_one(
     t0 = time.perf_counter()
     sims: dict[str, Any] = {}
     summary, comp = with_loop(
-        world, sc, arm, span_h * SECONDS_PER_HOUR, from_h * SECONDS_PER_HOUR, sims_out=sims
+        world,
+        sc,
+        arm,
+        span_h * SECONDS_PER_HOUR,
+        from_h * SECONDS_PER_HOUR,
+        sims_out=sims,
+        deterministic=deterministic,
     )
     reference = json.loads(REFERENCE_JSON.read_text(encoding="utf-8"))
     verified = sum(c.verified for cy in summary.cycles for c in cy.candidates)
@@ -101,6 +115,8 @@ def run_one(
         # freight through-transit and VZM dwell of the day under the arm and under BL-0 (DSC-21, DSC-22)
         "freight": {name: freight_metrics(sims[name], world, reference) for name in (arm, "BL-0")},
         "wall_s": round(time.perf_counter() - t0),
+        "deterministic": deterministic,
+        "planner_commit": planner_commit(),
     }
 
 

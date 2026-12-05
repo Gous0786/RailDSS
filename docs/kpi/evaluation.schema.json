@@ -28,6 +28,9 @@
         "generated_by": { "type": "string", "description": "The command or runner that wrote the file." },
         "generated_on": { "type": "string", "format": "date", "description": "The date of the run." },
         "sample": { "type": "boolean", "default": false, "description": "True for hand-made sample data: the view shows a sample-data banner." },
+        "seeds": { "type": "array", "items": { "type": "integer" }, "description": "The seed offsets an aggregate holds (issue #220): seed k plays the scenario with its seed + k and the twin with its default seed + k." },
+        "planner_commit": { "type": "string", "description": "The last commit of the code and register the run used (issue #220); several, comma-separated, when the seeds were run on different ones." },
+        "deterministic": { "type": "boolean", "description": "True when CP-SAT stopped on a deterministic time limit (eval.cpsat, issue #220), so the run reproduces." },
         "notes": { "type": "string" }
       }
     },
@@ -87,7 +90,27 @@
             "built": { "type": "integer", "minimum": 0 }
           }
         },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "seeds": { "type": "integer", "minimum": 1, "description": "How many seeds the row's KPIs are the mean of (issue #220)." },
+        "spread": {
+          "type": "object",
+          "description": "KPI name to [min, max] over the seeds (issue #220).",
+          "propertyNames": { "pattern": "^[A-Z][0-9]+_[A-Za-z0-9_]+$" },
+          "additionalProperties": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+        },
+        "per_seed": {
+          "type": "array",
+          "description": "Each seed's KPIs (issue #220).",
+          "items": {
+            "type": "object",
+            "required": ["seed", "kpis"],
+            "additionalProperties": false,
+            "properties": {
+              "seed": { "type": "integer" },
+              "kpis": { "type": "object", "additionalProperties": { "$ref": "#/$defs/number_or_null" } }
+            }
+          }
+        }
       }
     }
   }
