@@ -31,8 +31,16 @@ and a flat list of rows.
 ## Producing an export (issue #168)
 
 ```
-python -m raildss_orchestrator evaluate SCN-05 [SCN-xx ...] [--arm BL-0 --arm BL-2 ...] [--span-min 30] [--out-dir docs/kpi/evaluation]
+python -m raildss_orchestrator evaluate SCN-05 [SCN-xx ...] [--arm BL-0 --arm BL-2 ...] [--span-min 30] [--seeds 5] [--first-seed 0] [--wall-clock] [--out-dir docs/kpi/evaluation]
 ```
+
+**Seeds and determinism (issue #220).** Each scenario runs on `--seeds` seeds (default `eval.seeds`, 5) from
+`--first-seed`. CP-SAT stops on a deterministic time limit (`eval.cpsat`), so the same scenario and seed
+reproduce every arm's KPIs on any machine; `--wall-clock` keeps the loop's wall-clock budget instead (not
+reproducible). Each seed's export is kept in `seeds/<id>/seed-<k>.json`; after every seed `<id>.json` and
+`<id>.md` are rebuilt over the seeds kept: the KPIs are means, with `spread` and `per_seed`. A run from seed
+0 replaces the seeds kept for the scenario; `--first-seed 5 --seeds 5` adds seeds 5-9. Run it in WSL / Linux
+(the forked twin).
 
 The runner (`raildss_orchestrator.evaluate`) runs each scenario under every arm on the same day, demand,
 seed and disruptions:
@@ -58,6 +66,9 @@ BL-2 − BL-1). With several scenarios it also writes `evaluation.json` with all
 | `window` | no | `{from_h, to_h}`: the decision-loop window in hours, when one was used. |
 | `generated_by`, `generated_on`, `notes` | no | The command, the date of the run and free text. |
 | `sample` | no | `true` marks hand-made sample data. The view then shows a **sample-data banner**. |
+| `seeds` | no | The seed offsets an aggregate holds (issue #220). Seed k plays the scenario with its seed + k and the twin with `twin.sim.default_seed` + k; seed 0 is the scenario as written. |
+| `planner_commit` | no | The last commit of `src` and `config` the run used (issue #220), `-dirty` with uncommitted changes. The DSC report lists evidence run on an older planner. |
+| `deterministic` | no | `true` when CP-SAT stopped on its deterministic time limit (`eval.cpsat`), so the run reproduces on any machine. |
 
 ## Rows (`rows`)
 
@@ -70,7 +81,10 @@ One row per scenario and arm; a `(scenario, arm)` pair appears once (the tests c
 | `arm` | yes | `BL-0` no action; `BL-1` greedy (controller practice); `BL-2` and `DSS` the DSS with auto-accept (`DSS` is the name the loop reports use, the view treats both alike); `BL-3` the DSS with a degraded predictor (`pred.degraded`); `BL-5` the historical reference (K1, freight only). |
 | `kpis` | yes | KPI name to number, or `null` when the arm cannot measure it (BL-0 and BL-5 have no conflict log or alerts). At least one KPI. |
 | `plans_verified` | no | `{verified, built}`: candidate plans that passed G0-G3 and plans built in the loop; `null` for an arm without a loop. |
-| `notes` | no | Free text. |
+| `notes` | no | Free text. In an aggregate over seeds, the counts it quotes (executed head-on and deadlocks, recommendations accepted, orders issued) are sums. |
+| `seeds` | no | How many seeds `kpis` is the mean of (issue #220). |
+| `spread` | no | KPI name to `[min, max]` over the seeds. |
+| `per_seed` | no | `[{seed, kpis}]`: each seed's KPIs. |
 
 ## KPI names
 

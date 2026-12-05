@@ -60,6 +60,7 @@ def test_the_cli_writes_a_valid_export_and_report(tmp_path: Path) -> None:
     out = tmp_path / "eval"
     # BL-3 runs the CP-SAT loop with the degraded predictor (the BL-2 code path with noisy ETAs)
     argv = ["evaluate", "SCN-07", "--arm", "BL-0", "--arm", "BL-3", "--span-min", "2", "--out-dir", str(out)]
+    argv += ["--seeds", "1", "--wall-clock"]  # one seed on the wall-clock budget (#220)
     assert main(argv) == 0
     doc = json.loads((out / "SCN-07.json").read_text(encoding="utf-8"))
     _valid(doc)

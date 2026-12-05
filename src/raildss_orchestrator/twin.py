@@ -441,9 +441,13 @@ class TwinPlanner:
         register: Register | None = None,
         options: bool = True,
         fork: bool | None = None,
+        deterministic: bool = False,
     ) -> None:
         """``options=False`` leaves out the disruption options and contingent plans (issue #156). ``fork``
-        overrides ``opt.parallel.fork`` (issue #213: the twin forked at the cycle's state, in parallel)."""
+        overrides ``opt.parallel.fork`` (issue #213: the twin forked at the cycle's state, in parallel).
+        ``deterministic`` (issue #220, evaluation): CP-SAT stops after a deterministic time of
+        ``eval.cpsat.deterministic_time_per_s`` per second of the cycle's budget, so the run reproduces on any
+        machine; the latency path keeps the wall-clock budget."""
         self.world, self.day = world, day
         self.reg = register or world.register
         self.dispatcher = GreedyDispatcher(world, self.reg)
@@ -455,6 +459,10 @@ class TwinPlanner:
         self.freeze_tol = int(stab["freeze_tolerance_s"])
         self.time_limit_s = time_limit_s  # None: opt.time_limit_s of the cycle (routine or disruption)
         self.workers = workers if workers is not None else int(self.reg.value("opt.workers"))
+        self.deterministic = deterministic
+        det = self.reg.value("eval.cpsat")
+        self.det_per_s, self.wall_cap = float(det["deterministic_time_per_s"]), float(det["wall_cap_factor"])
+        self.det_workers = int(det["workers"])
         opts = self.reg.value("opt.disruption")  # disruption options (issue #156)
         self.options = options
         self.contingent_s = [float(m) * SECONDS_PER_MIN for m in opts["contingent_etr_min"]]
@@ -490,6 +498,7 @@ class TwinPlanner:
             "alternatives": self.alternatives,
             "workers": self.workers,
             "time_limit_s": self.time_limit_s,
+            "deterministic": self.deterministic,
         }
 
     def rejudge(
@@ -1176,10 +1185,12 @@ class TwinPlanner:
             fixed, missing = [], 0
         # the hint bounds the delay objective only when it is a schedule of the constrained model
         capped = primary and hint is not None and _keeps(hint, fixed)
+        budget = self.time_limit_s or ctx.time_limit_s
         result = cpsat.solve(
             doc,
-            time_limit_s=self.time_limit_s or ctx.time_limit_s,
-            workers=self.workers,
+            time_limit_s=budget * self.wall_cap if self.deterministic else budget,
+            deterministic_time=budget * self.det_per_s if self.deterministic else None,
+            workers=self.det_workers if self.deterministic else self.workers,
             hint=hint,
             seed=seed,
             fixed=fixed,
@@ -1200,9 +1211,12 @@ class TwinPlanner:
                     "objective": result.objective,
                     "build_s": result.build_s,
                     "wall_s": result.wall_s,
+                    "deterministic_time": result.deterministic_time,
                     "capped": capped,
                 }
             )
+        if result.wall_capped:  # the safety cap, not the deterministic limit, ended the search
+            LOG.warning("cpsat seed %d at %.0f s: wall-clock cap hit, not reproducible", seed, ctx.now_s)
         if result.solution is None:
             return None
         names = [t.id for t in instance.trains]
@@ -1229,6 +1243,8 @@ class TwinPlanner:
                 "objective": result.objective,
                 "bound": result.bound,
                 "wall_s": result.wall_s,
+                "deterministic_time": result.deterministic_time,
+                "wall_capped": result.wall_capped,
                 "warm_started": hint is not None,
                 "hint_objective": hint["objective_value"] if hint else None,
                 "trains": result.size.get("trains"),

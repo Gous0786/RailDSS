@@ -105,10 +105,12 @@ def loop_for(
     arm: str = "BL-1",
     span_s: float = SPAN_S,
     start_s: float | None = None,
+    deterministic: bool = False,
 ) -> tuple[Orchestrator, float, float, dict[str, Any]]:
     """The decision loop of a scenario with the arm's planner, and its window (from, to): around the first
     disruption, or from the busiest hour (a scenario without one). The last item is what the day's KPI arms
-    need: closures, closed exits, incidents and late entries."""
+    need: closures, closed exits, incidents and late entries. ``deterministic``: CP-SAT with a deterministic
+    time limit (evaluation, issue #220)."""
     # a line block is a closure, except under single-line working: the injector then works the other line
     # both ways, in the world and in every plan (issue #153)
     slw = {d.incident_id for d in sc.disruptions if d.type == "line_block" and d.single_line_working}
@@ -136,7 +138,9 @@ def loop_for(
         exit_windows=exits,
     )
     kind = LOOP_ARMS[arm]
-    planner = TwinPlanner(world, day, planner=kind, cpsat_enabled=kind == "cpsat", alternatives=0)
+    planner = TwinPlanner(
+        world, day, planner=kind, cpsat_enabled=kind == "cpsat", alternatives=0, deterministic=deterministic
+    )
     loop = Orchestrator(
         world.register,
         dss,
@@ -164,11 +168,13 @@ def with_loop(
     span_s: float = SPAN_S,
     start_s: float | None = None,
     sims_out: dict[str, Any] | None = None,
+    deterministic: bool = False,
 ) -> tuple[RunSummary, dict[str, Any]]:
     """The decision loop around the scenario's first disruption with the arm's planner, and the day's KPIs
     against BL-0 under the same disruptions. ``start_s`` fixes the start of the loop window (multi-day
-    replay, issue #169); ``sims_out`` receives the runs of the arm and of BL-0."""
-    loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s)
+    replay, issue #169); ``sims_out`` receives the runs of the arm and of BL-0. ``deterministic``: CP-SAT with
+    a deterministic time limit (evaluation, issue #220)."""
+    loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s, deterministic)
     closures, exits, incidents, delays = (
         known["closures"],
         known["exits"],

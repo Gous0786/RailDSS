@@ -13,14 +13,26 @@ The loop arms plan in the scenario's window (:func:`raildss_orchestrator.scenari
 the day's (FR-KPI-05) plus the conflict (D1, D2) and alert (H1, H2) KPIs of the window. The result is an
 evaluation export (``docs/kpi/evaluation-export.md``, schema ``docs/kpi/evaluation.schema.json``) and a
 Markdown report with the KPI deltas.
+
+**Seeds and determinism** (issue #220, spec §12.5 M3-SC-4). An evaluation runs each scenario on N seeds
+(``eval.seeds``): seed k plays the scenario with its seed + k and the twin with ``twin.sim.default_seed`` + k
+(:func:`seeded`); seed 0 is the scenario as written. CP-SAT stops after a deterministic time
+(``eval.cpsat``), so the same scenario and seed reproduce every arm's KPIs. Each seed's rows are kept under
+``seeds/<scenario>/seed-<k>.json``; the scenario's export holds their mean, the spread (min, max) and the
+per-seed KPIs (:func:`aggregate`), and records the planner commit it was run with (:func:`planner_commit`).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
+import functools
 import json
+import os
 import re
-from collections.abc import Iterator, Sequence
+import statistics
+import subprocess
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +44,12 @@ from .scenarios import LOOP_ARMS, SECONDS_PER_HOUR, SECONDS_PER_MIN, SPAN_S, loo
 ARMS = ("BL-0", "BL-1", "BL-2", "BL-3", "BL-5")
 LOOPS = ("BL-1", "BL-2", "BL-3")
 KPI_NAME = re.compile(r"^[A-Z][0-9]+_[A-Za-z0-9_]+$")  # the export's KPI names
-REFERENCE = Path(__file__).resolve().parents[2] / "docs" / "kpi" / "historical-reference-ktv-psa.json"
+REPO = Path(__file__).resolve().parents[2]
+REFERENCE = REPO / "docs" / "kpi" / "historical-reference-ktv-psa.json"
+PLANNER_PATHS = ("src", "config")  # what a planner commit covers: the code and the register
+PLANNER_ENV = "RAILDSS_PLANNER_COMMIT"  # where git is not available (a WSL copy of the tree)
+SAFETY = re.compile(r"executed (\d+) head-on, (\d+) deadlocks")
+ORDERS = re.compile(r"(\d+) recommendations accepted, (\d+) orders issued")
 SCHEMA_VERSION = 1
 SHOWN = (
     "A5_weighted_delay_train_min",
@@ -99,15 +116,58 @@ def reference_row(sc: Scenario, reference: dict[str, Any] | None = None) -> dict
     }
 
 
+def seeded(world: run.World, sc: Scenario, k: int) -> tuple[run.World, Scenario]:
+    """The world and scenario of seed ``k``: the scenario's seed + k (its disruption draws) and the twin's
+    ``twin.sim.default_seed`` + k (entry delays, run-time and dwell noise, freight halts). Seed 0 is the
+    scenario as written. The register's version stamp is unchanged: the seed is recorded with the run."""
+    if k == 0:
+        return world, sc
+    reg = world.register
+    sim = dict(reg.value("twin.sim"))
+    sim["default_seed"] = int(sim["default_seed"]) + k
+    params = dict(reg.parameters)
+    params["twin.sim"] = params["twin.sim"].model_copy(update={"value": sim})
+    world_k = dataclasses.replace(world, register=reg.model_copy(update={"parameters": params}))
+    return world_k, sc.model_copy(update={"seed": sc.seed + k})
+
+
+def planner_commit() -> str | None:
+    """The last commit that changed the code or the register (``src``, ``config``), with ``-dirty`` when they
+    have uncommitted changes; ``RAILDSS_PLANNER_COMMIT`` where git is not available. Evidence run with an
+    older planner than the report's is listed by the DSC report (issue #220)."""
+    if os.environ.get(PLANNER_ENV):
+        return os.environ[PLANNER_ENV]
+    try:
+        git = ["git", "-C", str(REPO)]
+        head = subprocess.run(
+            [*git, "log", "-1", "--format=%h", "--", *PLANNER_PATHS],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        dirty = subprocess.run(
+            [*git, "status", "--porcelain", "--", *PLANNER_PATHS], capture_output=True, text=True, check=True
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return (f"{head}-dirty" if dirty else head) or None
+
+
 def evaluate(
-    world: run.World, sc: Scenario, *, arms: Sequence[str] = ARMS, span_s: float = SPAN_S
+    world: run.World,
+    sc: Scenario,
+    *,
+    arms: Sequence[str] = ARMS,
+    span_s: float = SPAN_S,
+    deterministic: bool = True,
 ) -> list[dict[str, Any]]:
-    """The rows of one scenario, one per arm (FR-SCN-05)."""
+    """The rows of one scenario, one per arm (FR-SCN-05). ``deterministic``: CP-SAT with a deterministic
+    time limit (issue #220); off, the wall-clock budget of the loop."""
     rows: list[dict[str, Any]] = []
     base: dict[str, Any] | None = None
     looped = loopable(sc) or not sc.disruptions
     for arm in (a for a in arms if a in LOOPS and looped):
-        summary, comp = with_loop(world, sc, arm, span_s)
+        summary, comp = with_loop(world, sc, arm, span_s, deterministic=deterministic)
         base = base or comp["arms"]["BL-0"]  # every loop arm compares with the same BL-0 run
         kpis = _kpis(comp["arms"][arm]) | _kpis(comp.get("conflicts", {})) | _kpis(comp.get("alerts", {}))
         built = sum(len(cy.candidates) for cy in summary.cycles)
@@ -150,16 +210,26 @@ def evaluate(
 
 
 def export(
-    rows: list[dict[str, Any]], world: run.World, *, scenario_set: str, generated_by: str, span_s: float
+    rows: list[dict[str, Any]],
+    world: run.World,
+    *,
+    scenario_set: str,
+    generated_by: str,
+    span_s: float,
+    seed: int = 0,
+    seeds: Sequence[int] | None = None,
+    planner: str | None = None,
+    deterministic: bool | None = None,
 ) -> dict[str, Any]:
-    """An evaluation export (``docs/kpi/evaluation.schema.json``)."""
-    return {
+    """An evaluation export (``docs/kpi/evaluation.schema.json``). ``seed``: the seed offset of a one-seed
+    run; ``seeds``: the seeds an aggregate holds (issue #220)."""
+    out: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "run": {
             "network_version": world.layout.network_version,
             "register_version": world.register.version,
             "scenario_set": scenario_set,
-            "seed": 0,
+            "seed": seed,
             "generated_by": generated_by,
             "generated_on": dt.date.today().isoformat(),
             "sample": False,
@@ -168,6 +238,94 @@ def export(
         },
         "rows": rows,
     }
+    if seeds is not None:
+        out["run"]["seeds"] = list(seeds)
+        out["run"]["notes"] += (
+            f" Seeds {', '.join(map(str, seeds))} (seed k: the scenario's seed + k, the twin's default seed "
+            "+ k); KPIs are means over the seeds, with their spread and per-seed values; counts in the notes "
+            "are sums."
+        )
+    if planner is not None:
+        out["run"]["planner_commit"] = planner
+    if deterministic is not None:
+        out["run"]["deterministic"] = deterministic
+    return out
+
+
+def _mean(values: Sequence[float | None]) -> float | None:
+    v = [x for x in values if x is not None]
+    return statistics.fmean(v) if v else None
+
+
+def aggregate(per_seed: Mapping[int, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """One row per arm over the seeds (issue #220): the KPIs' means, their spread (min, max) and per-seed
+    values; verified plans and the notes' counts (executed head-on and deadlocks, recommendations accepted,
+    orders issued) summed. An arm missing from a seed (no loop arm) is aggregated over the seeds it has."""
+    seeds = sorted(per_seed)
+    arms: dict[str, dict[int, dict[str, Any]]] = {}
+    for k in seeds:
+        for r in per_seed[k]:
+            arms.setdefault(r["arm"], {})[k] = r
+    out = []
+    for arm, by in arms.items():
+        ks = sorted(by)
+        first = by[ks[0]]
+        names = list(dict.fromkeys(n for k in ks for n in by[k]["kpis"]))
+        kpis = {n: _mean([by[k]["kpis"].get(n) for k in ks]) for n in names}
+        spread = {}
+        for n in names:
+            v = [x for k in ks if (x := by[k]["kpis"].get(n)) is not None]
+            if v:
+                spread[n] = [min(v), max(v)]
+        pvs = [by[k]["plans_verified"] for k in ks if by[k].get("plans_verified")]
+        notes = first.get("notes", "")
+        for pattern in (SAFETY, ORDERS):
+            found = [m for k in ks if (m := pattern.search(by[k].get("notes", "")))]
+            if found:
+                sums = [sum(int(m.group(i)) for m in found) for i in range(1, pattern.groups + 1)]
+                notes = pattern.sub(functools.partial(_with_counts, counts=sums), notes, count=1)
+        row = {
+            "scenario": first["scenario"],
+            "title": first.get("title", ""),
+            "arm": arm,
+            "kpis": kpis,
+            "plans_verified": (
+                {"verified": sum(p["verified"] for p in pvs), "built": sum(p["built"] for p in pvs)}
+                if pvs
+                else None
+            ),
+            "notes": notes
+            + (f" Over seeds {', '.join(map(str, ks))}: counts are sums." if len(ks) > 1 else ""),
+            "seeds": len(ks),
+            "spread": spread,
+            "per_seed": [{"seed": k, "kpis": by[k]["kpis"]} for k in ks],
+        }
+        if first.get("title") is None:
+            del row["title"]
+        out.append(row)
+    return out
+
+
+def _with_counts(m: re.Match[str], counts: Sequence[int]) -> str:
+    """``m``'s text with its two counts replaced by ``counts``."""
+    text, start = m.group(0), m.start()
+    for i in reversed(range(1, m.re.groups + 1)):  # from the right, so the earlier spans stay valid
+        a, b = m.span(i)
+        text = text[: a - start] + str(counts[i - 1]) + text[b - start :]
+    return text
+
+
+def seed_path(out_dir: Path, scenario_id: str, k: int) -> Path:
+    return out_dir / "seeds" / scenario_id / f"seed-{k}.json"
+
+
+def load_seeds(out_dir: Path, scenario_id: str) -> dict[int, dict[str, Any]]:
+    """The per-seed exports of a scenario kept under ``out_dir`` (seed -> export)."""
+    docs = {}
+    for p in (out_dir / "seeds" / scenario_id).glob("seed-*.json"):
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        docs[int(doc["run"]["seed"])] = doc
+    return dict(sorted(docs.items()))
 
 
 def markdown(sc: Scenario, rows: list[dict[str, Any]], generated_by: str) -> str:
@@ -175,8 +333,15 @@ def markdown(sc: Scenario, rows: list[dict[str, Any]], generated_by: str) -> str
     arms = [r["arm"] for r in rows]
     by = {r["arm"]: r["kpis"] for r in rows}
 
-    def cell(v: float | None) -> str:
-        return "-" if v is None else f"{v:g}"
+    spread = {r["arm"]: r.get("spread", {}) for r in rows if r.get("seeds", 1) > 1}
+
+    def cell(v: float | None, arm: str = "", k: str = "") -> str:
+        if v is None:
+            return "-"
+        lo_hi = spread.get(arm, {}).get(k)
+        if lo_hi is None or lo_hi[0] == lo_hi[-1]:
+            return f"{v:g}"
+        return f"{v:g} ({lo_hi[0]:g} to {lo_hi[-1]:g})"
 
     def diff(a: float | None, b: float | None) -> str:
         return "-" if a is None or b is None else f"{a - b:+.2f}"
@@ -189,6 +354,15 @@ def markdown(sc: Scenario, rows: list[dict[str, Any]], generated_by: str) -> str
         "",
         f"Generated by `{generated_by}`.",
         "",
+        *(
+            [
+                f"Over {max(r.get('seeds', 1) for r in rows)} seeds: each KPI is the mean, with the range "
+                "over the seeds in brackets where it varies; the differences are of the means (issue #220).",
+                "",
+            ]
+            if spread
+            else []
+        ),
         "| Arm | Meaning | Plans verified | Notes |",
         "|---|---|---:|---|",
     ]
@@ -199,7 +373,8 @@ def markdown(sc: Scenario, rows: list[dict[str, Any]], generated_by: str) -> str
     out += ["", "| KPI | " + " | ".join(head) + " |", "|---|" + "---:|" * len(head)]
     for k in SHOWN:
         vals = [by[a].get(k) for a in arms]
-        row = [cell(v) for v in vals] + [diff(by[a].get(k), by["BL-0"].get(k)) for a in deltas]
+        row = [cell(v, a, k) for v, a in zip(vals, arms, strict=True)]
+        row += [diff(by[a].get(k), by["BL-0"].get(k)) for a in deltas]
         if {"BL-1", "BL-2"} <= by.keys():
             row.append(diff(by["BL-2"].get(k), by["BL-1"].get(k)))
         out.append(f"| {k} | " + " | ".join(row) + " |")
@@ -207,9 +382,17 @@ def markdown(sc: Scenario, rows: list[dict[str, Any]], generated_by: str) -> str
 
 
 def run_scenarios(
-    world: run.World, ids: Sequence[str], *, arms: Sequence[str] = ARMS, span_s: float = SPAN_S
-) -> Iterator[tuple[Scenario, list[dict[str, Any]]]]:
-    """Each scenario's rows as soon as it is done (a batch that stops keeps the scenarios it finished)."""
+    world: run.World,
+    ids: Sequence[str],
+    *,
+    arms: Sequence[str] = ARMS,
+    span_s: float = SPAN_S,
+    seeds: Sequence[int] = (0,),
+    deterministic: bool = True,
+) -> Iterator[tuple[Scenario, int, list[dict[str, Any]]]]:
+    """Each scenario's rows, seed by seed, as soon as they are done (a batch that stops keeps what it
+    finished). The scenario returned is the one as written; the rows are of its seed ``k``
+    (:func:`seeded`)."""
     library = {s.id: s for s in scenario.load_library_v1() if s.executable}
     missing = [i for i in ids if i not in library]
     if missing:
@@ -218,7 +401,18 @@ def run_scenarios(
     if unknown:
         raise ValueError(f"unknown arms {unknown}; the arms are {', '.join(ARMS)}")
     assert set(LOOPS) <= set(LOOP_ARMS)
-    return ((library[i], evaluate(world, library[i], arms=arms, span_s=span_s)) for i in ids)
+
+    def runs() -> Iterator[tuple[Scenario, int, list[dict[str, Any]]]]:
+        for i in ids:
+            for k in seeds:
+                world_k, sc_k = seeded(world, library[i], k)
+                yield (
+                    library[i],
+                    k,
+                    evaluate(world_k, sc_k, arms=arms, span_s=span_s, deterministic=deterministic),
+                )
+
+    return runs()
 
 
 def merge(out_dir: Path, world: run.World, *, generated_by: str) -> dict[str, Any]:

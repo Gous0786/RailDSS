@@ -65,6 +65,12 @@ def _common(r: argparse.ArgumentParser, *, replay: bool) -> None:
         help="the plan that carries the rolling state; cpsat: CP-SAT with freeze and stability (issue #152)",
     )
     r.add_argument("--out", type=Path, default=None, help="write the run summary as JSON")
+    if replay:
+        r.add_argument(
+            "--wall-clock",
+            action="store_true",
+            help="CP-SAT on its wall-clock budget; by default the replay uses the deterministic limit (#220)",
+        )
     r.add_argument("--audit-dir", type=Path, default=None, help="record the audit trail here (FR-AUD-01)")
     if replay:
         r.add_argument(
@@ -106,8 +112,15 @@ def _alert_load(args: argparse.Namespace) -> int:
 
 
 def _dsc_report(args: argparse.Namespace) -> int:
-    from raildss_orchestrator import dsc
+    from raildss_orchestrator import dsc, evaluate
 
+    now = evaluate.planner_commit()  # issue #220: evidence older than the planner in this tree
+    stale = sorted(sc for sc, (c, _) in dsc.Evidence.load().planners.items() if c is not None and c != now)
+    if now is not None and stale:
+        print(
+            f"note: evaluated with another planner than this tree's ({now}): {', '.join(stale)}",
+            file=sys.stderr,
+        )
     if args.write:
         dsc.write()
         print(f"wrote {dsc.REPORT}")
@@ -133,9 +146,19 @@ def _whatif(args: argparse.Namespace) -> int:
     return 0
 
 
+def _write_json(path: Path, doc: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, indent=1) + NEWLINE, encoding="utf-8", newline=NEWLINE)
+
+
 def _evaluate(args: argparse.Namespace) -> int:
     """Issue #168: every arm of each scenario; a JSON export and a Markdown report per scenario, written as
-    each scenario is done. ``--merge`` joins every scenario of ``--out-dir`` into one export (issue #170)."""
+    each scenario is done. ``--merge`` joins every scenario of ``--out-dir`` into one export (issue #170).
+    Issue #220: each scenario runs on ``--seeds`` seeds (``eval.seeds``) from ``--first-seed``, with CP-SAT's
+    deterministic limit unless ``--wall-clock``; each seed's export is kept under ``seeds/`` and the
+    scenario's
+    export and report are rebuilt over every seed kept after each one. A run from seed 0 replaces the seeds
+    kept for the scenario; a later ``--first-seed`` adds to them."""
     from raildss_orchestrator import evaluate
 
     if not args.ids and args.merge is None:
@@ -143,22 +166,57 @@ def _evaluate(args: argparse.Namespace) -> int:
     world = run.load_world()
     arms = tuple(args.arm) if args.arm else evaluate.ARMS
     span_s = args.span_min * SECONDS_PER_MIN
+    n = args.seeds if args.seeds is not None else int(world.register.value("eval.seeds"))
+    seeds = range(args.first_seed, args.first_seed + n)
+    deterministic = not args.wall_clock
     command = " ".join(
         ["python -m raildss_orchestrator evaluate", *args.ids]
         + [f"--arm {a}" for a in args.arm or []]
-        + [f"--span-min {args.span_min:g}", f"--out-dir {args.out_dir.as_posix()}"]
+        + [f"--span-min {args.span_min:g}", f"--seeds {n}"]
+        + ([f"--first-seed {args.first_seed}"] if args.first_seed else [])
+        + (["--wall-clock"] if args.wall_clock else [])
+        + [f"--out-dir {args.out_dir.as_posix()}"]
         + ([f"--merge {args.merge.as_posix()}"] if args.merge is not None else [])
     )
+    planner = evaluate.planner_commit()
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    for sc, rows in evaluate.run_scenarios(world, args.ids, arms=arms, span_s=span_s):
-        doc = evaluate.export(rows, world, scenario_set=sc.id, generated_by=command, span_s=span_s)
-        (args.out_dir / f"{sc.id}.json").write_text(
-            json.dumps(doc, indent=1) + NEWLINE, encoding="utf-8", newline=NEWLINE
+    started: set[str] = set()
+    for sc, k, rows in evaluate.run_scenarios(
+        world, args.ids, arms=arms, span_s=span_s, seeds=seeds, deterministic=deterministic
+    ):
+        if sc.id not in started and args.first_seed == 0:  # a run from seed 0 starts the scenario afresh
+            for old in (args.out_dir / "seeds" / sc.id).glob("seed-*.json"):
+                old.unlink()
+        started.add(sc.id)
+        one = evaluate.export(
+            rows,
+            world,
+            scenario_set=sc.id,
+            generated_by=command,
+            span_s=span_s,
+            seed=k,
+            planner=planner,
+            deterministic=deterministic,
         )
+        _write_json(evaluate.seed_path(args.out_dir, sc.id, k), one)
+        kept = evaluate.load_seeds(args.out_dir, sc.id)
+        agg = evaluate.aggregate({s: d["rows"] for s, d in kept.items()})
+        commits = sorted({str(d["run"].get("planner_commit")) for d in kept.values()})
+        doc = evaluate.export(
+            agg,
+            world,
+            scenario_set=sc.id,
+            generated_by=command,
+            span_s=span_s,
+            seeds=list(kept),
+            planner=", ".join(commits) if planner is not None or len(commits) > 1 else None,
+            deterministic=all(d["run"].get("deterministic", False) for d in kept.values()),
+        )
+        _write_json(args.out_dir / f"{sc.id}.json", doc)
         (args.out_dir / f"{sc.id}.md").write_text(
-            evaluate.markdown(sc, rows, command), encoding="utf-8", newline=NEWLINE
+            evaluate.markdown(sc, agg, command), encoding="utf-8", newline=NEWLINE
         )
-        print(f"wrote {args.out_dir / sc.id}.json and .md")
+        print(f"wrote {sc.id} seed {k}; {args.out_dir / sc.id}.json and .md over seeds {list(kept)}")
     if args.merge is not None:  # every scenario evaluated so far, in one export (issue #170)
         merged = evaluate.merge(args.out_dir, world, generated_by=command)
         args.merge.write_text(json.dumps(merged, indent=1) + NEWLINE, encoding="utf-8", newline=NEWLINE)
@@ -210,7 +268,14 @@ def _multiday(args: argparse.Namespace) -> int:
 
     if args.action == "run":
         world = run.load_world()
-        result = multiday.run_one(world, args.day, args.arm, from_h=args.from_h, span_h=args.span_h)
+        result = multiday.run_one(
+            world,
+            args.day,
+            args.arm,
+            from_h=args.from_h,
+            span_h=args.span_h,
+            deterministic=not args.wall_clock,
+        )
         path = multiday.write_result(args.out_dir, result)
         print(f"{args.day} {args.arm}: {result['plans']} plans, {result['wall_s']} s -> {path}")
         return 0
@@ -307,6 +372,7 @@ def main(argv: list[str] | None = None) -> int:
     md.add_argument("--arm", choices=["BL-1", "BL-2"], help="run: the arm")
     md.add_argument("--from-h", type=float, default=6.0, help="run: start of the loop window (h)")
     md.add_argument("--span-h", type=float, default=6.0, help="run: length of the loop window (h)")
+    md.add_argument("--wall-clock", action="store_true", help="run: CP-SAT on its wall-clock budget (#220)")
     md.add_argument("--out-dir", type=Path, default=Path("docs/kpi/multi-day"), help="the run files")
     md.add_argument(
         "--report", type=Path, default=Path("docs/kpi/multi-day-replay.md"), help="report: Markdown"
@@ -339,6 +405,11 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--arm", action="append", choices=["BL-0", "BL-1", "BL-2", "BL-3", "BL-5"])
     ev.add_argument("--span-min", type=float, default=30.0, help="loop window length, min")
     ev.add_argument("--out-dir", type=Path, default=Path("docs/kpi/evaluation"), help="where to write")
+    ev.add_argument("--seeds", type=int, default=None, help="seeds per scenario (default eval.seeds; #220)")
+    ev.add_argument("--first-seed", type=int, default=0, help="first seed offset; > 0 adds to the seeds kept")
+    ev.add_argument(
+        "--wall-clock", action="store_true", help="CP-SAT on its wall-clock budget, not reproducible (#220)"
+    )
     ev.add_argument(
         "--merge", type=Path, default=None, help="write one export of every scenario in --out-dir here (#170)"
     )
@@ -405,7 +476,12 @@ def main(argv: list[str] | None = None) -> int:
         noise_seed=args.noise_seed,
     )
     planner = TwinPlanner(
-        world, day, cpsat_enabled=not args.no_cpsat, planner=args.planner, alternatives=args.alternatives
+        world,
+        day,
+        cpsat_enabled=not args.no_cpsat,
+        planner=args.planner,
+        alternatives=args.alternatives,
+        deterministic=replay and not args.wall_clock,  # the demo is evidence (issue #220); run is the loop
     )
     recorder = None
     if args.audit_dir is not None:

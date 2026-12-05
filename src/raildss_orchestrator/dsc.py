@@ -23,8 +23,8 @@ from __future__ import annotations
 import json
 import re
 import statistics
-from collections.abc import Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -136,6 +136,9 @@ class Criterion:
     evidence: str
     command: str
     notes: list[str] = field(default_factory=list)
+    # the criterion's number, so its spread over the seeds can be shown (issue #220), and how to print it
+    headline: float | None = None
+    show: Callable[[float], str] | None = None
 
 
 # --------------------------------------------------------------------------------------------- evidence
@@ -161,6 +164,8 @@ class Evidence:
     mutants: int
     rules: int
     dated: dict[str, list[str]] = field(default_factory=dict)  # evaluation date -> scenarios
+    # scenario -> (planner commit or None, date) of its evaluation export (issue #220)
+    planners: dict[str, tuple[str | None, str]] = field(default_factory=dict)
 
     @classmethod
     def load(cls) -> Evidence:
@@ -170,9 +175,11 @@ class Evidence:
         evaluation: dict[str, dict[str, dict[str, Any]]] = {}
         titles: dict[str, str] = {}
         dated: dict[str, list[str]] = {}
+        planners: dict[str, tuple[str | None, str]] = {}
         for p in sorted(EVAL_DIR.glob("SCN-*.json")):
             doc = json.loads(p.read_text(encoding="utf-8"))
             dated.setdefault(doc["run"]["generated_on"], []).append(p.stem)
+            planners[p.stem] = (doc["run"].get("planner_commit"), doc["run"]["generated_on"])
             for r in doc["rows"]:
                 evaluation.setdefault(r["scenario"], {})[r["arm"]] = r
                 titles.setdefault(r["scenario"], r.get("title", ""))
@@ -194,7 +201,34 @@ class Evidence:
             mutants=sum(len(r.tests.negative) for r in cat.rules),
             rules=len(cat.rules),
             dated=dated,
+            planners=planners,
         )
+
+    def seed_views(self) -> list[tuple[int, Evidence]]:
+        """The evidence of each seed (issue #220): every row evaluated on several seeds takes that seed's
+        KPIs;
+        the other rows keep theirs. Only the seeds every such row has; empty without multi-seed evidence."""
+        multi = [r for arms in self.evaluation.values() for r in arms.values() if r.get("seeds", 1) > 1]
+        if not multi:
+            return []
+        common = set.intersection(*({int(x["seed"]) for x in r["per_seed"]} for r in multi))
+        if len(common) <= 1:
+            return []
+        views = []
+        for k in sorted(common):
+            evaluation = {
+                sc: {
+                    arm: (
+                        r | {"kpis": next(x["kpis"] for x in r["per_seed"] if int(x["seed"]) == k)}
+                        if r.get("seeds", 1) > 1
+                        else r
+                    )
+                    for arm, r in arms.items()
+                }
+                for sc, arms in self.evaluation.items()
+            }
+            views.append((k, replace(self, evaluation=evaluation)))
+        return views
 
     def kpi(self, sc: str, arm: str, key: str) -> float | None:
         row = self.evaluation.get(sc, {}).get(arm)
@@ -288,6 +322,8 @@ def dsc01_03(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
             "[evaluation](evaluation/)",
             CMD_EVALUATE,
             [f"The mean of each arm's A5 over the families is compared.{_coverage(have, fam)}"],
+            headline=vs1,
+            show=lambda x: f"{_pct(x)} lower than BL-1",
         )
     ]
     have2 = _paired(ev, fam, A2, (GREEDY, DSS))
@@ -301,6 +337,8 @@ def dsc01_03(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
             _status(None if gain is None else gain >= float(cfg["a2_gain_pp"]), len(have2) == len(fam)),
             "[evaluation](evaluation/)",
             CMD_EVALUATE,
+            headline=gain,
+            show=lambda x: f"{x:+.2f} pp",
         )
     )
     have3 = _paired(ev, fam, C2, (GREEDY, DSS))
@@ -320,6 +358,8 @@ def dsc01_03(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
             "[evaluation](evaluation/)",
             CMD_EVALUATE,
             ["DSC-03 counts only while DSC-01 holds (spec §12.4); its status is shown on its own."],
+            headline=worse,
+            show=_pct,
         )
     )
     return out
@@ -341,6 +381,8 @@ def dsc04_05(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
             _status(None if m2 is None else m2 >= float(cfg["d2_min_pct"]), complete),
             "[evaluation](evaluation/)",
             CMD_EVALUATE,
+            headline=m2,
+            show=lambda x: f"{_f(x)} %",
         ),
         Criterion(
             "DSC-05",
@@ -351,6 +393,8 @@ def dsc04_05(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
             _status(None if md1 is None else md1 >= float(cfg["d1_min_min"]), complete),
             "[evaluation](evaluation/)",
             CMD_EVALUATE,
+            headline=md1,
+            show=lambda x: f"{_f(x)} min",
         ),
     ]
 
@@ -667,13 +711,50 @@ def dsc24(ev: Evidence, cfg: Mapping[str, Any]) -> Criterion:
             "One seed per scenario (the scenario's own); the average is of each scenario's reduction."
             + _coverage(have, slw)
         ],
+        headline=lower,
+        show=lambda x: f"{_pct(x)} lower",
     )
+
+
+def _from_evaluation(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
+    """The criteria computed from the evaluation of library v1 alone (their spread over seeds, #220)."""
+    return [*dsc01_03(ev, cfg), *dsc04_05(ev, cfg), dsc24(ev, cfg)]
+
+
+def with_spread(rows: list[Criterion], ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
+    """Each evaluation criterion's value with its range over the seeds (issue #220): the criterion computed on
+    every seed's evidence. Unchanged without multi-seed evidence."""
+    views = ev.seed_views()
+    if not views:
+        return rows
+    per: dict[str, list[float]] = {}
+    no_worse = [0, 0]  # DSC-24: scenario-seeds with the DSS's A5 no worse than greedy's, of those paired
+    slw = list(cfg["slw_scenarios"])
+    for _, view in views:
+        for c in _from_evaluation(view, cfg):
+            if c.headline is not None:
+                per.setdefault(c.dsc, []).append(c.headline)
+        have = _paired(view, slw, A5, (GREEDY, DSS))
+        no_worse[0] += sum((view.kpi(s, DSS, A5) or 0.0) <= (view.kpi(s, GREEDY, A5) or 0.0) for s in have)
+        no_worse[-1] += len(have)
+    seeds = ", ".join(str(k) for k, _ in views)
+    for c in rows:
+        values = per.get(c.dsc)
+        if not values or c.show is None:
+            continue
+        c.value += f"; over seeds {seeds}: {c.show(min(values))} to {c.show(max(values))}"
+        if c.dsc == "DSC-24":
+            c.notes = [
+                f"{len(views)} seeds per scenario ({seeds}); the A5 figures are means over the seeds. A5 ≤ "
+                f"greedy on {no_worse[0]} of {no_worse[-1]} scenario-seeds."
+            ]
+    return rows
 
 
 def criteria(ev: Evidence, reg: Register | None = None) -> list[Criterion]:
     reg = reg or load()
     cfg = reg.value("eval.dsc")
-    return [
+    rows = [
         *dsc01_03(ev, cfg),
         *dsc04_05(ev, cfg),
         *dsc06_07(ev, reg),
@@ -686,6 +767,7 @@ def criteria(ev: Evidence, reg: Register | None = None) -> list[Criterion]:
         dsc23(ev, reg),
         dsc24(ev, cfg),
     ]
+    return with_spread(rows, ev, cfg)
 
 
 # ----------------------------------------------------------------------------------------------- render
@@ -798,6 +880,7 @@ def render(ev: Evidence, reg: Register | None = None) -> str:
         left=2,
     )
     out += _gaps(ev, rows)
+    out += freshness(ev)
     out += _disruption_handling(ev)
     out += _alert_rows(ev)
     out += _freight_rows(ev)
@@ -819,6 +902,35 @@ def render(ev: Evidence, reg: Register | None = None) -> str:
         "merged by `python -m raildss_orchestrator evaluate --merge web/public/data/evaluation.json`.",
     ]
     return "\n".join(out) + "\n"
+
+
+def freshness(ev: Evidence) -> list[str]:
+    """The planner each scenario was evaluated with (issue #220), and the scenarios evaluated with an older
+    one than the latest evaluation's. Empty when no evidence records its planner (before #220)."""
+    recorded = {sc: (str(c), day) for sc, (c, day) in ev.planners.items() if c is not None}
+    if not recorded:
+        return []
+    latest_day = max(day for _, day in recorded.values())
+    latest = sorted({c for c, day in recorded.values() if day == latest_day})
+    newest = latest[0] if len(latest) == 1 else None
+    by: dict[str, list[str]] = {}
+    for sc, (commit, _) in sorted(ev.planners.items()):
+        by.setdefault(commit or "not recorded", []).append(sc)
+    out = ["", "## Evidence freshness", ""]
+    out.append(
+        "The planner commit of each scenario's evaluation (the last commit of `src` and `config` it ran "
+        "with): " + "; ".join(f"`{c}` ({', '.join(ids)})" for c, ids in by.items()) + "."
+    )
+    if newest is None:
+        out.append(f"- The latest evaluations ({latest_day}) ran on different planners: {', '.join(latest)}.")
+    else:
+        older = [sc for sc, (commit, _) in sorted(ev.planners.items()) if commit != newest]
+        out.append(
+            f"- Evaluated with an older planner than the latest evaluation's (`{newest}`, {latest_day}): "
+            + (", ".join(older) if older else "none")
+            + "."
+        )
+    return out
 
 
 def _gaps(ev: Evidence, rows: Sequence[Criterion]) -> list[str]:

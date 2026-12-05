@@ -43,6 +43,21 @@ def test_a_real_window_hinted_with_bl0_is_solved_feasibly_and_no_worse(tmp_path:
     assert result.objective is not None and result.objective <= hint["objective_value"]
 
 
+def test_a_deterministic_limit_gives_the_same_solution_with_many_workers() -> None:
+    """Issue #220: with a deterministic time limit and interleaved workers, two solves of a real window give
+    the same solution, whatever the machine's load; the wall-clock budget is only a safety cap."""
+    world = run.load_world()
+    instance, plans = displib.build_instance(world, DAY, 8 * 3600, 8 * 3600 + 1800)
+    doc = instance.to_displib()
+    _, sim = run.run_day(world, DAY, plans=plans)
+    hint = bl0_solution(instance, doc, sim.occupancy_log)
+    runs = [solve(doc, time_limit_s=120, workers=8, hint=hint, deterministic_time=2.0) for _ in range(2)]
+    assert all(r.solution is not None and not r.wall_capped for r in runs)
+    assert runs[0].objective == runs[1].objective
+    assert runs[0].solution == runs[1].solution
+    assert all(r.deterministic_time is not None and r.deterministic_time > 0 for r in runs)
+
+
 # ---------------------------------------------------------------- rolling horizon (issue #152)
 
 
