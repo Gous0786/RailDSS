@@ -225,6 +225,58 @@ def _evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _modify_check(args: argparse.Namespace) -> int:
+    """FR-OPT-16 (issue #236): seeded controller modifications on a window of the day, each checked by the
+    optimiser, the infeasible ones explained; the web app's modify sandbox reads the file."""
+    from raildss_optimiser import cpsat
+    from raildss_orchestrator import modify
+    from raildss_twin import displib
+
+    world = run.load_world()
+    day = dt.date.fromisoformat(args.date)
+    from_s = args.from_h * SECONDS_PER_HOUR
+    to_s = from_s + args.span_min * SECONDS_PER_MIN
+    reg = world.register
+    limit = float(reg.value("opt.time_limit_s")["routine"])
+    workers = int(reg.value("opt.workers"))
+    instance, _ = displib.build_instance(world, day, from_s, to_s)
+    free = cpsat.solve(instance.to_displib(), time_limit_s=limit, workers=workers)
+    if free.solution is None:
+        sys.exit(f"the window has no plan without changes ({free.status})")
+    hold_s = int(float(reg.value("opt.freeze_window_min")) * SECONDS_PER_MIN)
+    tolerance = int(float(reg.value("ver.frozen_tolerance_s")))
+    checks = []
+    for title, mods, frozen in modify.seeded(instance, args.station, hold_s, free.solution):
+        c = modify.check(
+            instance,
+            mods,
+            frozen=frozen,
+            time_limit_s=limit,
+            workers=workers,
+            tolerance_s=tolerance,
+            title=title,
+        )
+        print(f"{title}: {c.explanation} [{c.wall_s:.1f} s]")
+        doc_c = c.model_dump(mode="json")
+        doc_c["modifications"] = [m.model_dump(mode="json") | {"text": m.text()} for m in [*mods, *frozen]]
+        checks.append(doc_c)
+    command = (
+        f"python -m raildss_orchestrator modify-check --date {args.date} --from-h {args.from_h:g} "
+        f"--span-min {args.span_min:g} --station {args.station}"
+    )
+    out = {
+        "day": args.date,
+        "window": {"from_h": args.from_h, "to_h": to_s / SECONDS_PER_HOUR},
+        "station": args.station,
+        "generated_by": command,
+        "checks": checks,
+    }
+    path = args.out / f"modify-{args.date}.json"
+    _write_json(path, out)
+    print(f"wrote {path}")
+    return 0
+
+
 def _benchmark(args: argparse.Namespace) -> int:
     """Issue #158: latency per scenario (batches), curves of the captured instances, and the report."""
     import tempfile
@@ -413,6 +465,12 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument(
         "--merge", type=Path, default=None, help="write one export of every scenario in --out-dir here (#170)"
     )
+    mc = sub.add_parser("modify-check", help="seeded modifications, checked and explained (FR-OPT-16, #236)")
+    mc.add_argument("--date", default="2025-08-20")
+    mc.add_argument("--from-h", type=float, default=8.0, help="start of the window (h)")
+    mc.add_argument("--span-min", type=float, default=30.0, help="length of the window (min)")
+    mc.add_argument("--station", default="VZM", help="the station the modifications are about")
+    mc.add_argument("--out", type=Path, default=Path("web/public/data"), help="directory of the web data")
     bm = sub.add_parser("benchmark", help="latency on the full section and time-to-quality curves (#158)")
     bm.add_argument("action", choices=["latency", "curves", "report"])
     bm.add_argument(
@@ -429,6 +487,8 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     if args.cmd == "evaluate":
         return _evaluate(args)
+    if args.cmd == "modify-check":
+        return _modify_check(args)
     if args.cmd == "benchmark":
         return _benchmark(args)
     if args.cmd == "multiday":

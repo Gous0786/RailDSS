@@ -1,0 +1,265 @@
+{
+ "day": "2025-08-20",
+ "window": {
+  "from_h": 8.0,
+  "to_h": 8.5
+ },
+ "station": "VZM",
+ "generated_by": "python -m raildss_orchestrator modify-check --date 2025-08-20 --from-h 8 --span-min 30 --station VZM",
+ "checks": [
+  {
+   "title": "Hold a train",
+   "modifications": [
+    {
+     "kind": "hold",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": null,
+     "time_s": 31800.0,
+     "other_run_id": null,
+     "text": "hold 17016@2025-08-19 at VZM until 08:50"
+    }
+   ],
+   "feasible": true,
+   "conflict": [],
+   "explanation": "Feasible: every change can hold together with the decisions already frozen.",
+   "objective": 28041.0,
+   "wall_s": 15.11
+  },
+  {
+   "title": "Another line",
+   "modifications": [
+    {
+     "kind": "use_line",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 9,
+     "time_s": null,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 takes line 9 at VZM"
+    }
+   ],
+   "feasible": true,
+   "conflict": [],
+   "explanation": "Feasible: every change can hold together with the decisions already frozen.",
+   "objective": 18708.0,
+   "wall_s": 13.89
+  },
+  {
+   "title": "Leave before the window starts",
+   "modifications": [
+    {
+     "kind": "depart_by",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": null,
+     "time_s": 28799.0,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 leaves at VZM by 07:59"
+    }
+   ],
+   "feasible": false,
+   "conflict": [
+    "17016@2025-08-19 leaves at VZM by 07:59"
+   ],
+   "explanation": "Infeasible: 17016@2025-08-19 leaves at VZM by 07:59 cannot hold with the running times and the lines' occupation. Change it.",
+   "objective": null,
+   "wall_s": 0.16
+  },
+  {
+   "title": "Hold, but leave earlier",
+   "modifications": [
+    {
+     "kind": "hold",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": null,
+     "time_s": 31800.0,
+     "other_run_id": null,
+     "text": "hold 17016@2025-08-19 at VZM until 08:50"
+    },
+    {
+     "kind": "depart_by",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": null,
+     "time_s": 31200.0,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 leaves at VZM by 08:40"
+    }
+   ],
+   "feasible": false,
+   "conflict": [
+    "hold 17016@2025-08-19 at VZM until 08:50",
+    "17016@2025-08-19 leaves at VZM by 08:40"
+   ],
+   "explanation": "Infeasible: these cannot all hold together: hold 17016@2025-08-19 at VZM until 08:50; 17016@2025-08-19 leaves at VZM by 08:40. Drop or change one of them.",
+   "objective": null,
+   "wall_s": 30.42
+  },
+  {
+   "title": "Each before the other",
+   "modifications": [
+    {
+     "kind": "precede",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": null,
+     "time_s": null,
+     "other_run_id": "20841@2025-08-20",
+     "text": "17016@2025-08-19 leaves at VZM before 20841@2025-08-20"
+    },
+    {
+     "kind": "precede",
+     "run_id": "20841@2025-08-20",
+     "station": "VZM",
+     "line_no": null,
+     "time_s": null,
+     "other_run_id": "17016@2025-08-19",
+     "text": "20841@2025-08-20 leaves at VZM before 17016@2025-08-19"
+    }
+   ],
+   "feasible": false,
+   "conflict": [
+    "17016@2025-08-19 leaves at VZM before 20841@2025-08-20",
+    "20841@2025-08-20 leaves at VZM before 17016@2025-08-19"
+   ],
+   "explanation": "Infeasible: these cannot all hold together: 17016@2025-08-19 leaves at VZM before 20841@2025-08-20; 20841@2025-08-20 leaves at VZM before 17016@2025-08-19. Drop or change one of them.",
+   "objective": null,
+   "wall_s": 29.87
+  },
+  {
+   "title": "Keep off every line",
+   "modifications": [
+    {
+     "kind": "avoid_line",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 1,
+     "time_s": null,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 keeps off line 1 at VZM"
+    },
+    {
+     "kind": "avoid_line",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 2,
+     "time_s": null,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 keeps off line 2 at VZM"
+    },
+    {
+     "kind": "avoid_line",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 3,
+     "time_s": null,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 keeps off line 3 at VZM"
+    },
+    {
+     "kind": "avoid_line",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 4,
+     "time_s": null,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 keeps off line 4 at VZM"
+    },
+    {
+     "kind": "avoid_line",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 5,
+     "time_s": null,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 keeps off line 5 at VZM"
+    },
+    {
+     "kind": "avoid_line",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 6,
+     "time_s": null,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 keeps off line 6 at VZM"
+    },
+    {
+     "kind": "avoid_line",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 9,
+     "time_s": null,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 keeps off line 9 at VZM"
+    }
+   ],
+   "feasible": false,
+   "conflict": [
+    "17016@2025-08-19 keeps off line 1 at VZM",
+    "17016@2025-08-19 keeps off line 2 at VZM",
+    "17016@2025-08-19 keeps off line 3 at VZM",
+    "17016@2025-08-19 keeps off line 4 at VZM",
+    "17016@2025-08-19 keeps off line 5 at VZM",
+    "17016@2025-08-19 keeps off line 6 at VZM",
+    "17016@2025-08-19 keeps off line 9 at VZM"
+   ],
+   "explanation": "Infeasible: these cannot all hold together: 17016@2025-08-19 keeps off line 1 at VZM; 17016@2025-08-19 keeps off line 2 at VZM; 17016@2025-08-19 keeps off line 3 at VZM; 17016@2025-08-19 keeps off line 4 at VZM; 17016@2025-08-19 keeps off line 5 at VZM; 17016@2025-08-19 keeps off line 6 at VZM; 17016@2025-08-19 keeps off line 9 at VZM. Drop or change one of them.",
+   "objective": null,
+   "wall_s": 104.37
+  },
+  {
+   "title": "Out of the section before the window starts",
+   "modifications": [
+    {
+     "kind": "exit_by",
+     "run_id": "17016@2025-08-19",
+     "station": null,
+     "line_no": null,
+     "time_s": 28799.0,
+     "other_run_id": null,
+     "text": "17016@2025-08-19 leaves the section by 07:59"
+    }
+   ],
+   "feasible": false,
+   "conflict": [
+    "17016@2025-08-19 leaves the section by 07:59"
+   ],
+   "explanation": "Infeasible: 17016@2025-08-19 leaves the section by 07:59 cannot hold with the running times and the lines' occupation. Change it.",
+   "objective": null,
+   "wall_s": 0.13
+  },
+  {
+   "title": "Against a frozen decision",
+   "modifications": [
+    {
+     "kind": "hold",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": null,
+     "time_s": 31800.0,
+     "other_run_id": null,
+     "text": "hold 17016@2025-08-19 at VZM until 08:50"
+    },
+    {
+     "kind": "frozen",
+     "run_id": "17016@2025-08-19",
+     "station": "VZM",
+     "line_no": 6,
+     "time_s": 31200.0,
+     "other_run_id": null,
+     "text": "the frozen decision: 17016@2025-08-19 leaves at VZM on line 6 at 08:40"
+    }
+   ],
+   "feasible": false,
+   "conflict": [
+    "hold 17016@2025-08-19 at VZM until 08:50",
+    "the frozen decision: 17016@2025-08-19 leaves at VZM on line 6 at 08:40"
+   ],
+   "explanation": "Infeasible: these cannot all hold together: hold 17016@2025-08-19 at VZM until 08:50; the frozen decision: 17016@2025-08-19 leaves at VZM on line 6 at 08:40. Drop or change one of them.",
+   "objective": null,
+   "wall_s": 29.51
+  }
+ ]
+}

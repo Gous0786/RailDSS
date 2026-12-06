@@ -7,6 +7,7 @@ import type { PreviewMode } from "./chart/ControlChart";
 import { type Window, defaultWindow, describe, hhmm, panWindow, zoomWindow } from "./chart/geometry";
 import { AlertsPanel } from "./ops/AlertsPanel";
 import { CardPanel, REASONS } from "./ops/CardPanel";
+import { ModifyPanel, type ModifyDoc } from "./ops/ModifyPanel";
 import type { AuditDoc } from "./audit/audit";
 import type { EvalDoc } from "./evaluation/evaluation";
 import { KpiStrip } from "./ops/KpiStrip";
@@ -80,6 +81,8 @@ export default function App() {
   const [view, setView] = useState<Window>(defaultWindow(NOON_S));
   const [playing, setPlaying] = useState(false);
   const [sandbox, setSandbox] = useState(false);
+  const [modifyDoc, setModifyDoc] = useState<ModifyDoc | null>(null);
+  const [modifyError, setModifyError] = useState("");
   const [phase, setPhase] = useState<Phase>("none");
   const [optionIdx, setOptionIdx] = useState(0);
   const [preview, setPreview] = useState<PreviewMode>("off");
@@ -137,6 +140,14 @@ export default function App() {
       .then((d: EvalDoc) => setEvalDoc(d))
       .catch(() => setEvalError("No evaluation export. See docs/kpi/evaluation-export.md (web/public/data/evaluation.json)."));
   }, [evaluation, evalDoc]);
+
+  useEffect(() => {
+    if (!sandbox || !day || modifyDoc?.day === day) return;
+    fetch(`data/modify-${day}.json`)
+      .then((r) => r.json())
+      .then((d: ModifyDoc) => setModifyDoc(d))
+      .catch(() => setModifyError(`No modification checks for ${day}. Run: uv run python -m raildss_orchestrator modify-check --date ${day}`));
+  }, [sandbox, day, modifyDoc]);
 
   useEffect(() => {
     if (!audit || auditDoc) return;
@@ -271,7 +282,7 @@ export default function App() {
       }
       if (phase === "card" && (k === "m" || k === "M")) {
         setSandbox(true);
-        note(`Modify ${data.preview.id} option ${opts[optionIdx].id}: sandbox opened (edit forms: FR-HITL-04)`);
+        note(`Modify ${data.preview.id} option ${opts[optionIdx].id}: sandbox opened with the optimiser's modification checks (FR-OPT-16)`);
         return;
       }
       if (phase === "card" && (k === "r" || k === "R")) {
@@ -443,6 +454,7 @@ export default function App() {
               drawer={drawer}
               whyNot={whyNot}
             />
+            {sandbox && <ModifyPanel doc={modifyDoc} error={modifyError} />}
             <section>
               <h3>Day</h3>
               <p>

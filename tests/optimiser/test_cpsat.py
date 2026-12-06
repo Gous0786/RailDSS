@@ -91,3 +91,27 @@ def test_the_delay_cap_bounds_the_objective() -> None:
     assert solve(PROBLEM, time_limit_s=10, workers=2, delay_cap=10).objective == 10
     capped = solve(PROBLEM, time_limit_s=10, workers=2, delay_cap=9)  # below the optimum
     assert capped.solution is None and capped.status == "INFEASIBLE"
+
+
+# ---------------------------------------------------------------- infeasibility explanations (issue #236)
+
+
+def test_named_assumptions_that_cannot_hold_together_are_named_in_the_core() -> None:
+    from raildss_optimiser.cpsat import Assume
+
+    late = Assume("A leaves l not before 12", "end_ge", ((0, 0),), 12)  # the example's horizon is short
+    early = Assume("A leaves l by 6", "end_le", ((0, 0),), 6)
+    r = solve(PROBLEM, time_limit_s=10, workers=1, assume=[late, early])
+    assert r.status == "INFEASIBLE" and r.core is not None and set(r.core) == {late.name, early.name}
+    ok = solve(PROBLEM, time_limit_s=10, workers=1, assume=[late])
+    assert ok.solution is not None and ok.core is None
+
+
+def test_before_is_strict_so_two_trains_cannot_each_go_first() -> None:
+    from raildss_optimiser.cpsat import Assume
+
+    a = Assume("A before B", "before", ((0, 0),), 0, ((1, 0),))
+    b = Assume("B before A", "before", ((1, 0),), 0, ((0, 0),))
+    assert solve(PROBLEM, time_limit_s=10, workers=1, assume=[a]).solution is not None
+    r = solve(PROBLEM, time_limit_s=10, workers=1, assume=[a, b])
+    assert r.status == "INFEASIBLE" and set(r.core or []) == {a.name, b.name}

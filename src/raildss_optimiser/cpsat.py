@@ -37,6 +37,7 @@ import itertools
 import time
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from ortools.sat.python import cp_model
@@ -57,6 +58,9 @@ class SolveResult(BaseModel):
     # on the machine's load, unless the wall-clock safety cap stopped it first (``wall_capped``)
     deterministic_time: float | None = None
     wall_capped: bool = False
+    # FR-OPT-16 (issue #236): with named assumptions, an infeasible model's sufficient assumptions for
+    # infeasibility, by name (a conflicting set; None when the model is not infeasible or had none)
+    core: list[str] | None = None
     first_feasible_s: float | None = None
     trajectory: list[tuple[float, float]] = Field(default_factory=list)  # (wall s, objective) improvements
     solution: dict[str, Any] | None = None
@@ -158,6 +162,26 @@ def objective_of(problem: Problem, paths: Mapping[int, Path]) -> float:
 
 
 Fixed = tuple[int, int, int, int]  # (train, operation, end lower bound, end upper bound)
+Op = tuple[int, int]  # (train, operation)
+
+
+@dataclass(frozen=True)
+class Assume:
+    """A named constraint the solve may give up to explain an infeasible model (FR-OPT-16, issue #236).
+
+    ``kind``: ``end_ge`` / ``end_le`` (whichever of ``ops`` the train uses ends no earlier / no later than
+    ``value``), ``start_le`` (starts no later than ``value``), ``use`` (one of ``ops`` is used), ``avoid``
+    (none of ``ops`` is used), ``before`` (the used one of ``ops`` ends strictly before the used one of
+    ``other``), ``fixed`` (one of ``ops`` is used and ends within ``value``..``upper``)."""
+
+    name: str
+    kind: str
+    ops: tuple[Op, ...]
+    value: int = 0
+    other: tuple[Op, ...] = ()
+    upper: int = 0
+
+
 Preferred = tuple[int, int, int]  # (train, operation, end): an operation of the previous plan
 
 
@@ -184,6 +208,7 @@ def solve(
     stability: tuple[int, int] = (0, 0),
     delay_cap: float | None = None,
     deterministic_time: float | None = None,
+    assume: Sequence[Assume] = (),
 ) -> SolveResult:
     """Build and solve the CP-SAT model; the result carries a DISPLIB solution when one is found.
 
@@ -191,7 +216,11 @@ def solve(
     much of CP-SAT's deterministic time instead of a wall-clock budget, and its workers are interleaved
     deterministically (``interleave_search``, with more than one), so the same model and seed give the same
     solution on any machine and load. ``time_limit_s`` is then only a wall-clock safety cap; a solve it
-    stops is flagged ``wall_capped`` (not reproducible)."""
+    stops is flagged ``wall_capped`` (not reproducible).
+
+    ``assume`` (FR-OPT-16, issue #236): named constraints, each enforced by a literal the solve assumes;
+    when they cannot all hold, ``core`` names a conflicting set of them (CP-SAT's sufficient assumptions
+    for infeasibility)."""
     called = time.perf_counter()
     trains: Sequence[Sequence[Mapping[str, Any]]] = problem["trains"]
     horizon = _horizon(problem)
@@ -281,6 +310,31 @@ def solve(
         m.add(end[ti][oi] <= hi)
     if delay_cap is not None:
         m.add(sum(terms) <= int(delay_cap))
+    literals = {}
+    for asm in assume:
+        lit = m.new_bool_var(asm.name)
+        literals[lit.index] = asm.name
+        used = [x[ti][oi] for ti, oi in asm.ops]
+        if asm.kind == "use":
+            m.add(sum(used) >= 1).only_enforce_if(lit)
+        elif asm.kind == "avoid":
+            m.add(sum(used) == 0).only_enforce_if(lit)
+        elif asm.kind == "fixed":
+            m.add(sum(used) >= 1).only_enforce_if(lit)
+            for ti, oi in asm.ops:
+                m.add(end[ti][oi] >= asm.value).only_enforce_if([lit, x[ti][oi]])
+                m.add(end[ti][oi] <= asm.upper).only_enforce_if([lit, x[ti][oi]])
+        elif asm.kind in ("end_ge", "end_le", "start_le"):
+            for ti, oi in asm.ops:
+                var = s[ti][oi] if asm.kind == "start_le" else end[ti][oi]
+                ct = var >= asm.value if asm.kind == "end_ge" else var <= asm.value
+                m.add(ct).only_enforce_if([lit, x[ti][oi]])
+        elif asm.kind == "before":
+            for (ti, oi), (tj, oj) in itertools.product(asm.ops, asm.other):
+                m.add(end[ti][oi] < end[tj][oj]).only_enforce_if([lit, x[ti][oi], x[tj][oj]])
+        else:
+            raise ValueError(f"unknown assumption kind {asm.kind!r}")
+        m.add_assumption(lit)
     per_s, drop = stability
     penalties = []
     for k, (ti, oi, t) in enumerate(preferred):
@@ -331,6 +385,8 @@ def solve(
             "booleans": sum(len(xs) for xs in x) + sum(len(e) for e in edges),
         },
     )
+    if status == cp_model.INFEASIBLE and literals:
+        result.core = sorted(literals[i] for i in solver.sufficient_assumptions_for_infeasibility())
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         paths: dict[int, Path] = {}
         for ti in range(len(trains)):
