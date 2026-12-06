@@ -88,6 +88,7 @@ commands. The web UI, the checks and the tests run on either.
 | Disruption scenarios: KPIs under BL-0 and the loop | `uv run python -m raildss_orchestrator scenarios --report docs/kpi/scenarios-v0.md` |
 | Web UI (control chart; `G` mimic; queue, alerts, cards; `L` audit) | `npm --prefix web run dev -- --host 127.0.0.1 --port 5173` (http://127.0.0.1:5173) |
 | Export a day for the web UI | `uv run python -m raildss_twin chart --date 2025-08-20` |
+| Modification checks for the modify sandbox (`M` on a card): seeded changes, each solved and, when infeasible, explained (FR-OPT-16, #236) | `uv run python -m raildss_orchestrator modify-check --date 2025-08-20` (`web/public/data/modify-2025-08-20.json`) |
 | M2 demo success criteria (DSC-01..12, 20..24) from the committed evidence | `uv run python -m raildss_orchestrator dsc-report --write` (`docs/kpi/dsc-m2.md`) |
 | Evaluation of library v1 (BL-0/1/2/3/5) over 5 seeds with deterministic CP-SAT (#220), in batches, then the management view's export | `uv run python -m raildss_orchestrator evaluate SCN-02 SCN-03 --span-min 30` (`--seeds N`, `--first-seed K` to add seeds, `--wall-clock` to drop determinism), then `evaluate --merge web/public/data/evaluation.json` |
 | Running-time calibration (DSC-10) | `uv run python -m raildss_twin calibrate` (`--write` updates the report) |
