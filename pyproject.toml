@@ -17,6 +17,7 @@ dependencies = [
     "pyyaml>=6.0",
     "simpy>=4.1.2",
     "tifffile>=2025.1",
+    "z3-solver>=4.13",
 ]
 
 [project.scripts]
@@ -96,6 +97,11 @@ ignore_missing_imports = true
 module = ["ortools", "ortools.*"]
 ignore_missing_imports = true
 
+# Z3 (G4, issue #235): no type stubs.
+[[tool.mypy.overrides]]
+module = ["z3"]
+ignore_missing_imports = true
+
 # confluent-kafka's admin package re-exports its types without __all__.
 [[tool.mypy.overrides]]
 module = ["confluent_kafka.admin"]
@@ -139,6 +145,12 @@ name = "Verifier is independent of optimiser, twin and ETL (NFR-MNT-02)"
 type = "forbidden"
 source_modules = ["raildss_verifier"]
 forbidden_modules = ["raildss_optimiser", "raildss_twin", "raildss_etl"]
+
+[[tool.importlinter.contracts]]
+name = "G4 (the Z3 re-check) does not use G2's rule code: a diverse second check (REC-04, issue #235)"
+type = "forbidden"
+source_modules = ["raildss_verifier.smt"]
+forbidden_modules = ["raildss_verifier.rules", "raildss_verifier.engine", "raildss_verifier.catalogue"]
 
 [[tool.importlinter.contracts]]
 name = "Shared foundations do not depend on applications"

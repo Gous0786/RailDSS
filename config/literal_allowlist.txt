@@ -232,3 +232,4 @@ src/raildss_twin/detention.py: 60  # seconds per minute (unit conversion), not a
 src/raildss_twin/fork.py: 60  # seconds per minute (unit conversion), not a rule value
 src/raildss_twin/fork.py: 36  # hours of stop times a fork template is made with (to the greedy hint run's end), not a rule value
 src/raildss_twin/fork.py: 2  # decimals of a run's wall time (display), not a rule value
+src/raildss_verifier/smt.py: 3.6  # km/h per m/s, a unit conversion (G4 cannot import G2's constant; issue #235)
