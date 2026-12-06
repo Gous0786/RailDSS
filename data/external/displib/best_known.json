@@ -1,0 +1,102 @@
+{
+ "nor1_critical_0": {
+  "objective": 4133,
+  "file": "nor1_critical_0_wub.json"
+ },
+ "nor1_critical_1": {
+  "objective": 2416,
+  "file": "nor1_critical_1_wub.json"
+ },
+ "nor1_critical_2": {
+  "objective": 3775,
+  "file": "nor1_critical_2_wub.json"
+ },
+ "nor1_critical_3": {
+  "objective": 8016,
+  "file": "nor1_critical_3_wub.json"
+ },
+ "nor1_critical_4": {
+  "objective": 1506,
+  "file": "nor1_critical_4_wub.json"
+ },
+ "nor1_critical_5": {
+  "objective": 2677,
+  "file": "nor1_critical_5_wub.json"
+ },
+ "nor1_critical_6": {
+  "objective": 4491,
+  "file": "nor1_critical_6_wub.json"
+ },
+ "nor1_critical_7": {
+  "objective": 4137,
+  "file": "nor1_critical_7_wub.json"
+ },
+ "nor1_critical_8": {
+  "objective": 3836,
+  "file": "nor1_critical_8_wub.json"
+ },
+ "nor1_critical_9": {
+  "objective": 5488,
+  "file": "nor1_critical_9_wub.json"
+ },
+ "nor3_1": {
+  "objective": 3667,
+  "file": "nor3_1_openbus.json"
+ },
+ "nor3_2": {
+  "objective": 5740,
+  "file": "nor3_2_openbus.json"
+ },
+ "nor3_3": {
+  "objective": 5562,
+  "file": "nor3_3_openbus.json"
+ },
+ "nor3_4": {
+  "objective": 4605,
+  "file": "nor3_4_openbus.json"
+ },
+ "nor3_5": {
+  "objective": 2923,
+  "file": "nor3_5_openbus.json"
+ },
+ "smi_close_0": {
+  "objective": 679,
+  "file": "smi_close_0_delayed-train.json"
+ },
+ "smi_close_4": {
+  "objective": 24225,
+  "file": "smi_close_4_delayed-train.json"
+ },
+ "smi_close_6": {
+  "objective": 21034,
+  "file": "smi_close_6_openbus.json"
+ },
+ "smi_close_7": {
+  "objective": 582,
+  "file": "smi_close_7_openbus.json"
+ },
+ "smi_headway_0": {
+  "objective": 1483,
+  "file": "smi_headway_0_openbus.json"
+ },
+ "smi_headway_10": {
+  "objective": 9007,
+  "file": "smi_headway_10_openbus.json"
+ },
+ "smi_headway_4": {
+  "objective": 24797,
+  "file": "smi_headway_4_delayed-train.json"
+ },
+ "smi_headway_6": {
+  "objective": 22236,
+  "file": "smi_headway_6_openbus.json"
+ },
+ "smi_headway_7": {
+  "objective": 1150,
+  "file": "smi_headway_7_openbus.json"
+ },
+ "swi_1": {
+  "objective": 0,
+  "file": "swi_1_delayed-train.json"
+ }
+}

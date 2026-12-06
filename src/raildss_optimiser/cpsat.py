@@ -106,6 +106,36 @@ def _gate_runs(ops: Sequence[Mapping[str, Any]]) -> list[tuple[str, str, int, in
     return runs
 
 
+def _event_order(
+    m: cp_model.CpModel,
+    trains: Sequence[Sequence[Mapping[str, Any]]],
+    x: Sequence[Sequence[Any]],
+    s: Sequence[Sequence[Any]],
+    end: Sequence[Sequence[Any]],
+    edges: Sequence[Mapping[tuple[int, int], Any]],
+    handovers: Mapping[str, Sequence[tuple[int, int]]],
+) -> None:
+    """DISPLIB's global event order (issue #238): a rank per operation start; an operation's release rank is
+    its successor's start rank; a train taking a resource at the instant another releases it (zero release
+    time) ranks after that release."""
+    n = sum(len(ops) for ops in trains) + 1
+    rank = [[m.new_int_var(0, n, f"r{ti}_{oi}") for oi in range(len(ops))] for ti, ops in enumerate(trains)]
+    leave = [[m.new_int_var(0, n, f"q{ti}_{oi}") for oi in range(len(ops))] for ti, ops in enumerate(trains)]
+    for ti, ed in enumerate(edges):
+        for (oi, nj), e in ed.items():
+            m.add(leave[ti][oi] == rank[ti][nj]).only_enforce_if(e)
+    for res, uses in handovers.items():
+        for ta, oa in uses:
+            for tb, ob in uses:
+                if ta == tb:
+                    continue
+                on = [x[ta][oa], x[tb][ob]]
+                tie = m.new_bool_var(f"h{res}_{ta}_{oa}_{tb}_{ob}")
+                m.add(end[ta][oa] == s[tb][ob]).only_enforce_if([tie, *on])
+                m.add(end[ta][oa] != s[tb][ob]).only_enforce_if([~tie, *on])
+                m.add(leave[ta][oa] < rank[tb][ob]).only_enforce_if([tie, *on])
+
+
 def paths_from_solution(problem: Problem, solution: Mapping[str, Any]) -> dict[int, Path]:
     out: dict[int, Path] = defaultdict(list)
     for e in solution["events"]:
@@ -209,6 +239,7 @@ def solve(
     delay_cap: float | None = None,
     deterministic_time: float | None = None,
     assume: Sequence[Assume] = (),
+    strict_order: bool = False,
 ) -> SolveResult:
     """Build and solve the CP-SAT model; the result carries a DISPLIB solution when one is found.
 
@@ -220,7 +251,14 @@ def solve(
 
     ``assume`` (FR-OPT-16, issue #236): named constraints, each enforced by a literal the solve assumes;
     when they cannot all hold, ``core`` names a conflicting set of them (CP-SAT's sufficient assumptions
-    for infeasibility)."""
+    for infeasibility).
+
+    ``strict_order`` (issue #238): DISPLIB's event order. Two uses of a resource may touch (one released at
+    the instant the other takes it) only when the release can come first: with a zero release time, the
+    resource is released when its train starts its next operation, so that start must precede the other
+    train's in the event order. A cycle of such handovers (two trains swapping two resources at the same
+    instant) is then infeasible, as DISPLIB requires; without it the model allows it and G1 rejects the
+    plan."""
     called = time.perf_counter()
     trains: Sequence[Sequence[Mapping[str, Any]]] = problem["trains"]
     horizon = _horizon(problem)
@@ -232,6 +270,7 @@ def solve(
     by_resource: dict[str, list[Any]] = defaultdict(list)
     # gate -> [(train, direction, start, end + release, presence)]: one run over a reversible line each
     gated: dict[str, list[tuple[int, str, Any, Any, Any]]] = defaultdict(list)
+    handovers: dict[str, list[tuple[int, int]]] = defaultdict(list)  # uses released as the train moves on
     for ti, ops in enumerate(trains):
         xs, ss, es = [], [], []
         for oi, op in enumerate(ops):
@@ -266,6 +305,8 @@ def solve(
                 size = m.new_int_var(0, 3 * horizon, f"z{ti}_{oi}_{use['resource']}")
                 iv = m.new_optional_interval_var(ss[oi], size, es[oi] + rel, xs[oi], f"i{ti}_{oi}")
                 by_resource[str(use["resource"])].append(iv)
+                if rel == 0:
+                    handovers[str(use["resource"])].append((ti, oi))
         for gate, direction, first, last in _gate_runs(ops):
             rel = max((int(u.get("release_time", 0)) for u in ops[last].get("resources", [])), default=0)
             gated[gate].append((ti, direction, ss[first], es[last] + rel, xs[first]))
@@ -276,6 +317,8 @@ def solve(
     for k, u in enumerate(problem.get("unavailable", [])):
         a, z = int(u["start"]), int(u["end"])
         by_resource[str(u["resource"])].append(m.new_fixed_size_interval_var(a, max(0, z - a), f"u{k}"))
+    if strict_order:
+        _event_order(m, trains, x, s, end, edges, handovers)
     for ivs in by_resource.values():
         if len(ivs) > 1:
             m.add_no_overlap(ivs)
