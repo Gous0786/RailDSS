@@ -1,0 +1,35 @@
+{
+ "name": "SCN-14-0",
+ "backend": "SCIP",
+ "hint": null,
+ "15": {
+  "status": "UNKNOWN",
+  "objective": null,
+  "bound": null,
+  "wall_s": 15.894,
+  "build_s": 5.741,
+  "g1": null,
+  "g1_findings": [],
+  "size": {
+   "trains": 37,
+   "operations": 2832,
+   "variables": 35026,
+   "constraints": 62539
+  }
+ },
+ "60": {
+  "status": "UNKNOWN",
+  "objective": null,
+  "bound": null,
+  "wall_s": 58.785,
+  "build_s": 7.986,
+  "g1": null,
+  "g1_findings": [],
+  "size": {
+   "trains": 37,
+   "operations": 2832,
+   "variables": 35026,
+   "constraints": 62539
+  }
+ }
+}

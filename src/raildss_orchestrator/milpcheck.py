@@ -106,6 +106,13 @@ def render(results: Mapping[str, Mapping[str, Any]], reg: Register) -> str:
             + f" | {c.get('status', '-')} | {'-' if gap is None else f'{gap:+.2%}'} |"
         )
     walls = [r[hi]["wall_s"] for r in results.values() if hi in r]
+    kept_hint = sum(
+        1
+        for r in results.values()
+        if r.get(hi, {}).get("objective") is not None and r[hi]["objective"] == r.get("hint")
+    )
+    no_plan = [n for n, r in results.items() if r.get(hi, {}).get("objective") is None]
+    no_hint = sum(1 for n in no_plan if results[n].get("hint") is None)
     bounds_zero = sum(1 for r in results.values() if (r.get(hi, {}).get("bound") or 0.0) <= 0.0)
     g1_text = (
         f"{len(g1_bad)} MILP plans fail G1: " + "; ".join(g1_bad) if g1_bad else "every MILP plan passes."
@@ -138,6 +145,10 @@ def render(results: Mapping[str, Mapping[str, Any]], reg: Register) -> str:
         f"{len(milp_better)}, equal on {len(agree)}"
         + (f" (MILP better: {', '.join(milp_better)})" if milp_better else "")
         + ".",
+        f"- **Warm start:** the MILP's plan at {hi} s is the greedy hint itself on {kept_hint} instances (it "
+        f"improves none); it has no plan on {len(no_plan)} ({no_hint} of them have no hint; "
+        f"{', '.join(n for n in no_plan if results[n].get(hi, {}).get('status') == 'INFEASIBLE') or 'none'} "
+        "proved infeasible, as CP-SAT finds too).",
         f"- **Bounds:** the MILP's bound at {hi} s is 0 (no information) on {bounds_zero} of "
         f"{len(results)} instances: the big-M relaxation of the resource disjunctions is weak, so a "
         "MILP of this form proves nothing about CP-SAT's gap.",
