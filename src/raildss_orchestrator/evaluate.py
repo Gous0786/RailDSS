@@ -160,14 +160,20 @@ def evaluate(
     arms: Sequence[str] = ARMS,
     span_s: float = SPAN_S,
     deterministic: bool = True,
+    attribution_out: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """The rows of one scenario, one per arm (FR-SCN-05). ``deterministic``: CP-SAT with a deterministic
-    time limit (issue #220); off, the wall-clock budget of the loop."""
+    time limit (issue #220); off, the wall-clock budget of the loop. ``attribution_out`` receives each loop
+    arm's per-cycle gain attribution (issue #221; it replays the day once per cycle that adds orders)."""
     rows: list[dict[str, Any]] = []
     base: dict[str, Any] | None = None
     looped = loopable(sc) or not sc.disruptions
     for arm in (a for a in arms if a in LOOPS and looped):
-        summary, comp = with_loop(world, sc, arm, span_s, deterministic=deterministic)
+        summary, comp = with_loop(
+            world, sc, arm, span_s, deterministic=deterministic, attribution=attribution_out is not None
+        )
+        if attribution_out is not None:
+            attribution_out[arm] = comp["attribution"]
         base = base or comp["arms"]["BL-0"]  # every loop arm compares with the same BL-0 run
         kpis = _kpis(comp["arms"][arm]) | _kpis(comp.get("conflicts", {})) | _kpis(comp.get("alerts", {}))
         built = sum(len(cy.candidates) for cy in summary.cycles)
@@ -389,10 +395,12 @@ def run_scenarios(
     span_s: float = SPAN_S,
     seeds: Sequence[int] = (0,),
     deterministic: bool = True,
+    attribution: dict[tuple[str, int], dict[str, Any]] | None = None,
 ) -> Iterator[tuple[Scenario, int, list[dict[str, Any]]]]:
     """Each scenario's rows, seed by seed, as soon as they are done (a batch that stops keeps what it
     finished). The scenario returned is the one as written; the rows are of its seed ``k``
-    (:func:`seeded`)."""
+    (:func:`seeded`). ``attribution`` receives each (scenario, seed)'s gain attribution by arm (issue
+    #221)."""
     library = {s.id: s for s in scenario.load_library_v1() if s.executable}
     missing = [i for i in ids if i not in library]
     if missing:
@@ -406,11 +414,11 @@ def run_scenarios(
         for i in ids:
             for k in seeds:
                 world_k, sc_k = seeded(world, library[i], k)
-                yield (
-                    library[i],
-                    k,
-                    evaluate(world_k, sc_k, arms=arms, span_s=span_s, deterministic=deterministic),
+                out = attribution.setdefault((i, k), {}) if attribution is not None else None
+                rows = evaluate(
+                    world_k, sc_k, arms=arms, span_s=span_s, deterministic=deterministic, attribution_out=out
                 )
+                yield library[i], k, rows
 
     return runs()
 
