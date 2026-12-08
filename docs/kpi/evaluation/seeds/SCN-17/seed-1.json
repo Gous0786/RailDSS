@@ -1,0 +1,43 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+905d75005023",
+  "scenario_set": "SCN-17",
+  "seed": 1,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-17 --arm BL-0 --span-min 30 --seeds 5 --out-dir docs/kpi/evaluation",
+  "generated_on": "2026-12-08",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min.",
+  "planner_commit": "c798a0b-dirty",
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-17",
+   "title": "Heavy-rain TSRs over several block sections (generic weather)",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 60.0,
+    "A2_lop_count": 36.0,
+    "A4_mean_arrival_delay_min": 18.89,
+    "A4_max_arrival_delay_min": 167.3,
+    "A5_weighted_delay_train_min": 26103.46,
+    "A6_mean_exit_delay_min": 20.62,
+    "A6_median_exit_delay_min": 6.02,
+    "A6_p90_exit_delay_min": 80.56,
+    "A9_mean_time_lost_min": 22.29,
+    "B1_trains_exited": 193.0,
+    "C1_freight_speed_kmh": 19.51,
+    "C2_freight_detention_h": 254.22,
+    "F1_unplanned_stops": 494.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  }
+ ]
+}

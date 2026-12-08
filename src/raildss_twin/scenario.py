@@ -231,6 +231,9 @@ class Scenario(_Strict):
         default_factory=dict, description="register key -> bound to use (SCN-24: station_line.csr.psa low)"
     )
     expected_gt_hash: str | None = None
+    # SCN-18 (automation-bias test, M5 user study): every ETA the DSS predicts is shifted by this constant
+    # (min). The ground truth is untouched: the scenario is a nominal day with a wrong DSS.
+    dss_eta_bias_min: float | None = None
     # a real-day replay over several freight days (SCN-22 over the 27 days of Aug 2025, issue #166)
     real_days: list[RealDay] = Field(default_factory=list)
     notes: str = ""

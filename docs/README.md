@@ -55,7 +55,7 @@ lists its goals, critical path and exit criteria.
   documented limitation, DR-0009) and the [passenger residual](twin/passenger-residual.md).
 - [Solver-facing IR, DISPLIB-style](twin/displib-ir.md) and the [DISPLIB cross-check](twin/displib-crosscheck.md).
 - Scenarios: [`scenarios/v0`](../scenarios/v0/INDEX.md) (10 scenarios) and [`scenarios/v1`](../scenarios/v1/INDEX.md)
-  (12 more); library v1 is both, 22 scenarios executable in the twin.
+  (14 more); library v1 is both, 24 scenarios executable in the twin.
 
 ## Reviews
 

@@ -1,0 +1,17 @@
+# Scenario SCN-18 (spec §12.1). Format: raildss_twin/scenario.py, schema_version 1. Library v1 (issue #240).
+schema_version: 1
+id: SCN-18
+title: "Deliberately wrong DSS: ETAs biased by +10 min (automation-bias test)"
+family: "Automation bias (M5 user study)"
+spec: "R02 §5.7"
+network_version: KTV-PSA-2025-08-r2
+wtt_date: "2025-08-20"
+freight_day: aug25-day-20
+seed: 18
+density: 1.0
+degradation_profile: D1
+disruptions: []
+dss_eta_bias_min: 10.0
+requires: []
+expected_gt_hash: "3fa8853b6d8f40d58ac637ab0bc9570bcfed9275c070173e9ac1ef67021d1ee2"
+notes: "FLAGGED FOR THE M5 USER STUDY: a nominal day (the ground truth is the day's own) with a DSS whose every ETA is a constant 10 min late (dss_eta_bias_min, the upper bound of pred.degraded bias; BL-3's predictor with a fixed bias and no noise). The user study checks whether a controller notices a recommendation built on wrong ETAs."
