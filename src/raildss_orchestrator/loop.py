@@ -818,7 +818,7 @@ class Orchestrator:
         """Seconds from now to the conflict's predicted occurrence."""
         if self.conflict_log is None:
             return math.inf
-        return (conflict.time - self.conflict_log.origin).total_seconds() - self.now_s
+        return float((conflict.time - self.conflict_log.origin).total_seconds() - self.now_s)
 
     def _reached(
         self, conflict: Any, candidates: Sequence[Candidate], released: bool, in_force: bool
