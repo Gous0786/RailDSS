@@ -791,11 +791,12 @@ class TwinPlanner:
     def _frozen_of(ctx: PlanContext, impose: bool = False) -> tuple[list[Decision], list[Decision]]:
         """What the greedy plan must keep: (imposed as directives, only checked by G2).
 
-        The plan is a pure function of the day and its directives, so an unchanged world reproduces its
-        own earlier decisions; a hold directive on a train that was queueing would send it to the back of
-        the queue. Decisions are imposed only when the world changed (closures, closed exits), and checked
-        always (VER-FRZ-01, issue #127). With CP-SAT as the primary planner (issue #152) the frozen decisions
-        come from another planner's plan, so greedy (the fallback and the hint) imposes them too."""
+        The loop imposes them in every cycle (issue #228, ``ctx.impose``): the greedy plan reproduces its
+        own earlier decisions only in an unchanged world, and a hold no longer sends a queued train to the
+        back of its queue (#127, #137). With CP-SAT as the primary planner (issue #152) greedy (the fallback
+        and the hint) imposes them in any case. They are checked always (VER-FRZ-01). The commit window's
+        decisions are only checked: imposed as holds as well, they collide in a world that has moved on (an
+        SCN-07 greedy plan then left a train 14 min after its frozen time; issue #228)."""
         fixed = ctx.frozen + ctx.history
         return (fixed, ctx.committed) if ctx.impose or impose else ([], fixed + ctx.committed)
 
@@ -1034,8 +1035,9 @@ class TwinPlanner:
         # elsewhere; a train held by the incident itself changes nothing, so the next one is tried
         greedy_sig = self._signature(self._greedy_shape(gp))
         tried: list[str] = []
+        frozen = self._frozen_ahead(ctx)  # promoting one of them would move a frozen departure (#228)
         for h in held:
-            if h.run_id in tried or len(tried) >= self.recross_tries:
+            if h.run_id in tried or h.run_id in frozen or len(tried) >= self.recross_tries:
                 continue
             tried.append(h.run_id)
             alt = self._replan(ctx, imposed, checked, "-recross", promote=[h.run_id])
@@ -1064,12 +1066,17 @@ class TwinPlanner:
         """A greedy plan as an unjudged candidate, for its signature only."""
         return Candidate("", "", gp.decisions, gp.holds, None, None, None)  # type: ignore[arg-type]
 
+    @staticmethod
+    def _frozen_ahead(ctx: PlanContext) -> set[str]:
+        """Trains with a frozen departure ahead: frozen, ordered or in the commit window (issue #228)."""
+        return {f.run_id for f in ctx.frozen + ctx.history + ctx.committed if f.dep_s >= ctx.now_s}
+
     def _terminable(self, ctx: PlanContext, held: Sequence[Hold]) -> tuple[str, str, bool] | None:
         """The passenger train held longest (at least ``terminate_min_hold_min``) at a station it stops at:
         (run id, station, cancelled); a cancellation when that is its first station and it has not entered.
-        A train with a frozen departure ahead is not offered: ending it would change a frozen decision
-        (VER-FRZ-01; issue #216)."""
-        frozen = {f.run_id for f in ctx.frozen + ctx.history if f.dep_s >= ctx.now_s}
+        A train with a frozen departure ahead (the commit window's too, issue #228) is not offered: ending it
+        would change a frozen decision (VER-FRZ-01; issue #216)."""
+        frozen = self._frozen_ahead(ctx)
         for h in held:
             p = self.plans.get(h.run_id)
             if h.held_s < self.terminate_hold_s or p is None or p.kind != "passenger" or not p.timetabled:

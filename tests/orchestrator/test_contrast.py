@@ -150,3 +150,18 @@ def test_an_accepted_contrast_stays_imposed_until_its_orders_are_executed() -> N
     ctx = planner.contexts[-1]
     assert ctx.impose  # issue #196: the planner does not reproduce that plan by itself
     assert any(d.run_id == "A" and d.dep_s == late for d in ctx.frozen) and not ctx.committed
+
+
+def test_the_frozen_decisions_of_the_planners_own_plan_are_imposed_too() -> None:
+    """Issue #228: every cycle imposes its frozen decisions, also when the plan in force is the planner's own
+    and no incident changed the world: greedy does not reproduce them once anything differs (59 of 591
+    library v1 plans failed VER-FRZ-01), and a hold keeps a queued train's place (#137)."""
+    from .test_loop import MIN, candidate
+
+    soon = NOW0 + 5 * MIN  # inside the freeze window: a frozen decision
+    orch, dss, planner = make([candidate("greedy", -9.0, hold_until=soon)])
+    dss.script = {NOW0: [FakeConflict(2, ("A", "B"), "S1~S2")]}
+    orch.tick(NOW0)
+    orch.tick(NOW0 + 2 * MIN)
+    ctx = planner.contexts[-1]
+    assert ctx.impose and any(d.run_id == "A" for d in [*ctx.frozen, *ctx.committed, *ctx.history])
