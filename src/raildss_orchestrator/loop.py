@@ -57,7 +57,9 @@ from .model import (
     PlanContext,
     Planner,
     PlanSet,
+    PlanWindow,
     order_of,
+    window_actions,
 )
 
 SECONDS_PER_MIN = 60
@@ -289,6 +291,7 @@ class Orchestrator:
         # FV-05 (issue #161): an option making a train of its decision more than this later than BL-0 is
         # ranked after the ones that do not; offered anyway, it carries the reason
         self.cap_min = float(self.register.value("opt.per_train_later_cap_min"))
+        self.plan_orders_max = int(self.register.value("opt.plan_orders")["max_orders"])  # issue #222
         self.min_gain_min = float(self.register.value("opt.release_min_gain_min"))
         self.later_reasons: dict[str, str] = {}
         self._known = 0  # disruptions and incidents known so far (a new one is a material change)
@@ -800,7 +803,63 @@ class Orchestrator:
             self._audit_recommendations(conflict, built, ids, out, view)
             if self.auto_accept and 1 in ids and self.lc.recs[ids[1]].status is Status.PRESENTED:
                 self._accept(ids[1], out)
+        self._release_plan(ranked, out, view, names)
         return out
+
+    def _release_plan(
+        self, ranked: Sequence[Candidate], out: list[OptionRecord], view: DssView, names: list[str]
+    ) -> None:
+        """M3-01 (issue #222): carry the accepted plan into the ground truth. The orders of a decision are
+        those of its own trains; the plan's other decisions in the freeze window (holds and the lines of every
+        train it sequences) are released as one more recommendation, so the twin no longer dispatches them
+        first come, first served. Pairs the cycle's options already command and orders in force are left out;
+        at most ``opt.plan_orders.max_orders`` orders (0: none, the M2 behaviour)."""
+        issued = [o for o in out if o.status == str(Status.ORDER_ISSUED)]
+        cand = next((c for c in ranked if issued and c.name == issued[0].candidate), None)
+        if cand is None or self.plan_orders_max <= 0:
+            return
+        taken = {(a.run_id, a.station) for o in out for a in self.executor.options[o.rec_id].actions}
+        window = PlanWindow((), self.now_s, self.now_s + self.cadence.freeze_s, tuple(sorted(taken)))
+        holds, lines = self.commitments()
+        actions = [
+            a
+            for a in window_actions(
+                cand.decisions, cand.holds, cand.terminations, window.from_s, window.to_s, window.exclude
+            )
+            if not self._in_orders(a, holds, lines, self._tolerance_s)
+        ][: self.plan_orders_max]
+        if not actions:
+            return
+        window = PlanWindow(
+            tuple(sorted({a.run_id for a in actions})), window.from_s, window.to_s, window.exclude
+        )
+        option = Option(
+            option_id=f"{cand.plan_id}:{cand.name}:window", actions=actions, authored_by=_author(cand)
+        )
+        self._entries[option.option_id] = _Entry(
+            cand, window.trains, view.version, names, self._network_version()
+        )
+        self._ids += 1
+        rec_id = f"REC-{self._ids:04d}"
+        self._alternatives[rec_id] = []
+        context: Hashable = ("plan_window", cand.plan_id)
+        verdict = self.executor.present(rec_id, context, option, {(a.run_id, a.station) for a in actions})
+        rec = self.lc.recs[rec_id]
+        out.append(
+            OptionRecord(
+                rec_id=rec_id,
+                context=str(context),
+                rank=1,
+                candidate=cand.name,
+                actions=[a.phrase() for a in actions],
+                kpi_delta=cand.delta,
+                status=str(rec.status),
+                warn=verdict.warn,
+            )
+        )
+        self._audit_recommendations(window, [(1, cand, option)], {1: rec_id}, out, view)
+        if self.auto_accept and rec.status is Status.PRESENTED:
+            self._accept(rec_id, out)
 
     def _later_reason(self, over: Mapping[str, float], within: bool) -> str:
         worst = ", ".join(f"{t} +{v:g} min" for t, v in sorted(over.items()))
