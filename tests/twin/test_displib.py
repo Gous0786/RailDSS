@@ -150,10 +150,17 @@ def test_the_evaluator_catches_violations(world: run.World) -> None:
 
 
 def test_no_displib_files_are_in_the_repository() -> None:
+    """DISPLIB files only in the benchmark dataset (issue #238: ``data/external/displib``, with its
+    provenance), and none of DISPLIB's verifier code."""
+    benchmark = ROOT / "data" / "external" / "displib"
     suspects = [
         p
         for p in (ROOT / "data").rglob("*")
-        if p.is_file() and "displib" in p.name.lower() and "interim" not in p.relative_to(ROOT).parts
+        if p.is_file()
+        and "displib" in p.name.lower()
+        and "interim" not in p.relative_to(ROOT).parts
+        and benchmark not in p.parents
     ]
     assert suspects == []
+    assert (benchmark / "PROVENANCE.md").exists()
     assert not list(ROOT.glob("displib_verify*")) and not list(ROOT.glob("tests/**/displib_verify*"))
