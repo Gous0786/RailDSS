@@ -200,19 +200,20 @@ def render(results: Mapping[str, Mapping[str, Any]]) -> str:
         "",
         "## What the benchmark found in RailDSS's model",
         "",
-        "Run on public instances, the CP-SAT model and the event export showed four gaps, all fixed in this "
-        "issue (none occurs in the KTV-PSA IR, whose operations have bounds and distinct resources):",
+        "Run on public instances, the CP-SAT model and the event export showed four gaps, all fixed in "
+        "this issue (none occurs in the KTV-PSA IR, whose operations have bounds and distinct resources):",
         "",
-        "- **Simultaneous swaps.** Two trains could exchange two resources at the same instant (DISPLIB's "
-        "swapping test instances; `infeasible2` was solved as feasible). DISPLIB's event order forbids it and "
-        "G1 rejects such a plan; `cpsat.solve(strict_order=True)` adds the event order.",
-        "- **The horizon** ignored start lower bounds and release times, so an operation with only a late "
-        "lower bound made feasible instances infeasible.",
-        "- **A resource listed twice** in one operation, and **a resource kept through consecutive operations** "
-        "(its release time counts only when the train leaves it), made feasible instances infeasible "
-        "(`smi_*`, `swi_1`).",
-        "- **Zero-duration operations** at one instant were exported in operation-number order instead of path "
-        "order, so G1 rejected a valid plan (`nor1_critical_1`).",
+        "- **Simultaneous swaps.** Two trains could exchange two resources at the same instant "
+        "(DISPLIB's swapping test instances; `infeasible2` was solved as feasible). DISPLIB's event "
+        "order forbids it and G1 rejects such a plan; `cpsat.solve(strict_order=True)` adds the event "
+        "order.",
+        "- **The horizon** ignored start lower bounds and release times, so an operation with only a "
+        "late lower bound made feasible instances infeasible.",
+        "- **A resource listed twice** in one operation, and **a resource kept through consecutive "
+        "operations** (its release time counts only when the train leaves it), made feasible "
+        "instances infeasible (`smi_*`, `swi_1`).",
+        "- **Zero-duration operations** at one instant were exported in operation-number order instead "
+        "of path order, so G1 rejected a valid plan (`nor1_critical_1`).",
         "",
         "## Per instance",
         "",
