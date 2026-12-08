@@ -20,3 +20,4 @@ except for its status line.
 | [DR-0008](0008-m1-exit-review.md) | M1 exit review: criteria evidence, deviations, M2 carry-over (#92) | Accepted |
 | [DR-0009](0009-m2-product-owner-decisions.md) | M2 product-owner decisions: DSC-10 residual accepted, A5 termination penalty kept, LightGBM stays the freight run-time model (#150) | Accepted |
 | [DR-0010](0010-m2-exit-review.md) | M2 exit review: DSC criteria judged on `main`, deviations, not-met DSS-benefit criteria and root cause, M3 carry-over (#175) | Proposed |
+| [DR-0011](0011-dsc11-sme-face-validity.md) | DSC-11 SME face validity for the MVP: an SME panel, or an MVP deviation recorded by the product owner (#241) | Proposed |
