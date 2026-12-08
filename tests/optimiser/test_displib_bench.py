@@ -83,3 +83,39 @@ def test_without_the_event_order_the_model_lets_two_trains_swap_and_g1_rejects_i
     doc = bench.load_problem(KNOWN["displib_testinstances_swapping1"])
     plain = cpsat.solve(doc, time_limit_s=10, workers=1)
     assert plain.solution is not None and not g1(doc, plain.solution).passed
+
+
+def test_a_start_lower_bound_past_every_duration_is_inside_the_horizon() -> None:
+    """Issue #238: a DISPLIB operation may have only a lower bound, later than the sum of all durations."""
+    doc = {
+        "trains": [[{"start_lb": 5000, "min_duration": 10, "resources": [], "successors": [1]},
+                    {"start_lb": 0, "min_duration": 0, "resources": [], "successors": []}]],
+        "objective": [],
+    }  # fmt: skip
+    r = cpsat.solve(doc, time_limit_s=10, workers=1)
+    assert r.solution is not None and g1(doc, r.solution).passed
+
+
+def test_a_resource_listed_twice_or_held_across_operations_is_one_continuous_use() -> None:
+    """Issue #238: DISPLIB lets an operation list a resource twice, and a train keep a resource through
+    consecutive operations (its release time counts only when it leaves)."""
+    use = [{"resource": "r", "release_time": 5}, {"resource": "r", "release_time": 0}]
+    doc = {
+        "trains": [[
+            {"start_lb": 0, "start_ub": 0, "min_duration": 10, "resources": use, "successors": [1]},
+            {"start_lb": 0, "min_duration": 10, "resources": [{"resource": "r", "release_time": 5}],
+             "successors": [2]},
+            {"start_lb": 0, "min_duration": 0, "resources": [], "successors": []},
+        ]],
+        "objective": [{"type": "op_delay", "train": 0, "operation": 2, "threshold": 0, "coeff": 1}],
+    }  # fmt: skip
+    r = cpsat.solve(doc, time_limit_s=10, workers=1)
+    assert r.status == "OPTIMAL" and r.objective == 20 and g1(doc, r.solution or {}).passed
+
+
+@pytest.mark.parametrize("name", ["smi_close_4", "smi_headway_4", "swi_1"])
+def test_small_published_problems_reach_their_best_known_objective(name: str) -> None:
+    doc = bench.load_problem(KNOWN[name])
+    r = cpsat.solve(doc, time_limit_s=30, workers=8, strict_order=True)
+    best, _ = bench.best_known(name)
+    assert r.solution is not None and g1(doc, r.solution).passed and r.objective == best

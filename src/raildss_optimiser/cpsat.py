@@ -78,10 +78,25 @@ class _Progress(cp_model.CpSolverSolutionCallback):
 
 
 def _horizon(problem: Problem) -> int:
-    ubs = [int(op["start_ub"]) for ops in problem["trains"] for op in ops if "start_ub" in op]
-    ubs += [int(u["end"]) for u in problem.get("unavailable", [])]  # a block can outlast every bound
-    durs = sum(int(op.get("min_duration", 0)) for ops in problem["trains"] for op in ops)
-    return max(ubs, default=0) + min(durs, 7 * 24 * 3600) + 1
+    """A time no schedule needs to pass: the latest bound (or start lower bound, issue #238: a DISPLIB
+    operation may have only a lower bound) plus every duration and release time, as if all ran in turn."""
+    ops = [op for t in problem["trains"] for op in t]
+    bounds = [int(op["start_ub"]) for op in ops if "start_ub" in op]
+    bounds += [int(op.get("start_lb", 0)) for op in ops]
+    bounds += [int(u["end"]) for u in problem.get("unavailable", [])]  # a block can outlast every bound
+    durs = sum(int(op.get("min_duration", 0)) for op in ops)
+    durs += sum(int(r.get("release_time", 0)) for op in ops for r in op.get("resources", []))
+    return max(bounds, default=0) + min(durs, 7 * 24 * 3600) + 1
+
+
+def _uses(op: Mapping[str, Any]) -> dict[str, int]:
+    """An operation's resources and their release times; a resource listed twice (DISPLIB allows it, issue
+    #238) is one use with the longer release."""
+    out: dict[str, int] = {}
+    for u in op.get("resources", []):
+        res = str(u["resource"])
+        out[res] = max(out.get(res, 0), int(u.get("release_time", 0)))
+    return out
 
 
 def _gate_runs(ops: Sequence[Mapping[str, Any]]) -> list[tuple[str, str, int, int]]:
@@ -300,13 +315,19 @@ def solve(
         for oi in range(1, len(ops)):
             m.add(sum(inc[oi]) == xs[oi])
         for oi, op in enumerate(ops):
-            for use in op.get("resources", []):
-                rel = int(use.get("release_time", 0))
-                size = m.new_int_var(0, 3 * horizon, f"z{ti}_{oi}_{use['resource']}")
-                iv = m.new_optional_interval_var(ss[oi], size, es[oi] + rel, xs[oi], f"i{ti}_{oi}")
-                by_resource[str(use["resource"])].append(iv)
-                if rel == 0:
-                    handovers[str(use["resource"])].append((ti, oi))
+            for res, rel in _uses(op).items():
+                # DISPLIB (issue #238): a train whose next operation uses the same resource keeps holding it,
+                # so the release time counts only when it leaves the resource
+                keep = [ed[(oi, nj)] for nj in op.get("successors", []) if res in _uses(ops[int(nj)])]
+                held: Any = es[oi] + rel
+                if rel and keep:
+                    held = m.new_int_var(0, 3 * horizon, f"w{ti}_{oi}_{res}")
+                    m.add(held == es[oi] + rel * (1 - sum(keep)))
+                size = m.new_int_var(0, 3 * horizon, f"z{ti}_{oi}_{res}")
+                iv = m.new_optional_interval_var(ss[oi], size, held, xs[oi], f"i{ti}_{oi}")
+                by_resource[res].append(iv)
+                if rel == 0 or keep:
+                    handovers[res].append((ti, oi))
         for gate, direction, first, last in _gate_runs(ops):
             rel = max((int(u.get("release_time", 0)) for u in ops[last].get("resources", [])), default=0)
             gated[gate].append((ti, direction, ss[first], es[last] + rel, xs[first]))
