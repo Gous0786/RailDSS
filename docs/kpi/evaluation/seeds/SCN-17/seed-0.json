@@ -5,11 +5,11 @@
   "register_version": "2026.11.1+905d75005023",
   "scenario_set": "SCN-17",
   "seed": 0,
-  "generated_by": "python -m raildss_orchestrator evaluate SCN-17 --arm BL-0 --span-min 30 --seeds 5 --out-dir docs/kpi/evaluation",
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-17 --arm BL-0 --span-min 30 --seeds 1 --out-dir docs/kpi/evaluation",
   "generated_on": "2026-12-08",
   "sample": false,
   "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min.",
-  "planner_commit": "c798a0b-dirty",
+  "planner_commit": "b9e7c24",
   "deterministic": true
  },
  "rows": [
