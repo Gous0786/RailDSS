@@ -1,0 +1,56 @@
+# Scenario SCN-17 (spec §12.1). Format: raildss_twin/scenario.py, schema_version 1. Library v1 (issue #240).
+schema_version: 1
+id: SCN-17
+title: "Heavy-rain TSRs over several block sections (generic weather)"
+family: "Speed restriction"
+spec: "R05 §7.4"
+network_version: KTV-PSA-2025-08-r2
+wtt_date: "2025-08-16"
+freight_day: aug25-day-16
+seed: 17
+density: 1.0
+degradation_profile: D1
+disruptions:
+  - incident_id: SCN17-TSR-CPP-SGDM
+    type: tsr
+    block_id: CPP-SGDM
+    speed_kmh: 30
+    start: "06:30"
+    duration_min: {low_min: 180, high_min: 300}
+    etr: {offset_min: 0, sigma_min: 30}
+    note: "Heavy rain: caution order of 30 km/h on CPP-SGDM."
+  - incident_id: SCN17-TSR-SGDM-PDU
+    type: tsr
+    block_id: SGDM-PDU
+    speed_kmh: 20
+    start: "07:00"
+    duration_min: {low_min: 180, high_min: 300}
+    etr: {offset_min: 0, sigma_min: 30}
+    note: "Heavy rain: caution order of 20 km/h on SGDM-PDU (a washed-out formation)."
+  - incident_id: SCN17-TSR-DUSI-CHE
+    type: tsr
+    block_id: DUSI-CHE
+    speed_kmh: 30
+    start: "08:00"
+    duration_min: {low_min: 120, high_min: 240}
+    etr: {offset_min: 0, sigma_min: 30}
+    note: "Heavy rain: caution order of 30 km/h on DUSI-CHE."
+  - incident_id: SCN17-TSR-ALM-KUK
+    type: tsr
+    block_id: ALM-KUK
+    speed_kmh: 40
+    start: "09:30"
+    duration_min: {low_min: 120, high_min: 240}
+    etr: {offset_min: 0, sigma_min: 30}
+    note: "Heavy rain: caution order of 40 km/h on ALM-KUK."
+  - incident_id: SCN17-TSR-KBM-NWP
+    type: tsr
+    block_id: KBM-NWP
+    speed_kmh: 30
+    start: "11:00"
+    duration_min: {low_min: 120, high_min: 240}
+    etr: {offset_min: 0, sigma_min: 30}
+    note: "Heavy rain: caution order of 30 km/h on KBM-NWP."
+requires: []
+expected_gt_hash: "1b083d17e909a9bffdec47c2072ce0de3bf4e563c0183b4958f0f9788b3b7306"
+notes: "Five TSRs of the existing injector over five block sections across the section, one after the other (generic weather; the monsoon proper is M6)."

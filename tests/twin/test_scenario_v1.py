@@ -18,6 +18,7 @@ NEW = [s for s in LIBRARY if s.id not in {x.id for x in V0}]
 EXECUTABLE_NEW = [s for s in NEW if s.executable]
 WAITING = [s for s in LIBRARY if not s.executable]
 NEW_IDS = ["SCN-04", "SCN-07", "SCN-08", "SCN-09", "SCN-10", "SCN-11", "SCN-14", "SCN-15", "SCN-19"]
+NEW_IDS = [*NEW_IDS[:8], "SCN-17", "SCN-18", *NEW_IDS[8:]]
 NEW_IDS += ["SCN-21", "SCN-23", "SCN-24"]
 
 
@@ -48,7 +49,7 @@ def test_the_v1_index_lists_every_scenario_by_family_and_is_current() -> None:
 
 def test_every_v1_scenario_is_executable_and_carries_its_recorded_hash() -> None:
     """Issue #167: no scenario waits for a component any more; the CI tests below run every one of them."""
-    assert [s.id for s in WAITING] == [] and len(LIBRARY) == 22
+    assert [s.id for s in WAITING] == [] and len(LIBRARY) == 24
     assert {s.id for s in EXECUTABLE_NEW} == set(NEW_IDS)
     assert all(s.requires == [] and s.expected_gt_hash for s in LIBRARY)
     hashes = [s.expected_gt_hash for s in LIBRARY]
@@ -173,3 +174,16 @@ def test_the_low_bound_changes_the_ground_truth_of_scn_24_and_of_its_base_scenar
         base = next(s for s in LIBRARY if s.id == base_id)
         with_low = scenario.run_scenario(world, base.model_copy(update={"sensitivity": sc24.sensitivity}))
         assert with_low.completed and not with_low.stuck and not with_low.deadlocks, base_id
+
+
+def test_scn17_is_several_tsrs_over_distinct_block_sections_and_scn18_a_wrong_dss_on_a_nominal_day() -> None:
+    """Issue #240: the generic-weather TSRs (existing injector) and the automation-bias scenario."""
+    by_id = {s.id: s for s in LIBRARY}
+    rain, bias = by_id["SCN-17"], by_id["SCN-18"]
+    assert rain.executable and bias.executable
+    assert len(rain.disruptions) >= 3 and {d.type for d in rain.disruptions} == {"tsr"}
+    assert len({d.block_id for d in rain.disruptions}) == len(rain.disruptions)
+    assert all(d.realize(rain.seed, rain.wtt_date) is not None for d in rain.disruptions)
+    assert bias.disruptions == [] and bias.dss_eta_bias_min == 10.0
+    assert "M5" in bias.family and "M5 USER STUDY" in bias.notes
+    assert rain.dss_eta_bias_min is None
