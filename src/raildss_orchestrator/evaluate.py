@@ -72,7 +72,7 @@ WINDOW_KPIS = (  # measured in the loop window, not by BL-0
     "H1_alerts_per_controller_hour",
     "H2_flood_events",
 )
-NL = chr(10)
+NL = "\n"
 MEANING = {
     "BL-0": "no decision support",
     "BL-1": "loop, greedy planner",
