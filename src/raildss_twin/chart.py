@@ -182,8 +182,17 @@ def _alerts(sim: Sim, day: dt.date, plans: list[Plan], world: run.World) -> list
 
 
 def _verification(world: run.World, sim: Sim, day: dt.date) -> dict[str, Any]:
-    """The rule auditor over the replay of the option (the catalogue the verifier gates use)."""
-    net = network.load(world.layout.network_version)
+    """The rule auditor over the replay of the option (the catalogue the verifier gates use), against the
+    network as the replay worked it and with the incidents in force, as G3 audits a plan (issue #229, FV-08:
+    the plain network counted the legal crossover moves of single-line working as VER-CON-01 violations)."""
+    from raildss_twin.sandbox import incident_context
+    from raildss_verifier.model import CandidatePlan
+
+    plain = network.load(world.layout.network_version)
+    net = network.as_worked(plain, sim.slw_log)
+    context = CandidatePlan(
+        plan_id="ground-truth", network_version=plain.version, trains=[], **incident_context(sim, plain)
+    )
     metas = {
         t.plan.run_id: TrainMeta(
             kind=t.plan.kind,
@@ -193,7 +202,7 @@ def _verification(world: run.World, sim: Sim, day: dt.date) -> dict[str, Any]:
         )
         for t in sim.trains
     }
-    result = audit(sim.events, metas, net, day_start(day))
+    result = audit(sim.events, metas, net, day_start(day), register=world.register, context=context)
     rules = [
         {"rule_id": r.rule_id, "status": r.status.value, "violations": len(r.violations)}
         for r in result.report.results

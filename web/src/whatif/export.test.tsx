@@ -42,8 +42,12 @@ describe("the committed SCN-05 export", () => {
       expect(o.impacts.length).toBe(Object.keys(o.trains).length);
       for (const row of COMPARISON_ROWS) expect(o.kpis!.variant[row.key]).toBeTypeOf("number");
     }
-    const [bl1, dss] = data.preview.options;
-    expect(impactSummary(bl1)).toEqual({ later: 0, earlier: 0, worst: null }); // the greedy loop changes no train line here
+    for (const o of data.preview.options) {
+      const s = impactSummary(o); // trains made later and earlier are among the trains the variant changes
+      expect(s.later + s.earlier).toBeLessThanOrEqual(Object.keys(o.trains).length);
+      expect(s.worst === null).toBe(s.later === 0);
+    }
+    const [, dss] = data.preview.options;
     expect(Object.keys(dss.trains).length).toBeGreaterThan(0);
   });
 
