@@ -198,11 +198,17 @@ def audit(
     register: Register | None = None,
     plan_id: str = "ground-truth",
     context: CandidatePlan | None = None,
+    g4: bool = False,
 ) -> AuditReport:
-    """Run the catalogue over a ground-truth trace and count executed violations by rule."""
+    """Run the catalogue over a ground-truth trace and count executed violations by rule. ``g4``: re-check
+    the plan with the Z3 gate G4 after G2 (a candidate's replay, issue #235; not a whole day's audit)."""
     register = register or load()
     plan = plan_from_trace(events, trains, net, origin, register, plan_id, context)
     report = check(plan, net, catalogue, register)
+    if g4:
+        from raildss_verifier.smt import attach
+
+        attach(plan, net, report, register)
     by_rule = {r.rule_id: len(r.violations) for r in report.results if r.violations}
     return AuditReport(
         trains=len(plan.trains),

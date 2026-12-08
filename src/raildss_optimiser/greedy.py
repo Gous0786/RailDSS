@@ -41,7 +41,7 @@ from raildss_twin.layout import pair_key
 from raildss_twin.plans import Plan, day_start
 from raildss_twin.sandbox import incident_context, train_meta
 from raildss_twin.sim import Closure, Directives, RunReport, Sim, token
-from raildss_verifier import engine, network
+from raildss_verifier import engine, network, smt
 from raildss_verifier.auditor import plan_from_trace
 from raildss_verifier.model import CandidatePlan, FrozenCall, MaintenanceBlock, Overall, Report
 
@@ -293,6 +293,7 @@ class GreedyDispatcher:
             context=context,
         )
         g2 = engine.check(cand, worked, register=self.reg)
+        smt.attach(cand, worked, g2, self.reg)  # G4 after G2 (issue #235; ver.g4.enabled)
         runtime = time.perf_counter() - t0
         decisions, holds = [], []
         exit_of = {token(p.run_id): p.nodes[-1].op for p in plans} | {p.run_id: p.nodes[-1].op for p in plans}
