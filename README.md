@@ -511,8 +511,8 @@ docs/kpi/scenarios-v0.md` reports each scenario's KPIs under BL-0 and, for the t
 decision loop against BL-0 under the same closure.
 
 **Library v1** (issue #165): `python -m raildss_twin scenario check|index|run` now covers the v0 ten plus
-the twelve definitions in `scenarios/v1` (SCN-04, 07-11, 14, 15, 19, 21, 23, 24): 22 scenarios, indexed by
-family in [`scenarios/v1/INDEX.md`](scenarios/v1/INDEX.md). **All 22 run in the twin and carry their `gt.*` hash**
+the fourteen definitions in `scenarios/v1` (SCN-04, 07-11, 14, 15, 17-19, 21, 23, 24): 24 scenarios, indexed by
+family in [`scenarios/v1/INDEX.md`](scenarios/v1/INDEX.md). **All 24 run in the twin and carry their `gt.*` hash**
 (CI runs every one): the line-block, signal, loco, OHE and crew scenarios through the injector, SCN-11 by
 inserting an unplanned special train (an extra plan with an entry time only, mail/express class), SCN-23 by
 closing the exit of the boundary's station for a seeded window (a directive: a train whose last station is KTV

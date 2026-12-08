@@ -181,11 +181,13 @@ class TwinDss:
         closures: Sequence[Closure] = (),
         exit_windows: Mapping[str, list[tuple[float, float]]] | None = None,
         degraded_predictor: bool = False,
+        eta_bias_min: float | None = None,
         noise_seed: int = 0,
         incidents: Sequence[Any] = (),
         entry_delays: Mapping[str, float] | None = None,
     ) -> None:
         """``degraded_predictor`` is the BL-3 arm: the same chain with noisy ETAs (``pred.degraded``).
+        ``eta_bias_min`` is SCN-18's deliberately wrong DSS: every ETA shifted by this constant, no noise.
         ``incidents`` and ``entry_delays`` are the world's disruptions (ground truth, issue #155)."""
         reg = world.register
         self.world, self.day = world, day
@@ -198,7 +200,9 @@ class TwinDss:
         self.observed: dict[tuple[str, str], Observed] = {}  # station calls reported (issue #161)
         process = ProcessTimes.from_log([], self.directory, reg)
         self.predictor: Predictor = (
-            DegradedPredictor(process, reg, noise_seed) if degraded_predictor else Predictor(process, reg)
+            DegradedPredictor(process, reg, noise_seed, fixed_bias_min=eta_bias_min)
+            if degraded_predictor or eta_bias_min is not None
+            else Predictor(process, reg)
         )
         self.detector = Detector.build(self.directory, reg)
         self.feed = TwinFeed(world, day, profile, until_s)

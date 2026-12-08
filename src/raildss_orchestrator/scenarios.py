@@ -135,6 +135,7 @@ def loop_for(
         incidents=incidents,
         entry_delays=delays,
         degraded_predictor=arm in DEGRADED,
+        eta_bias_min=sc.dss_eta_bias_min,  # SCN-18: a deliberately wrong DSS, in every loop arm
         exit_windows=exits,
     )
     kind = LOOP_ARMS[arm]

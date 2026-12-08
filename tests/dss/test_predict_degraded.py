@@ -111,3 +111,16 @@ def test_the_bl3_arm_differs_from_the_normal_arm_only_through_the_predictor(setu
     assert bl3.predictor.seed == 3
     a, b = normal.advance(3 * HOUR), bl3.advance(3 * HOUR)
     assert a.state_hash == b.state_hash and a.version == b.version  # the estimated state is the same
+
+
+def test_a_fixed_bias_is_a_constant_shift_without_noise(setup: dict[str, Any]) -> None:
+    """SCN-18 (issue #240): the deliberately wrong DSS shifts every ETA by the same constant."""
+    p = DegradedPredictor(setup["process"], setup["reg"], 0, fixed_bias_min=10.0)
+    assert p.bias_s == 10 * SECONDS_PER_MINUTE and p.spread_frac == 0.0
+    base = {_key(e): e for e in setup["base"]}
+    shifts = {
+        (n.eta_p50 - base[_key(n)].eta_p50).total_seconds()
+        for n in p.predict(setup["est"], NOW)
+        if (base[_key(n)].eta_p50 - NOW).total_seconds() > 0
+    }
+    assert shifts == {10 * SECONDS_PER_MINUTE}
