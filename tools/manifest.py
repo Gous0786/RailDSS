@@ -24,6 +24,7 @@ DATASET_DIRS = [
     ROOT / "data" / "derived" / "ktv-psa",
     ROOT / "data" / "published" / "KTV-PSA-2025-08",  # previous version, kept immutable (DR-0006)
     ROOT / "data" / "published" / "KTV-PSA-2025-08-r2",
+    ROOT / "data" / "external" / "displib",  # DISPLIB 2025 benchmark subset (issue #238)
 ]
 MANIFEST = "MANIFEST.sha256"
 EXCLUDED = {MANIFEST, "PROVENANCE.md"}

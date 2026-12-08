@@ -316,6 +316,33 @@ def _benchmark(args: argparse.Namespace) -> int:
 
     doc = benchmark.load_data()
     where = args.instances_dir or Path(tempfile.gettempdir()) / "raildss-time-to-quality"
+    if args.action in ("displib", "displib-report"):  # issue #238: the DISPLIB benchmark (BM-1)
+        from raildss_orchestrator import displibbench
+        from raildss_params import load
+
+        reg = load()
+        if args.action == "displib":
+            limit = args.limit_s or float(reg.value("opt.time_limit_s")["routine"])
+            workers = int(reg.value("opt.workers"))
+            known = displibbench.instances()
+            for name in displibbench.names_of(args.instances):
+                path = displibbench.OUT_DIR / f"{name}.json"
+                if path.exists():
+                    continue
+                result = displibbench.run_one(name, known[name], limit_s=limit, workers=workers)
+                _write_json(path, result)
+                print(
+                    name,
+                    result["status"],
+                    result["objective"],
+                    "best",
+                    result["best_known"],
+                    "G1",
+                    result["g1"],
+                )
+        results = displibbench.load()
+        displibbench.REPORT_MD.write_text(displibbench.render(results), encoding="utf-8", newline=NEWLINE)
+        print(f"wrote {displibbench.REPORT_MD} ({len(results)} instances)")
     if args.action in ("milp", "milp-report"):  # issue #237: the MILP cross-check
         from raildss_orchestrator import milpcheck
         from raildss_params import load
@@ -532,7 +559,12 @@ def main(argv: list[str] | None = None) -> int:
     mc.add_argument("--station", default="VZM", help="the station the modifications are about")
     mc.add_argument("--out", type=Path, default=Path("web/public/data"), help="directory of the web data")
     bm = sub.add_parser("benchmark", help="latency on the full section and time-to-quality curves (#158)")
-    bm.add_argument("action", choices=["latency", "curves", "report", "milp", "milp-report"])
+    bm.add_argument(
+        "action", choices=["latency", "curves", "report", "milp", "milp-report", "displib", "displib-report"]
+    )
+    bm.add_argument(
+        "--limit-s", type=float, default=None, help="displib: CP-SAT time limit (default routine)"
+    )
     bm.add_argument(
         "ids", nargs="*", help="latency: scenario ids (default every executable one of library v1)"
     )

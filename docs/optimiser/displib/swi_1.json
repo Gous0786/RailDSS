@@ -1,0 +1,17 @@
+{
+ "name": "swi_1",
+ "trains": 4,
+ "operations": 326,
+ "limit_s": 30.0,
+ "workers": 8,
+ "status": "OPTIMAL",
+ "objective": 0.0,
+ "bound": 0.0,
+ "first_feasible_s": 10.213,
+ "wall_s": 11.17,
+ "g1": true,
+ "g1_findings": [],
+ "best_known": 0.0,
+ "best_known_g1": true,
+ "best_known_findings": []
+}

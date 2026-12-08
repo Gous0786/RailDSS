@@ -1,0 +1,17 @@
+{
+ "name": "smi_headway_4",
+ "trains": 5,
+ "operations": 113,
+ "limit_s": 30.0,
+ "workers": 8,
+ "status": "OPTIMAL",
+ "objective": 24797.0,
+ "bound": 24797.0,
+ "first_feasible_s": 0.088,
+ "wall_s": 0.144,
+ "g1": true,
+ "g1_findings": [],
+ "best_known": 24797.0,
+ "best_known_g1": true,
+ "best_known_findings": []
+}

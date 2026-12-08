@@ -1,0 +1,17 @@
+{
+ "name": "displib_testinstances_swapping1",
+ "trains": 2,
+ "operations": 8,
+ "limit_s": 30.0,
+ "workers": 8,
+ "status": "OPTIMAL",
+ "objective": 30.0,
+ "bound": 30.0,
+ "first_feasible_s": 0.003,
+ "wall_s": 0.005,
+ "g1": true,
+ "g1_findings": [],
+ "best_known": 30.0,
+ "best_known_g1": true,
+ "best_known_findings": []
+}

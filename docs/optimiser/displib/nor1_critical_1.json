@@ -1,0 +1,17 @@
+{
+ "name": "nor1_critical_1",
+ "trains": 8,
+ "operations": 420,
+ "limit_s": 30.0,
+ "workers": 8,
+ "status": "FEASIBLE",
+ "objective": 66477.0,
+ "bound": 824.0,
+ "first_feasible_s": 26.694,
+ "wall_s": 30.072,
+ "g1": true,
+ "g1_findings": [],
+ "best_known": 2416.0,
+ "best_known_g1": true,
+ "best_known_findings": []
+}
