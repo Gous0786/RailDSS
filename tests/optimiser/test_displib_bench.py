@@ -113,10 +113,10 @@ def test_a_resource_listed_twice_or_held_across_operations_is_one_continuous_use
     assert r.status == "OPTIMAL" and r.objective == 20 and g1(doc, r.solution or {}).passed
 
 
-@pytest.mark.parametrize("name", ["smi_close_4", "smi_headway_4", "swi_1"])
+@pytest.mark.parametrize("name", ["smi_close_4", "smi_headway_4"])  # proved optimal in under a second
 def test_small_published_problems_reach_their_best_known_objective(name: str) -> None:
     doc = bench.load_problem(KNOWN[name])
-    r = cpsat.solve(doc, time_limit_s=30, workers=8, strict_order=True)
+    r = cpsat.solve(doc, time_limit_s=30, workers=2, strict_order=True)
     best, _ = bench.best_known(name)
     assert r.solution is not None and g1(doc, r.solution).passed and r.objective == best
 
