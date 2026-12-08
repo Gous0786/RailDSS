@@ -156,3 +156,11 @@ def test_the_same_scenario_and_seed_reproduce_every_loop_arm(world: run.World) -
     assert [r["kpis"] for r in first] == [r["kpis"] for r in again]
     assert [r["plans_verified"] for r in first] == [r["plans_verified"] for r in again]
     assert first[-1]["plans_verified"]["built"] >= 1
+
+
+def test_the_d2_breakdowns_of_the_seeds_are_summed() -> None:
+    """Issue #224: the unaddressed-conflict counts add up over the seeds; an arm without a loop has none."""
+    one = {"occurred": 3, "not_targeted": 2, "other": 1}
+    two = {"occurred": 4, "not_targeted": 1, "other": 3}
+    assert evaluate._sum_counts([one, two, None]) == {"occurred": 7, "not_targeted": 3, "other": 4}
+    assert evaluate._sum_counts([None, None]) is None

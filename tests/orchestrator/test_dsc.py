@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -175,3 +176,19 @@ def test_the_hold_out_days_are_nominal_and_not_the_tuned_ones() -> None:
 
 def test_the_committed_report_is_the_render_of_the_committed_evidence() -> None:
     assert dsc.REPORT.read_text(encoding="utf-8") == dsc.render(dsc.Evidence.load())
+
+
+def test_dsc04_names_the_largest_cause_of_unaddressed_conflicts_when_the_evidence_has_it() -> None:
+    """Issue #224: the D2 note sums the breakdown of the DSS rows and names the largest cause."""
+    from raildss_orchestrator.dsc import DSS, _d2_note
+
+    rows = {
+        "SCN-02": {DSS: {"d2_unaddressed": {"occurred": 4, "not_targeted": 3, "other": 1}}},
+        "SCN-03": {DSS: {"d2_unaddressed": {"occurred": 6, "not_targeted": 1, "other": 5}}},
+        "SCN-04": {DSS: {}},
+    }
+    ev = SimpleNamespace(library=["SCN-02", "SCN-03", "SCN-04"], evaluation=rows)
+    (note,) = _d2_note(ev)  # type: ignore[arg-type]
+    assert "10 conflicts occurred over 2 scenarios" in note and "**other**: 6 (60 %)" in note
+    ev.evaluation = {}
+    assert "not in the evidence yet" in _d2_note(ev)[0]  # type: ignore[arg-type]

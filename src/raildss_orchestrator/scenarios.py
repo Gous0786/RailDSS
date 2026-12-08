@@ -18,6 +18,7 @@ from __future__ import annotations
 import statistics
 from typing import Any
 
+from raildss_dss import d2_causes
 from raildss_dss.conflict_kpi import gt_occurrence
 from raildss_dss.kpi import KpiReport
 from raildss_optimiser.greedy import GreedyDispatcher
@@ -209,9 +210,11 @@ def with_loop(
         ran[arm], day, from_s, register=world.register, net=planner.dispatcher.net
     )
     if loop.conflict_log is not None:  # D1 and D2: the DS-5 log against the ground truth
-        comparison["conflicts"] = loop.conflict_log.kpis(
-            gt_occurrence(gt, dss.origin, world.register), to_s=to_s
-        ).as_dict()
+        occurred = gt_occurrence(gt, dss.origin, world.register)
+        comparison["conflicts"] = loop.conflict_log.kpis(occurred, to_s=to_s).as_dict()
+        comparison["d2_unaddressed"] = d2_causes.breakdown(  # why the occurred ones were not answered (#224)
+            loop.conflict_log.outcomes(occurred, to_s=to_s)[1], loop.funnel.traces
+        )
     comparison["alerts"] = loop.alert_log.kpis(from_s, to_s).as_dict()  # H1, H2 (DSC-09)
     if attribution:
         from .attribution import A5, attribute

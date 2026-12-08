@@ -129,6 +129,26 @@ class ConflictLog:
         for key in [k for k in self._live if k not in seen]:
             self._live.pop(key).ended_s = now_s
 
+    def outcomes(
+        self, occurred: Callable[[Track], bool] | None = None, *, to_s: float | None = None
+    ) -> tuple[list[Track], list[Track], list[Track]]:
+        """The tracks that ended resolved, occurred, or are still open at ``to_s`` (the default: now)."""
+        end = self.now_s if to_s is None else to_s
+        resolved: list[Track] = []
+        occ: list[Track] = []
+        open_: list[Track] = []
+        for t in self.tracks:
+            if t.ended_s is not None and t.ended_s <= t.predicted_s:  # gone before it was due
+                if occurred is not None and occurred(t):
+                    occ.append(t)
+                else:
+                    resolved.append(t)
+            elif t.ended_s is None and t.predicted_s > end:  # still predicted for later
+                open_.append(t)
+            else:  # came due while reported, or ended after its time
+                occ.append(t)
+        return resolved, occ, open_
+
     def kpis(
         self,
         occurred: Callable[[Track], bool] | None = None,
@@ -136,18 +156,8 @@ class ConflictLog:
         to_s: float | None = None,
     ) -> ConflictKpis:
         """D1 and D2 of the run so far. ``occurred`` is the ground-truth check (None: log only)."""
-        end = self.now_s if to_s is None else to_s
-        resolved = occ = open_ = 0
-        for t in self.tracks:
-            if t.ended_s is not None and t.ended_s <= t.predicted_s:  # gone before it was due
-                if occurred is not None and occurred(t):
-                    occ += 1
-                else:
-                    resolved += 1
-            elif t.ended_s is None and t.predicted_s > end:  # still predicted for later
-                open_ += 1
-            else:  # came due while reported, or ended after its time
-                occ += 1
+        res, occ_t, open_t = self.outcomes(occurred, to_s=to_s)
+        resolved, occ, open_ = len(res), len(occ_t), len(open_t)
         leads = [max(0.0, t.lead_s) for t in self.tracks]  # already in progress: lead 0
         decided = resolved + occ
         return ConflictKpis(
