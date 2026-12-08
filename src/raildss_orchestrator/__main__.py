@@ -286,6 +286,31 @@ def _benchmark(args: argparse.Namespace) -> int:
 
     doc = benchmark.load_data()
     where = args.instances_dir or Path(tempfile.gettempdir()) / "raildss-time-to-quality"
+    if args.action in ("milp", "milp-report"):  # issue #237: the MILP cross-check
+        from raildss_orchestrator import milpcheck
+        from raildss_params import load
+
+        reg = load()
+        if args.action == "milp":
+            for name in args.instances or sorted(doc["curves"]):
+                path = milpcheck.OUT_DIR / f"{name}.json"
+                if path.exists():
+                    continue
+                item = json.loads((where / f"{name}.json").read_text(encoding="utf-8"))
+                result = milpcheck.run_one(item, name, milpcheck.limits(reg))
+                _write_json(path, result)
+                print(
+                    name,
+                    {
+                        k: (v["status"], v["objective"], v["bound"])
+                        for k, v in result.items()
+                        if isinstance(v, dict)
+                    },
+                )
+        results = milpcheck.load()
+        milpcheck.REPORT_MD.write_text(milpcheck.render(results, reg), encoding="utf-8", newline=NEWLINE)
+        print(f"wrote {milpcheck.REPORT_MD} ({len(results)} instances)")
+        return 0
     world = run.load_world()
     if args.action == "latency":
         ids = args.ids or [s.id for s in scenario.load_library_v1() if s.executable]
@@ -472,7 +497,7 @@ def main(argv: list[str] | None = None) -> int:
     mc.add_argument("--station", default="VZM", help="the station the modifications are about")
     mc.add_argument("--out", type=Path, default=Path("web/public/data"), help="directory of the web data")
     bm = sub.add_parser("benchmark", help="latency on the full section and time-to-quality curves (#158)")
-    bm.add_argument("action", choices=["latency", "curves", "report"])
+    bm.add_argument("action", choices=["latency", "curves", "report", "milp", "milp-report"])
     bm.add_argument(
         "ids", nargs="*", help="latency: scenario ids (default every executable one of library v1)"
     )

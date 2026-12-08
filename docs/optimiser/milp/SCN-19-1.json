@@ -1,0 +1,35 @@
+{
+ "name": "SCN-19-1",
+ "backend": "SCIP",
+ "hint": 701224.0,
+ "15": {
+  "status": "FEASIBLE",
+  "objective": 701224.0,
+  "bound": 45.0,
+  "wall_s": 14.766,
+  "build_s": 6.979,
+  "g1": true,
+  "g1_findings": [],
+  "size": {
+   "trains": 32,
+   "operations": 2896,
+   "variables": 34905,
+   "constraints": 62140
+  }
+ },
+ "60": {
+  "status": "FEASIBLE",
+  "objective": 701224.0,
+  "bound": 45.0,
+  "wall_s": 59.734,
+  "build_s": 3.803,
+  "g1": true,
+  "g1_findings": [],
+  "size": {
+   "trains": 32,
+   "operations": 2896,
+   "variables": 34905,
+   "constraints": 62140
+  }
+ }
+}
