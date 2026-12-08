@@ -1,0 +1,17 @@
+{
+ "name": "displib_testinstances_headway1",
+ "trains": 2,
+ "operations": 8,
+ "limit_s": 30.0,
+ "workers": 8,
+ "status": "OPTIMAL",
+ "objective": 34.0,
+ "bound": 34.0,
+ "first_feasible_s": 0.003,
+ "wall_s": 0.006,
+ "g1": true,
+ "g1_findings": [],
+ "best_known": 34.0,
+ "best_known_g1": true,
+ "best_known_findings": []
+}

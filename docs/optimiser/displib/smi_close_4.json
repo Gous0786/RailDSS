@@ -1,0 +1,17 @@
+{
+ "name": "smi_close_4",
+ "trains": 5,
+ "operations": 113,
+ "limit_s": 30.0,
+ "workers": 8,
+ "status": "OPTIMAL",
+ "objective": 24225.0,
+ "bound": 24225.0,
+ "first_feasible_s": 0.182,
+ "wall_s": 0.214,
+ "g1": true,
+ "g1_findings": [],
+ "best_known": 24225.0,
+ "best_known_g1": true,
+ "best_known_findings": []
+}

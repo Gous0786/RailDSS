@@ -159,7 +159,8 @@ def paths_from_solution(problem: Problem, solution: Mapping[str, Any]) -> dict[i
 
 
 def order_events(problem: Problem, paths: Mapping[int, Path]) -> list[dict[str, int]]:
-    """DISPLIB events in global order: by time, a releasing train before the train that takes the resource."""
+    """DISPLIB events in global order: by time, a train's own events in path order (operations may last 0 s,
+    issue #238), and a releasing train before the train that takes the resource."""
     trains = problem["trains"]
     events = []
     for ti, path in paths.items():
@@ -171,18 +172,20 @@ def order_events(problem: Problem, paths: Mapping[int, Path]) -> list[dict[str, 
                 else set()
             )
             taken = {str(r["resource"]) for r in trains[ti][oi].get("resources", [])}
-            events.append((t, ti, oi, released, taken))
+            events.append((t, ti, oi, released, taken, n))
     by_time: dict[int, list[Any]] = defaultdict(list)
     for ev in events:
         by_time[ev[0]].append(ev)
     ordered: list[dict[str, int]] = []
     for t in sorted(by_time):
-        group = sorted(by_time[t], key=lambda e: (e[1], e[2]))
+        group = sorted(by_time[t], key=lambda e: (e[1], e[-1]))
         after: dict[int, set[int]] = {i: set() for i in range(len(group))}
         for i, a in enumerate(group):
             for j, b in enumerate(group):
                 if a[1] != b[1] and a[3] & b[4]:
                     after[j].add(i)  # b takes what a releases: a first
+                elif a[1] == b[1] and a[-1] < b[-1]:
+                    after[j].add(i)  # one train's operations in the order of its path
         done: list[int] = []
         left = set(range(len(group)))
         while left:

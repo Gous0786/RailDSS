@@ -119,3 +119,19 @@ def test_small_published_problems_reach_their_best_known_objective(name: str) ->
     r = cpsat.solve(doc, time_limit_s=30, workers=8, strict_order=True)
     best, _ = bench.best_known(name)
     assert r.solution is not None and g1(doc, r.solution).passed and r.objective == best
+
+
+def test_a_trains_zero_duration_operations_keep_their_path_order_in_the_events() -> None:
+    """Issue #238: events at one instant follow each train's path, not its operation numbers."""
+    problem = {
+        "trains": [[
+            {"start_lb": 0, "min_duration": 5, "resources": [], "successors": [2]},
+            {"start_lb": 0, "min_duration": 5, "resources": [], "successors": [3]},
+            {"start_lb": 0, "min_duration": 0, "resources": [], "successors": [1]},
+            {"start_lb": 0, "min_duration": 0, "resources": [], "successors": []},
+        ]],
+        "objective": [],
+    }  # fmt: skip
+    events = cpsat.order_events(problem, {0: [(0, 0), (2, 5), (1, 5), (3, 10)]})
+    assert [e["operation"] for e in events] == [0, 2, 1, 3]
+    assert g1(problem, {"objective_value": 0, "events": events}).passed
