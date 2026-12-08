@@ -5,11 +5,12 @@ same plan IR (:mod:`raildss_verifier.model`) and the same network, but none of G
 written here again, from its catalogue text, as constraints over the plan's times.
 
 **Encoding.** Every time of the plan (a call's arrival and departure, a run's entry and clearance, a
-sub-block's) is a real variable, pinned to the plan's value by a *fact*. Every rule is a set of named
-constraints over those variables (one per train pair, call or frozen decision it applies to). A rule holds
-when its constraints are satisfiable together with the facts; when they are not, the unsat core names the
-constraints, hence the trains, that break it. Each rule is solved on its own, so every violated rule is
-reported, not only the first.
+sub-block's) is an exact Z3 real constant. Every rule is a set of named (tracked) constraints over those
+times (one per train pair, call or frozen decision it applies to), written in Z3's logic: disjunctions of
+orders, gaps with the tolerance, membership of a move in the station line's Connections edges. A rule holds
+when Z3 finds its constraints satisfiable; when it does not, the unsat core names the constraints, hence the
+trains, that break it. Each rule is solved on its own, so every violated rule is reported, not only the
+first.
 
 **Rules encoded** (``G4_RULES``): absolute block and sub-blocks (VER-BLK-01, VER-HDW-01), adequate distance
 (VER-BLK-02), opposing trains on a single line (VER-BLK-04), CSR (VER-XNG-02), Connections (VER-CON-01),
@@ -74,16 +75,16 @@ class G4Result(BaseModel):
 
 @dataclass
 class _Model:
-    """The plan's time variables and their facts."""
+    """The plan's times as Z3 terms. The plan is fixed, so each time is a constant (a real, exact): every
+    rule's constraints are ground formulas Z3 decides, with no variable or fact to carry (issue #235: one
+    solver per rule over thousands of facts took seconds per plan)."""
 
-    facts: list[z3.BoolRef] = field(default_factory=list)
-    vars: dict[str, z3.ArithRef] = field(default_factory=dict)
+    consts: dict[str, z3.ArithRef] = field(default_factory=dict)
 
     def time(self, name: str, value: float) -> z3.ArithRef:
-        v = self.vars.get(name)
+        v = self.consts.get(name)
         if v is None:
-            v = self.vars[name] = z3.Real(name)
-            self.facts.append(v == z3.RealVal(repr(float(value))))
+            v = self.consts[name] = z3.RealVal(repr(float(value)))
         return v
 
 
@@ -204,13 +205,18 @@ def _constraints(
             out[BLK04].append(
                 (z3.Or(a.enter >= b.clear - tol, b.enter >= a.clear - tol), [a.run_id, b.run_id])
             )
+    edges: dict[tuple[str, int], list[tuple[str, str, str]]] = {k: [] for k in net.tracks}
+    for op, line_no, block_id, line_id, mode in net.connections:
+        edges.setdefault((op, line_no), []).append((block_id, line_id, mode))
+    edges = {k: v for k, v in edges.items() if k in net.tracks}  # a line not in use has no edge at all
+    ids: dict[str, int] = {}
     for t in plan.trains:
         length = z3.RealVal(repr(float(t.length_m)))
         for i, c in enumerate(t.calls):
             track = net.tracks.get((c.op, c.line_no))
             if c.stop and track is not None and track.csr_m is not None:
                 out[XNG02].append((length <= z3.RealVal(repr(float(track.csr_m))), [t.run_id]))
-            out[CON01] += [(f, [t.run_id]) for f in _connections(net, t, i)]
+            out[CON01] += [(f, [t.run_id]) for f in _connections(edges, ids, t, i)]
     trains = {t.run_id: t for t in plan.trains}
     for f in plan.frozen:
         ft = trains.get(f.run_id)
@@ -226,13 +232,19 @@ def _constraints(
     return out
 
 
-def _connections(net: Network, t: TrainPlan, i: int) -> list[z3.BoolRef]:
+def _connections(
+    edges: Mapping[tuple[str, int], Sequence[tuple[str, str, str]]], ids: dict[str, int], t: TrainPlan, i: int
+) -> list[z3.BoolRef]:
     """A call is received from its arriving run and despatched to its leaving run along an edge of the
-    Connections relation: the move must equal one of the station line's edges."""
+    Connections relation: the move (block and line, as integer ids) must equal one of the station line's
+    edges of its mode."""
     c = t.calls[i]
-    if (c.op, c.line_no) not in net.tracks:
+    if (c.op, c.line_no) not in edges:
         return [z3.BoolVal(False)]
-    edges = [e for e in net.connections if e[0] == c.op and e[1] == c.line_no]
+
+    def term(name: str) -> z3.ArithRef:
+        return z3.IntVal(ids.setdefault(name, len(ids)))
+
     moves = []
     if 0 < i <= len(t.runs):
         moves.append((t.runs[i - 1], "receive"))
@@ -240,21 +252,13 @@ def _connections(net: Network, t: TrainPlan, i: int) -> list[z3.BoolRef]:
         moves.append((t.runs[i], "send"))
     out = []
     for run, mode in moves:
-        block, line, how = (
-            z3.String(f"{t.run_id}|c{i}|{mode}|blk"),
-            z3.String(f"{t.run_id}|c{i}|{mode}|ln"),
-            mode,
-        )
-        move = z3.And(block == z3.StringVal(run.block_id), line == z3.StringVal(run.line_id))
-        edge = z3.Or(
-            [
-                z3.And(block == z3.StringVal(eb), line == z3.StringVal(el))
-                for _, _, eb, el, em in edges
-                if em == how
-            ]
-            or [z3.BoolVal(False)]
-        )
-        out.append(z3.And(move, edge))
+        block, line = term(run.block_id), term(run.line_id)
+        options = [
+            z3.And(block == term(eb), line == term(el))
+            for eb, el, em in edges[(c.op, c.line_no)]
+            if em == mode
+        ]
+        out.append(z3.Or(options) if options else z3.BoolVal(False))
     return out
 
 
@@ -310,12 +314,11 @@ def g4(plan: CandidatePlan, net: Network, register: Register | None = None) -> G
         cs = rules[rule_id]
         applicable = not (rule_id in CONTEXT_RULES and not getattr(plan, CONTEXT_RULES[rule_id]))
         s = z3.Solver()
-        s.add(m.facts)
         named = {}
         for k, (c, trains) in enumerate(cs):
-            flag = z3.Bool(f"{rule_id}#{k}")
-            s.assert_and_track(c, flag)
-            named[str(flag)] = trains
+            name = f"{rule_id}#{k}"
+            s.assert_and_track(c, z3.Bool(name))
+            named[name] = trains
         violated = s.check() == z3.unsat
         core = [named[str(f)] for f in s.unsat_core()] if violated else []
         out.append(
