@@ -536,9 +536,13 @@ class Orchestrator:
             triggers=triggers,
             frozen=frozen,
             committed=committed,
-            # the frozen decisions are imposed when the world changed, and when the plan in force is not
-            # the planner's own (an accepted contrasting option, issue #196), which it does not reproduce
-            impose=bool(closures or self.exit_windows or now < self._foreign_until_s),
+            # the frozen decisions are always imposed (issue #228). The greedy plan does not reproduce them by
+            # itself once the world differs from the plan they came from (an incident, a closed exit, an
+            # accepted contrasting option #196, a short-termination freeing a line): 59 of 591 candidate plans
+            # of a library v1 run failed VER-FRZ-01, a frozen train leaving earlier or on another line. A hold
+            # no longer sends a queued train to the back of its queue (#127): it joins the queue
+            # ``twin.sim.hold_stand_s`` before the hold (#137)
+            impose=True,
             history=list(past.values()),
             closures=closures,
             exit_windows=self.exit_windows,
