@@ -1104,6 +1104,14 @@ parameters:
     status: SA
     owner: dss
     valid_from: 2026-11-03
+  - key: ver.g4.enabled
+    value: true
+    unit: null
+    source: "spec REC-04 (G4, the Z3 re-check), §9.3; issue #235"
+    status: SA
+    owner: rules
+    valid_from: 2026-12-06
+    notes: "G4 re-checks every candidate plan after G2 (greedy plans and the G3 replays of solver plans) with Z3 on the encoded safety rules (raildss_verifier.smt.G4_RULES); a disagreement with G2 is logged as a verifier defect and kept on the plan's report. Ground-truth audits of whole days are not re-checked."
   - key: crew.duty_limit_h
     value: {running: 9, sign_on_to_sign_off: 11, crew_change_station: PSA}
     unit: h

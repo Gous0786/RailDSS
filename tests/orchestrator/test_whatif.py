@@ -114,6 +114,11 @@ def test_a_short_loop_exports_a_chart_document_with_disruptions_and_a_variant(wo
     assert option["kpis"]["baseline"] == doc["whatif"]["baseline"]["kpis"]
     assert set(option["kpis"]["variant"]) == set(option["kpis"]["baseline"])
     assert option["verification"]["status"] in ("PASS", "FAIL") and option["loop"]["plans"] >= 1
+    # FV-08 (issue #229): the replay is audited against the network as it was worked, so the crossover
+    # moves of single-line working on CPP-SGDM are Connections edges, not VER-CON-01 violations
+    rules = {r["rule_id"]: r for r in option["verification"]["rules"]}
+    assert rules["VER-CON-01"]["violations"] == 0, option["verification"]
+    assert rules["VER-SLW-01"]["status"] != "NOT_APPLICABLE"  # the working is in the audit's context
     train_ids = {t["id"] for t in doc["trains"]}
     assert set(option["trains"]) <= train_ids  # only trains of the day change
     weighted = [i["weight"] * abs(i["delta_s"]) for i in option["impacts"]]

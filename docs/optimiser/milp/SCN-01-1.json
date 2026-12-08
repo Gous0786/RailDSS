@@ -1,0 +1,35 @@
+{
+ "name": "SCN-01-1",
+ "backend": "SCIP",
+ "hint": 250905.0,
+ "15": {
+  "status": "FEASIBLE",
+  "objective": 250905.0,
+  "bound": 0.0,
+  "wall_s": 15.246,
+  "build_s": 1.665,
+  "g1": true,
+  "g1_findings": [],
+  "size": {
+   "trains": 27,
+   "operations": 1781,
+   "variables": 16659,
+   "constraints": 28607
+  }
+ },
+ "60": {
+  "status": "FEASIBLE",
+  "objective": 250905.0,
+  "bound": 0.0,
+  "wall_s": 60.714,
+  "build_s": 2.079,
+  "g1": true,
+  "g1_findings": [],
+  "size": {
+   "trains": 27,
+   "operations": 1781,
+   "variables": 16659,
+   "constraints": 28607
+  }
+ }
+}

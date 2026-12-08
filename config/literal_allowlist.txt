@@ -232,3 +232,9 @@ src/raildss_twin/detention.py: 60  # seconds per minute (unit conversion), not a
 src/raildss_twin/fork.py: 60  # seconds per minute (unit conversion), not a rule value
 src/raildss_twin/fork.py: 36  # hours of stop times a fork template is made with (to the greedy hint run's end), not a rule value
 src/raildss_twin/fork.py: 2  # decimals of a run's wall time (display), not a rule value
+src/raildss_verifier/smt.py: 3.6  # km/h per m/s, a unit conversion (G4 cannot import G2's constant; issue #235)
+src/raildss_optimiser/milp.py: 3  # big-M as a multiple of the horizon (MILP cross-check, issue #237), not a rule value
+src/raildss_optimiser/milp.py: 1000  # milliseconds per second, a unit conversion
+src/raildss_optimiser/milp.py: 2  # operations compared in pairs
+src/raildss_optimiser/milp.py: 0.5  # a binary's value above which it is taken as chosen (solver tolerance)
+src/raildss_orchestrator/milpcheck.py: 0.01  # the 1 % agreement criterion of the MILP cross-check (issue #237), a report threshold

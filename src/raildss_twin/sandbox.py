@@ -394,6 +394,7 @@ def judge(
         register=reg,
         plan_id=plan.plan_id,
         context=context,
+        g4=True,  # G4 after G2 on the candidate's replay (issue #235; ver.g4.enabled)
     )
     violations: list[G3Violation] = []
     warnings = 0

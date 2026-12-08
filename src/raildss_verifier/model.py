@@ -184,6 +184,10 @@ class Report(BaseModel):
     register_version: str
     overall: Overall
     results: list[RuleResult]
+    # G4 (issue #235): the encoded rules the Z3 re-check finds violated, and where it disagrees with G2 (a
+    # verifier defect); None when G4 did not run
+    g4_violated: list[str] | None = None
+    g4_disagreements: list[str] | None = None
 
     def by_rule(self) -> dict[str, RuleResult]:
         return {r.rule_id: r for r in self.results}

@@ -51,6 +51,8 @@ def test_greedy_plan_passes_g2_and_moves_every_train(scenarios: dict[str, Greedy
     assert fails == [] and p.g2_fails == 0
     assert p.stuck == [] and p.ok
     assert p.decisions, "no departure decisions in the horizon"
+    # issue #235: G4 re-checked the real plan after G2, found no violation, and agrees with G2
+    assert p.g2.g4_violated == [] and p.g2.g4_disagreements == []
 
 
 def test_single_line_working_respects_the_closure(scenarios: dict[str, GreedyPlan]) -> None:
