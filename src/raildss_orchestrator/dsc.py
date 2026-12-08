@@ -541,9 +541,11 @@ def dsc11() -> Criterion:
         "DSC-11",
         "SME face validity",
         "≥ 2 of 3 SMEs judge ≥ 4 of 5 charts plausible",
-        "no SME panel (the project has no access to serving or retired controllers)",
+        "no SME panel (the project has no access to serving or retired controllers); recording it as an "
+        "MVP deviation is proposed in DR-0011, to be decided by the product owner",
         NOT_RUN,
-        "[M1 face-validity review](../review/m1-face-validity.md) (internal, not an SME panel)",
+        "[DR-0011](../decisions/0011-dsc11-sme-face-validity.md); internal reviews, not an SME panel: "
+        "[M1](../review/m1-face-validity.md), [M2 round 2](../review/m2-face-validity.md)",
         "-",
         ["The charts for the panel are the time-distance exports of the web app (`whatif`, `replay`)."],
     )
@@ -892,7 +894,10 @@ def render(ev: Evidence, reg: Register | None = None) -> str:
         out.append(f"- Latency not measured yet: {', '.join(lat)}.")
     if not pending and not (ev.ttq is not None and benchmark.pending(ev.ttq["latency"])):
         out.append("- None: every executable scenario of library v1 is evaluated and timed.")
-    out.append("- DSC-11 needs an SME panel (not available to the project).")
+    out.append(
+        "- DSC-11 needs an SME panel (not available to the project): the product owner decides between a "
+        "panel and an MVP deviation ([DR-0011](../decisions/0011-dsc11-sme-face-validity.md))."
+    )
     out += [
         "",
         "## Management view",
