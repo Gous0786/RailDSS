@@ -446,12 +446,22 @@ class DegradedPredictor(Predictor):
     the shrinking spread follows the lead time as the event nears. Nothing before ``t`` is predicted.
     """
 
-    def __init__(self, process: ProcessTimes, register: Register | None = None, seed: int = 0) -> None:
+    def __init__(
+        self,
+        process: ProcessTimes,
+        register: Register | None = None,
+        seed: int = 0,
+        *,
+        fixed_bias_min: float | None = None,
+    ) -> None:
         reg = register or load()
         super().__init__(process, reg)
         model = reg.value("pred.degraded")
-        self.bias_s = float(model["bias_min"]) * SECONDS_PER_MINUTE
-        self.spread_frac = float(model["spread_frac"])
+        self.bias_s = (
+            float(model["bias_min"] if fixed_bias_min is None else fixed_bias_min) * SECONDS_PER_MINUTE
+        )
+        # a fixed bias (SCN-18, the automation-bias test) is a constant error: no random spread
+        self.spread_frac = 0.0 if fixed_bias_min is not None else float(model["spread_frac"])
         self.seed = seed
 
     def _shift_s(self, e: EventPrediction, lead_s: float) -> float:
