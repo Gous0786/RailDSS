@@ -43,7 +43,10 @@ def test_a_decision_gets_options_with_either_precedence() -> None:
     assert cycle is not None
     (dec,) = cycle.decisions
     assert dec.options == 2 and dec.precedences == 2  # the options differ in who goes first
-    assert [r.candidate for r in cycle.released] == ["greedy", "contrast:B"]  # ranked by the KPI delta
+    options = [r for r in cycle.released if not r.context.startswith("('plan_window'")]
+    assert [r.candidate for r in options] == ["greedy", "contrast:B"]  # ranked by the KPI delta
+    # issue #222: and the accepted plan's other decisions in the freeze window, as one more recommendation
+    assert [r.candidate for r in cycle.released if r not in options] == ["greedy"]
 
 
 class _WhyNot:
