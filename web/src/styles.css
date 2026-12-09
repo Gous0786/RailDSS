@@ -414,6 +414,17 @@ kbd {
   font-family: ui-monospace, monospace;
   font-size: 12px;
 }
+.order-groups {
+  list-style: none;
+  margin: 2px 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.order-groups > li.targeted {
+  border-left: 2px solid #58a6ff;
+  padding-left: 6px;
+}
 .bars {
   list-style: none;
   margin: 2px 0;
