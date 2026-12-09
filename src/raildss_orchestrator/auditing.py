@@ -252,6 +252,7 @@ class AuditRecorder:
                     "type": conflict.type,
                     "trains": list(conflict.trains),
                     "resource": conflict.resource,
+                    **({"window": conflict.record()} if conflict.type == "plan_window" else {}),
                 },
                 "rank": rank,
                 "candidate": cand.name,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -195,6 +195,51 @@ class Candidate:
             for a in actions_for(self.decisions, self.holds, trains, resource)
             if a.run_id not in self.terminations
         ]
+
+
+@dataclass(frozen=True)
+class PlanWindow:
+    """The decision "adopt the accepted plan's decisions in the freeze window" (issue #222, M3-01): released
+    beside the conflicts' decisions, recorded and replayed like one (``type``, ``trains``, ``resource``)."""
+
+    trains: tuple[str, ...]
+    from_s: float
+    to_s: float
+    exclude: tuple[tuple[str, str], ...] = ()  # (train, station) the cycle's other options already command
+    type: str = "plan_window"
+
+    @property
+    def resource(self) -> str:
+        return f"window {round(self.from_s)}-{round(self.to_s)}"
+
+    def record(self) -> dict[str, Any]:
+        return {"from_s": self.from_s, "to_s": self.to_s, "exclude": [list(x) for x in self.exclude]}
+
+
+def window_actions(
+    decisions: Sequence[Decision],
+    holds: Sequence[Hold],
+    ended: Iterable[str],
+    from_s: float,
+    to_s: float,
+    exclude: Iterable[tuple[str, str]] = (),
+) -> list[PlanAction]:
+    """The orders that carry a plan's decisions in ``[from_s, to_s)`` (issue #222): its holds there and the
+    line each train is received on at each station it leaves there, for every train the plan sequences but
+    those it ends and the (train, station) in ``exclude``; in time order (also used to replay the record)."""
+    gone, skip = set(ended), set(exclude)
+    timed: list[tuple[float, PlanAction]] = [
+        (h.until_s, PlanAction(kind="hold_until", run_id=h.run_id, station=h.station, until_s=h.until_s))
+        for h in holds
+        if from_s <= h.until_s < to_s and h.run_id not in gone and (h.run_id, h.station) not in skip
+    ]
+    timed += [
+        (d.dep_s, PlanAction(kind="receive_on_line", run_id=d.run_id, station=d.station, line_no=d.line_no))
+        for d in decisions
+        if from_s <= d.dep_s < to_s and d.run_id not in gone and (d.run_id, d.station) not in skip
+    ]
+    timed.sort(key=lambda x: (x[0], x[1].run_id, x[1].station, x[1].kind))
+    return [a for _, a in timed]
 
 
 def order_of(decisions: Sequence[Decision], trains: Sequence[str], resource: str) -> list[str]:
