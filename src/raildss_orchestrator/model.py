@@ -10,7 +10,8 @@ from typing import Any, Protocol
 
 from raildss_hitl.executor import SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MIN, PlanAction
 from raildss_optimiser.greedy import Decision, Hold
-from raildss_twin.sandbox import G3Result
+from raildss_params import Register
+from raildss_twin.sandbox import A5_SETTLED, G3Result, Settle
 from raildss_twin.sim import Closure
 from raildss_verifier.gates import GateResult, StateSnapshot
 from raildss_verifier.model import Report, Status
@@ -19,6 +20,29 @@ MAX_OPTIONS = 3  # FR-OPT-07: at most three verified options per decision, plus 
 # options are ranked by the priority-weighted delay of the window (A5's weights), the measure DSC-01 judges;
 # the passenger delay stays in the KPI deltas as an explanation (issue #216)
 KPI_RANK = "weighted_delay_min"
+# issue #223: the window is not what A5 judges, an order's effect outlasts it; options are judged by the
+# window's trains' A5 once they have left the section (opt.judge_horizon; the window's is the fallback)
+RANK_KPIS = (KPI_RANK, A5_SETTLED)
+
+
+def judge_horizon(register: Register) -> tuple[str, Settle | None]:
+    """``opt.judge_horizon``: the KPI options are ranked and guarded by, and how far G3 runs on past the
+    window to measure the settle horizon (None: not at all, the M2 behaviour)."""
+    cfg = register.value("opt.judge_horizon")
+    kpi = str(cfg["kpi"])
+    if kpi not in RANK_KPIS:
+        raise ValueError(f"opt.judge_horizon.kpi must be one of {RANK_KPIS}, not {kpi!r}")
+    max_s = float(cfg["max_min"]) * SECONDS_PER_MIN
+    if max_s <= 0:
+        return KPI_RANK, None
+    return kpi, Settle(step_s=float(cfg["step_min"]) * SECONDS_PER_MIN, max_s=max_s)
+
+
+def rank_delta(delta: Mapping[str, float], kpi: str) -> float | None:
+    """An option's change in ``kpi`` (negative: better); the window's when it was judged without that KPI."""
+    return delta.get(kpi, delta.get(KPI_RANK))
+
+
 FROZEN_RULE = "VER-FRZ-01"  # frozen decisions are unchanged
 
 
@@ -152,7 +176,9 @@ class Candidate:
     def delta(self) -> dict[str, float]:
         out = {k: float(v) for k, v in self.g3.kpis["delta"].items()}
         if self.terminations:  # a short-termination or cancellation costs its penalty (FR-OPT-11)
-            out[KPI_RANK] = out.get(KPI_RANK, 0.0) + self.penalty_min * len(self.terminations)
+            for kpi in RANK_KPIS:  # whichever the options are ranked by (issue #223)
+                if kpi in out or kpi == KPI_RANK:
+                    out[kpi] = out.get(kpi, 0.0) + self.penalty_min * len(self.terminations)
         return out
 
     def actions_for(self, trains: Sequence[str], resource: str) -> list[PlanAction]:

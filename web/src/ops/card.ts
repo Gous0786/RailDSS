@@ -41,6 +41,21 @@ export function weightsUsed(option: Option, all: Record<string, number>): [strin
   return Object.entries(all).sort((a, b) => Number(used.has(b[0])) - Number(used.has(a[0])) || b[1] - a[1]);
 }
 
+export const C2 = "C2_freight_detention_h";
+
+/** The option's change in freight detention (C2, h) against the baseline, beside the weighted delay (#223);
+ * null when the option does not carry the KPIs. */
+export function detentionDeltaH(option: Option): number | null {
+  const k = option.kpis;
+  if (!k || k.variant[C2] === undefined || k.baseline[C2] === undefined) return null;
+  return k.variant[C2] - k.baseline[C2];
+}
+
+/** Signed hours, e.g. `+2.5 h`. */
+export function signedH(hours: number): string {
+  return `${hours >= 0 ? "+" : "−"}${Math.abs(hours).toFixed(1)} h`;
+}
+
 /** Signed minutes for an impact, e.g. `+15.5 min`. */
 export function signedMin(seconds: number): string {
   const m = seconds / 60;

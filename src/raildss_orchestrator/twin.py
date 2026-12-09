@@ -53,7 +53,6 @@ from raildss_verifier import gates
 from raildss_verifier.model import FrozenCall, MaintenanceBlock
 
 from .model import (
-    KPI_RANK,
     Candidate,
     Contingent,
     Contrast,
@@ -61,7 +60,9 @@ from .model import (
     Observed,
     PlanContext,
     PlanSet,
+    judge_horizon,
     order_of,
+    rank_delta,
 )
 
 SECONDS_PER_MIN = 60
@@ -493,6 +494,8 @@ class TwinPlanner:
             grid=stop_grid([HINT_END_S]),
         )
         self.horizon_s = float(self.reg.value("cd.horizon_min")) * SECONDS_PER_MIN  # G3's (sandbox.replay)
+        # issue #223: what options are ranked by, and how far G3 and its baseline run on past the window
+        self.rank_kpi, self.settle = judge_horizon(self.reg)
         self.inst = self.runs.inst
 
     def solver_info(self) -> dict[str, Any]:
@@ -540,7 +543,7 @@ class TwinPlanner:
         start, end = ctx.now_s, ctx.now_s + self.horizon_s
 
         def digest(report: RunReport, sim: Sim) -> sandbox.BaselineDigest:
-            return sandbox.digest(report, sim, self.day, start, end)
+            return sandbox.digest(report, sim, self.day, start, end, self.settle)
 
         return standing, self.runs.submit("world", standing, end, f"{self.inst}-loop-baseline", digest)
 
@@ -890,6 +893,7 @@ class TwinPlanner:
                 snapshot=None,
                 net=self.dispatcher.net,
                 register=self.reg,
+                settle_how=self.settle,
             )
 
         return self.runs.submit("g3", directives, end, f"{self.inst}-g3-{plan.plan_id}", digest)
@@ -980,7 +984,7 @@ class TwinPlanner:
         reversed_ = before[0] != first and after[0] == first
         cand.solver |= {"contrast": {"first": first, "resource": resource, "reversed": reversed_}}
         cost = (
-            cand.delta.get(KPI_RANK, 0.0) - base.delta.get(KPI_RANK, 0.0)
+            (rank_delta(cand.delta, self.rank_kpi) or 0.0) - (rank_delta(base.delta, self.rank_kpi) or 0.0)
             if cand.verified and base.verified
             else None
         )

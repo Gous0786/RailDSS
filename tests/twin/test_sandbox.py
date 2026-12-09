@@ -169,3 +169,73 @@ def test_holding_a_freight_train_in_the_window_raises_the_weighted_delay(
     result = g3(world, net, sandbox.SandboxPlan(plan_id="hold", holds=[hold]))
     assert result.kpis["delta"][sandbox.WEIGHTED] > 0
     assert g3(world, net, sandbox.SandboxPlan(plan_id="bl0")).kpis["delta"][sandbox.WEIGHTED] == 0.0
+
+
+SETTLE = sandbox.Settle(step_s=900.0, max_s=4 * HOUR_S)  # issue #223
+
+
+def test_the_settle_horizon_leaves_the_verdict_and_the_window_as_they_are(
+    world: run.World, net: network.Network
+) -> None:
+    """Issue #223: the replay runs on past the window after the verdict; doing nothing changes nothing."""
+    plain = g3(world, net, sandbox.SandboxPlan(plan_id="bl0"))
+    settled = g3(world, net, sandbox.SandboxPlan(plan_id="bl0"), settle_how=SETTLE)
+    assert settled.status == plain.status and settled.violations == plain.violations
+    assert settled.departures == plain.departures and settled.trace_hash == plain.trace_hash
+    for k, v in plain.kpis["plan"].items():
+        assert settled.kpis["plan"][k] == v
+    assert settled.kpis["delta"][sandbox.A5_SETTLED] == 0.0
+    assert settled.kpis["delta"][sandbox.C2_SETTLED] == 0.0
+    assert settled.kpis["plan"][sandbox.A5_SETTLED] > 0
+
+
+def test_a_freight_hold_costs_a5_on_the_settle_horizon_and_reports_the_detention(
+    world: run.World, net: network.Network, baseline: tuple[Any, Any]
+) -> None:
+    """The held train's delay reaches the settled A5. The freight standing (C2) is reported beside it; it
+    need not rise: the trains that queued behind the held one may stand less."""
+    sim, executed = baseline
+    meta = sandbox.train_meta(sim)
+    train, call = next(
+        (t, c)
+        for t in executed.trains
+        if meta[t.run_id].kind == "freight"
+        for c in t.calls[1:-1]
+        if START_S + 600 <= c.dep_s <= START_S + HOUR_S
+    )
+    hold = sandbox.Hold(run_id=train.run_id, station=call.op, until_s=call.dep_s + 1800)
+    result = g3(world, net, sandbox.SandboxPlan(plan_id="hold", holds=[hold]), settle_how=SETTLE)
+    assert result.kpis["delta"][sandbox.A5_SETTLED] > 0
+    assert isinstance(result.kpis["delta"][sandbox.C2_SETTLED], float)
+    assert result.kpis["plan"][sandbox.C2_SETTLED] > 0
+
+
+def test_the_settled_delay_is_the_a5_of_the_window_s_trains_once_they_have_left(world: run.World) -> None:
+    """``settled_delay_min`` charges what A5 charges (the KPI engine's per-train terms) for the trains that
+    left the section in the window or after it."""
+    from raildss_dss.kpi import compute
+    from raildss_twin.kpi_eval import train_table
+    from raildss_twin.sim import token
+
+    plans, _, _ = run.plans_for(world, DAY)
+    _, sim = run.run_day(world, DAY, plans=plans, keep_events=True)
+    end = START_S + 2 * HOUR_S
+    trains = [
+        t
+        for t in sandbox.window_trains(sim, end)
+        if t.status == "done" and not t.terminated and t.exit_s is not None and t.exit_s >= START_S
+    ]
+    assert len(trains) > 20
+    report = compute(
+        sim.events,
+        train_table(world, plans),
+        day_start(DAY),
+        scope="test",
+        arm="BL-0",
+        network_version=world.layout.network_version,
+        register=world.register,
+    )
+    rows = {r.run_id: r for r in report.trains}
+    a5 = sum(rows[token(t.plan.run_id)].weighted_delay_min for t in trains)
+    settled = sandbox.settled_delay_min(sim, trains, START_S, sim.env.now)
+    assert settled == pytest.approx(a5, rel=0.02), (settled, a5)

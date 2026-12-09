@@ -2,7 +2,7 @@
 
 import { hhmm } from "../chart/geometry";
 import type { ChartData, Option } from "../types";
-import { acceptState, countdown, expiresIn, signedMin, topAffected, weightsUsed } from "./card";
+import { acceptState, countdown, detentionDeltaH, expiresIn, signedH, signedMin, topAffected, weightsUsed } from "./card";
 import { MAX_OPTIONS, contrastNote, contrastRows, whyNotList, whyNotState, whyNotText } from "./contrast";
 
 type Phase = "none" | "card" | "rejecting" | "done";
@@ -115,7 +115,8 @@ export function CardPanel({ data, option, optionIdx, phase, now, preview, drawer
             <h4>The {top.length} most affected trains</h4>
             <Bars option={{ ...opt, impacts: top }} limit={top.length} />
             <p className="muted">
-              Impact versus baseline: {opt.impacts.length} trains change, weighted delay {signedMin(opt.weighted_delay_delta_min * 60)}.
+              Impact versus baseline: {opt.impacts.length} trains change, weighted delay {signedMin(opt.weighted_delay_delta_min * 60)}
+              {detentionDeltaH(opt) !== null && <>, freight detention {signedH(detentionDeltaH(opt) as number)}</>}.
               Preview: {preview} (<kbd>V</kbd>).
             </p>
             <p>

@@ -16,6 +16,10 @@ horizon deterministically (P50 durations: the twin has no perturbations here) an
   and stuck trains fail G3; WARN-level ones give PASS_WITH_WARN.
 * **KPIs.** The same window replayed without the plan (do nothing, BL-0) is the baseline; the result
   carries both and their difference.
+* **Settle horizon** (issue #223). The day's A5 is not a window measure: an order's effect outlasts the
+  window. With a :class:`Settle`, once the verdict is taken at the window's end, the replay (and the baseline)
+  run on until the window's trains have left the section, at most ``max_s`` longer, and their A5 and freight
+  detention are measured then (:func:`settle`). The verdict and the window KPIs are those at the window's end.
 
 The same plan, day, fork time and register give a byte-identical result (``trace_hash`` included).
 """
@@ -23,7 +27,7 @@ The same plan, day, fork time and register give a byte-identical result (``trace
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -34,7 +38,7 @@ from raildss_params import Register
 from raildss_params.policy import weight_of
 from raildss_twin import displib, run
 from raildss_twin.plans import Plan, day_start
-from raildss_twin.sim import Deadlock, Directives, RunReport, Sim, token
+from raildss_twin.sim import Deadlock, Directives, RunReport, Sim, Train, token
 from raildss_verifier import network
 from raildss_verifier.auditor import TrainMeta, audit, plan_from_trace
 from raildss_verifier.model import (
@@ -49,7 +53,20 @@ from raildss_verifier.model import (
 )
 
 SECONDS_PER_MIN = 60
+SECONDS_PER_HOUR = 60 * SECONDS_PER_MIN
 WEIGHTED = "weighted_delay_min"  # the window KPI options are ranked by (issue #216)
+A5_SETTLED = "a5_settled_min"  # the window's trains' A5 once they have left the section (issue #223)
+C2_SETTLED = "c2_settled_h"  # the window's freight trains' standing time until then (C2's measure, h)
+STANDING = ("waiting", "dwelling")  # as the KPI engine counts C2 (raildss_dss.kpi)
+
+
+@dataclass(frozen=True)
+class Settle:
+    """How far past the window a G3 replay runs on (issue #223): in steps of ``step_s`` until the window's
+    trains have left the section, at most ``max_s`` past the window's end."""
+
+    step_s: float
+    max_s: float
 
 
 class Hold(BaseModel):
@@ -162,6 +179,67 @@ def weighted_delay_min(sim: Sim, start_s: float, end_s: float) -> float:
             continue  # not due in the section yet
         total += weight_of(t.plan.category, sim.register) * max(0.0, late)
     return round(total / SECONDS_PER_MIN, 1)
+
+
+def window_trains(sim: Sim, end_s: float) -> list[Train]:
+    """The trains a window judges: those due in the section by its end (the CP-SAT warm start's, #213)."""
+    return [t for t in sim.trains if t.plan.entry_s <= end_s]
+
+
+def settled_delay_min(sim: Sim, trains: Sequence[Train], start_s: float, at_s: float) -> float:
+    """The A5 of ``trains`` at ``at_s`` (min): each train's class weight times the delay it gained in the
+    section, its lateness at the last block station it reached (or how overdue it is at the next) less its
+    lateness at entry, as A5 charges it (``exit delay - entry delay``, :mod:`raildss_dss.kpi`). A train not
+    in the section yet counts nothing (A5 does not charge a late entry); one that left before ``start_s`` is
+    left out (the same in every run)."""
+    total = 0.0
+    for t in trains:
+        refs = references(sim, t.plan)
+        reached = [sim.reached.get((t.plan.run_id, op)) for op, _ in refs]
+        k = max((i for i, r in enumerate(reached) if r is not None and r <= at_s), default=-1)
+        if k < 0 or (k == len(refs) - 1 and (reached[k] or 0.0) < start_s):
+            continue
+        late = (reached[k] or 0.0) - refs[k][1]
+        if t.status != "done" and k + 1 < len(refs) and refs[k + 1][1] < at_s:
+            late = max(late, at_s - refs[k + 1][1])  # not there yet, and due already
+        entry = (reached[0] or 0.0) - refs[0][1]
+        total += weight_of(t.plan.category, sim.register) * max(0.0, late - entry)
+    return round(total / SECONDS_PER_MIN, 1)
+
+
+def standing_h(sim: Sim, trains: Sequence[Train], start_s: float, at_s: float, day: dt.date) -> float:
+    """How long the freight trains of ``trains`` stood (waiting or dwelling) from ``start_s`` to ``at_s``
+    (h), from the twin's state events as the KPI engine counts C2."""
+    ids = {token(t.plan.run_id) for t in trains if t.plan.kind == "freight"}
+    origin = day_start(day)
+    last: dict[str, tuple[float, str]] = {}
+    total = 0.0
+    for ev in sim.events:
+        if ev.event_type is not EventType.TRAIN_STATE or ev.train_run_id not in ids:
+            continue
+        t = (ev.event_time - origin).total_seconds()
+        if t > at_s:
+            continue
+        prev = last.get(ev.train_run_id)
+        if prev is not None and prev[1] in STANDING and t > start_s:
+            total += t - max(prev[0], start_s)
+        last[ev.train_run_id] = (t, str(ev.payload.get("status", "")))
+    return round(total / SECONDS_PER_HOUR, 2)
+
+
+def settle(sim: Sim, day: dt.date, start_s: float, end_s: float, how: Settle) -> dict[str, float]:
+    """Run ``sim`` on from the window's end (``end_s``) until its trains have left the section, in steps of
+    ``how.step_s``, at most ``how.max_s`` longer, and measure their A5 and freight standing then (issue
+    #223). A stuck or deadlocked train has not left: it is charged as overdue until the limit."""
+    trains = window_trains(sim, end_s)
+    at, limit = end_s, end_s + how.max_s
+    while at < limit and not all(t.status == "done" for t in trains):
+        at = min(at + how.step_s, limit)
+        sim.advance(at)
+    return {
+        A5_SETTLED: settled_delay_min(sim, trains, start_s, at),
+        C2_SETTLED: standing_h(sim, trains, start_s, at, day),
+    }
 
 
 def kpis(sim: Sim, day: dt.date, start_s: float, end_s: float) -> dict[str, float]:
@@ -277,8 +355,14 @@ class BaselineDigest:
     kpis: dict[str, float]
 
 
-def digest(report: RunReport, sim: Sim, day: dt.date, start_s: float, end_s: float) -> BaselineDigest:
-    return BaselineDigest(report, start_s, end_s, kpis(sim, day, start_s, end_s))
+def digest(
+    report: RunReport, sim: Sim, day: dt.date, start_s: float, end_s: float, how: Settle | None = None
+) -> BaselineDigest:
+    """The baseline's digest; with ``how``, ``sim`` runs on to measure the settle horizon (issue #223)."""
+    k = kpis(sim, day, start_s, end_s)
+    if how is not None:
+        k |= settle(sim, day, start_s, end_s, how)
+    return BaselineDigest(report, start_s, end_s, k)
 
 
 def replay_directives(
@@ -316,12 +400,13 @@ def replay(
     register: Register | None = None,
     standing: Directives | None = None,
     baseline: tuple[RunReport, Sim] | BaselineDigest | None = None,
+    settle_how: Settle | None = None,
 ) -> G3Result:
     """Fork at ``start_s``, replay ``plan`` over the horizon, and judge it (G3, deterministic).
 
     ``standing`` is what already holds in the world (closures, closed exits, accepted holds and lines,
     issue #84): it applies to the baseline and under the plan. ``baseline`` is that baseline run, so a
-    cycle that judges several options runs it once."""
+    cycle that judges several options runs it once. ``settle_how``: measure the settle horizon too (#223)."""
     reg = register or world.register
     horizon = horizon_s if horizon_s is not None else float(reg.value("cd.horizon_min")) * SECONDS_PER_MIN
     end_s = start_s + horizon
@@ -337,6 +422,8 @@ def replay(
             directives=standing,
             scenario_id=f"{inst}-g3-baseline",
         )
+    if not isinstance(baseline, BaselineDigest):  # its settle horizon runs it on (issue #223)
+        baseline = digest(*baseline, day, start_s, end_s, settle_how)
     directives = replay_directives(plans, start_s, plan, standing)
     report, sim = run.run_day(
         world,
@@ -347,7 +434,19 @@ def replay(
         directives=directives,
         scenario_id=f"{inst}-g3-{plan.plan_id}",
     )
-    return judge(day, start_s, end_s, plan, report, sim, baseline, snapshot=snapshot, net=net, register=reg)
+    return judge(
+        day,
+        start_s,
+        end_s,
+        plan,
+        report,
+        sim,
+        baseline,
+        snapshot=snapshot,
+        net=net,
+        register=reg,
+        settle_how=settle_how,
+    )
 
 
 def judge(
@@ -362,9 +461,12 @@ def judge(
     snapshot: displib.Snapshot | None,
     net: network.Network,
     register: Register,
+    settle_how: Settle | None = None,
 ) -> G3Result:
     """G3 of a plan replayed in ``sim`` (``report``) against the baseline: the rule catalogue on the
-    executed trace in the window, the deadlocks and stuck trains, the window KPIs and the departures."""
+    executed trace in the window, the deadlocks and stuck trains, the window KPIs and the departures. With
+    ``settle_how``, ``sim`` then runs on to measure the settle horizon (:func:`settle`, issue #223); a
+    baseline given as a run is measured the same way."""
     reg = register
     base: Sim | None
     if baseline is None:  # judged against the baseline later (:func:`with_baseline`, issue #213)
@@ -446,6 +548,11 @@ def judge(
         plan_id=plan.plan_id,
         context=context,
     )
+    snapshot_mismatch = _mismatch(snapshot, base) if snapshot is not None and base is not None else []
+    if settle_how is not None:  # after the verdict, the departures and the snapshot check (the window's)
+        plan_k |= settle(sim, day, start_s, end_s, settle_how)
+        if base is not None and base_k is not None:
+            base_k = base_k | settle(base, day, start_s, end_s, settle_how)
     return G3Result(
         plan_id=plan.plan_id,
         day=day,
@@ -457,7 +564,7 @@ def judge(
         kpis={"baseline": base_k or {}, "plan": plan_k, "delta": _delta(plan_k, base_k) if base_k else {}},
         trace_hash=report.trace_hash,
         baseline_trace_hash=base_report.trace_hash if base_report is not None else "",
-        snapshot_mismatch=_mismatch(snapshot, base) if snapshot is not None and base is not None else [],
+        snapshot_mismatch=snapshot_mismatch,
         departures=[
             Departure(run_id=t.run_id, station=c.op, line_no=c.line_no, dep_s=c.dep_s)
             for t in realised.trains
@@ -491,4 +598,4 @@ def with_baseline(g3: G3Result, baseline: BaselineDigest) -> G3Result:
 
 
 def _delta(a: Mapping[str, float], b: Mapping[str, float]) -> dict[str, Any]:
-    return {k: round(a[k] - b[k], 1) for k in sorted(a)}
+    return {k: round(a[k] - b[k], 1) for k in sorted(a) if k in b}
