@@ -67,6 +67,8 @@ lists its goals, critical path and exit criteria.
 - [Decision orchestrator](dss/orchestrator.md) (DS-9, the rolling loop).
 - [Gain attribution](dss/gain-attribution.md): what each cycle's orders realise in the day's A5 against what G3
   predicted (#221, M3-SC-2; the baseline before #222).
+- [Plan-window orders](dss/plan-window-orders.md): the accepted plan's decisions in the freeze window reach the
+  ground truth (#222, M3-01); the SCN-09 A/B, four disruption families and the demo replay.
 - [CP-SAT latency spike](optimiser/cpsat-latency-spike.md) on the full section (the evidence for DR-0004).
 - [Latency on the full section and time-to-quality curves](optimiser/time-to-quality.md) (DSC-06, DSC-07), with [its reading and the REC-02 condition](optimiser/latency-reading.md).
 

@@ -30,7 +30,7 @@ from .auditing import (
     holds_of,
 )
 from .loop import Orchestrator, order_tolerance_s
-from .model import Candidate, actions_for
+from .model import Candidate, actions_for, window_actions
 from .twin import TwinPlanner
 
 
@@ -118,11 +118,19 @@ def replay_recommendation(
         result.differences.append(f"candidate {rec['candidate']} was not reproduced")
         return result
     conflict = rec["conflict"]
+    if conflict["type"] == "plan_window":  # the plan's decisions in the freeze window (issue #222)
+        w = conflict["window"]  # a candidate's decisions and holds leave out the trains it ends already
+        exclude = [(str(x[0]), str(x[1])) for x in w["exclude"]]
+        every = window_actions(decisions_of(cand), holds_of(cand), (), w["from_s"], w["to_s"], exclude)
+    else:
+        every = actions_for(decisions_of(cand), holds_of(cand), conflict["trains"], conflict["resource"])
     orders = [
         a
-        for a in actions_for(decisions_of(cand), holds_of(cand), conflict["trains"], conflict["resource"])
+        for a in every
         if not Orchestrator._in_orders(a, ctx.commit_holds, ctx.commit_lines, order_tolerance_s(planner.reg))
     ]
+    if conflict["type"] == "plan_window":
+        orders = orders[: int(planner.reg.value("opt.plan_orders")["max_orders"])]
     again = [a.model_dump(mode="json") for a in orders]
     result.actions_identical = canonical(again) == canonical(rec["actions"])
     if not result.actions_identical:

@@ -848,6 +848,14 @@ parameters:
     status: SA
     owner: dss
     valid_from: 2026-11-03
+  - key: opt.plan_orders
+    value: {max_orders: 40}
+    unit: count
+    source: "spec §13.1 WP-A, DR-0010 M3-01 (issue #222): carry the DSS plan into the ground truth"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-08
+    notes: "Beside the orders of each decision released, the loop releases the accepted plan's other decisions in the freeze window (opt.freeze_window_min) as one recommendation: holds and received-on lines of every train it sequences, leaving out the pairs the cycle's options already command and orders in force, in time order, at most max_orders of them (0: none, the M2 behaviour)."
   - key: opt.parallel
     value: {fork: true, workers: 6}
     unit: workers in count
