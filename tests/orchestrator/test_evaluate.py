@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
+from raildss_dss import d2_causes
 from raildss_orchestrator import evaluate
 from raildss_orchestrator.__main__ import main
 from raildss_twin import run, scenario
@@ -59,15 +60,21 @@ def test_a_scenario_without_a_freight_log_day_has_no_bl5_row() -> None:
 def test_the_cli_writes_a_valid_export_and_report(tmp_path: Path) -> None:
     out = tmp_path / "eval"
     # BL-3 runs the CP-SAT loop with the degraded predictor (the BL-2 code path with noisy ETAs)
+    report = tmp_path / "d2.md"
     argv = ["evaluate", "SCN-07", "--arm", "BL-0", "--arm", "BL-3", "--span-min", "2", "--out-dir", str(out)]
     argv += ["--seeds", "1", "--wall-clock"]  # one seed on the wall-clock budget (#220)
-    assert main(argv) == 0
+    assert main([*argv, "--d2-report", str(report)]) == 0
     doc = json.loads((out / "SCN-07.json").read_text(encoding="utf-8"))
     _valid(doc)
     assert [r["arm"] for r in doc["rows"]] == ["BL-0", "BL-3"]
     assert doc["rows"][1]["plans_verified"]["built"] >= 1
     md = (out / "SCN-07.md").read_text(encoding="utf-8")
     assert "BL-3 - BL-0" in md and "| A5_weighted_delay_train_min |" in md
+    d2 = doc["rows"][1]["d2_unaddressed"]  # issue #224: the conflicts that occurred, by cause
+    assert doc["rows"][0].get("d2_unaddressed") is None
+    assert d2["occurred"] == sum(d2[c] for c in (*d2_causes.CAUSES, d2_causes.ADDRESSED))
+    assert "## Conflicts that occurred and went unaddressed" in md
+    assert "| SCN-07 |" in report.read_text(encoding="utf-8")
     assert evaluate.ARMS == ("BL-0", "BL-1", "BL-2", "BL-3", "BL-5")  # the default: every arm
 
 

@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from raildss_audit.chain import AuditLog, pseudonym
+from raildss_dss import d2_causes
 from raildss_hitl.lifecycle import Status
 from raildss_optimiser.greedy import Decision, Hold
 from raildss_orchestrator.auditing import AuditRecorder
@@ -395,3 +396,46 @@ def test_one_plan_that_keeps_the_frozen_decision_keeps_it_frozen() -> None:
     orch.tick(NOW0 + 600.0)
     assert any(f.run_id == "A" and f.station == "S1" for f in planner.contexts[-1].frozen)
     assert orch.commitments()[0] == {("A", "S1"): hold}
+
+
+# ----------------------------------------------------------------------------- D2 funnel (issue #224)
+def _timed(lead_s: float, now_s: float = NOW0) -> FakeConflict:
+    """A conflict predicted ``lead_s`` after ``now_s`` on the scenario clock that starts at midnight."""
+    return FakeConflict(
+        2, ("A", "B"), "S1~S2", time=T0.replace(hour=0, minute=0) + dt.timedelta(seconds=now_s + lead_s)
+    )
+
+
+def _traced(cands: list[Candidate], lead_s: float, **kw: Any) -> Any:
+    orch, dss, _ = make(cands, **kw)
+    dss.origin = T0.replace(hour=0, minute=0)  # type: ignore[attr-defined]
+    orch.__post_init__()  # the conflict log and the funnel need the clock
+    conflict = _timed(lead_s)
+    dss.script = {NOW0: [conflict]}
+    orch.tick(NOW0)
+    return orch.funnel.traces[conflict.key]
+
+
+def test_the_funnel_reaches_the_guard_when_a_verified_plan_does_not_beat_doing_nothing() -> None:
+    trace = _traced([candidate("greedy", 0.0, hold_until=NOW0 + 600)], 20 * MIN, auto_accept=False)
+    assert trace.actionable and trace.stage == d2_causes.S_GUARD
+
+
+def test_the_funnel_reaches_no_verified_option_when_every_plan_acting_on_it_fails() -> None:
+    trace = _traced(
+        [candidate("greedy", -5.0, hold_until=NOW0 + 600, fail=True)], 20 * MIN, auto_accept=False
+    )
+    assert trace.stage == d2_causes.S_NO_VERIFIED
+
+
+def test_the_funnel_reaches_ordered_when_the_option_is_accepted_and_not_targeted_without_a_decision() -> None:
+    trace = _traced([candidate("greedy", -5.0, hold_until=NOW0 + 600)], 20 * MIN)
+    assert trace.stage == d2_causes.S_ORDERED
+    other = candidate("greedy", -5.0, hold_until=NOW0 + 600)
+    other.holds, other.decisions = [], []  # a plan with nothing for this conflict
+    assert _traced([other], 20 * MIN, auto_accept=False).stage == d2_causes.S_NOT_TARGETED
+
+
+def test_a_conflict_inside_the_acknowledgement_latency_is_never_actionable() -> None:
+    trace = _traced([candidate("greedy", -5.0, hold_until=NOW0 + 600)], 20.0, auto_accept=False)
+    assert not trace.actionable and trace.stage == d2_causes.S_NOT_TARGETED

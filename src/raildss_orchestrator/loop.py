@@ -36,6 +36,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from raildss_audit.chain import pseudonym
+from raildss_dss import d2_causes
 from raildss_dss.alert_manager import ManagedAlertLog
 from raildss_dss.conflict_kpi import ConflictLog
 from raildss_hitl.executor import Executor, Option, PlanAction, ReplanRecord, Verdict
@@ -263,6 +264,9 @@ class Orchestrator:
         self.cycles: list[CycleRecord] = []
         origin = getattr(self.dss, "origin", None)  # the DS-5 log needs the scenario clock
         self.conflict_log = ConflictLog(origin) if origin is not None else None
+        # D2 (issue #224): where the loop loses the conflicts that occur; rec id -> the conflict it answers
+        self.funnel = d2_causes.Funnel(d2_causes.required_lead_s(self.register))
+        self._rec_keys: dict[str, tuple[Any, ...]] = {}
         self.alert_log = ManagedAlertLog(
             self.register
         )  # H1, H2 of what the alert manager shows (DSC-09, DS-14)
@@ -331,6 +335,8 @@ class Orchestrator:
         self._view = view
         if self.conflict_log is not None:
             self.conflict_log.record(now_s, view.conflicts)
+            for c in view.conflicts:
+                self.funnel.seen(c.key, self._lead_s(c))
         self.alert_log.record(now_s, view.conflicts, view.alerts, self._covered_trains())
         self._audit_view(view)
         events = self._detect_triggers(view)
@@ -440,6 +446,8 @@ class Orchestrator:
             elif all(o == EXECUTED for o in outcomes):
                 self.lc.completed(rec_id)
                 self.follow_up[rec_id] = EXECUTED
+                if rec_id in self._rec_keys:
+                    self.funnel.executed(self._rec_keys[rec_id], self.now_s)
 
     def _executed(self, order_id: str, view: DssView) -> str | None:
         """How an order was executed: :data:`EXECUTED`, what went otherwise, or None while not yet seen."""
@@ -539,9 +547,13 @@ class Orchestrator:
             triggers=triggers,
             frozen=frozen,
             committed=committed,
-            # the frozen decisions are imposed when the world changed, and when the plan in force is not
-            # the planner's own (an accepted contrasting option, issue #196), which it does not reproduce
-            impose=bool(closures or self.exit_windows or now < self._foreign_until_s),
+            # the frozen decisions are always imposed (issue #228). The greedy plan does not reproduce them by
+            # itself once the world differs from the plan they came from (an incident, a closed exit, an
+            # accepted contrasting option #196, a short-termination freeing a line): 59 of 591 candidate plans
+            # of a library v1 run failed VER-FRZ-01, a frozen train leaving earlier or on another line. A hold
+            # no longer sends a queued train to the back of its queue (#127): it joins the queue
+            # ``twin.sim.hold_stand_s`` before the hold (#137)
+            impose=True,
             history=list(past.values()),
             closures=closures,
             exit_windows=self.exit_windows,
@@ -761,6 +773,7 @@ class Orchestrator:
                     )
                 )
             self.max_options = max(self.max_options, len(options))
+            self._reached(conflict, planned.candidates, bool(options), bool(addressing))
             built: list[tuple[int, Candidate, Option]] = []
             for rank, (cand, actions) in enumerate(options, start=1):
                 option = Option(
@@ -802,7 +815,10 @@ class Orchestrator:
                 )
             self._audit_recommendations(conflict, built, ids, out, view)
             if self.auto_accept and 1 in ids and self.lc.recs[ids[1]].status is Status.PRESENTED:
-                self._accept(ids[1], out)
+                issued = self._accept(ids[1], out) is Status.ORDER_ISSUED
+                if issued:
+                    self._rec_keys[ids[1]] = conflict.key
+                    self.funnel.reached(conflict.key, d2_causes.S_ORDERED, self._lead_s(conflict))
         self._release_plan(ranked, out, view, names)
         return out
 
@@ -860,6 +876,29 @@ class Orchestrator:
         self._audit_recommendations(window, [(1, cand, option)], {1: rec_id}, out, view)
         if self.auto_accept and rec.status is Status.PRESENTED:
             self._accept(rec_id, out)
+
+    def _lead_s(self, conflict: Any) -> float:
+        """Seconds from now to the conflict's predicted occurrence."""
+        if self.conflict_log is None:
+            return math.inf
+        return float((conflict.time - self.conflict_log.origin).total_seconds() - self.now_s)
+
+    def _reached(
+        self, conflict: Any, candidates: Sequence[Candidate], released: bool, in_force: bool
+    ) -> None:
+        """How far this cycle took a planned-for conflict (D2 funnel, issue #224)."""
+        acting = [c for c in candidates if c.actions_for(conflict.trains, conflict.resource)]
+        if released:
+            stage = d2_causes.S_RELEASED
+        elif in_force:
+            stage = d2_causes.S_ORDERED  # its orders are already in force
+        elif any(c.verified for c in acting):
+            stage = d2_causes.S_GUARD
+        elif acting:
+            stage = d2_causes.S_NO_VERIFIED
+        else:
+            stage = d2_causes.S_NOT_TARGETED
+        self.funnel.reached(conflict.key, stage, self._lead_s(conflict))
 
     def _later_reason(self, over: Mapping[str, float], within: bool) -> str:
         worst = ", ".join(f"{t} +{v:g} min" for t, v in sorted(over.items()))

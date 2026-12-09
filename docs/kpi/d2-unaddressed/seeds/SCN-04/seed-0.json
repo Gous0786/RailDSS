@@ -1,0 +1,55 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+905d75005023",
+  "scenario_set": "SCN-04",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-04 SCN-05 --arm BL-2 --span-min 30 --seeds 1 --out-dir /home/gous/d2-out",
+  "generated_on": "2026-12-08",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min.",
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-04",
+   "title": "Freight loco failure in an AB block section on VZM-PSA: one line blocked, relief loco, single-line working",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 79.76,
+    "A2_lop_count": 17.0,
+    "A4_mean_arrival_delay_min": 13.85,
+    "A4_max_arrival_delay_min": 126.42,
+    "A5_weighted_delay_train_min": 19926.37,
+    "A6_mean_exit_delay_min": 11.7,
+    "A6_median_exit_delay_min": 1.32,
+    "A6_p90_exit_delay_min": 59.97,
+    "A9_mean_time_lost_min": 13.38,
+    "B1_trains_exited": 178.0,
+    "C1_freight_speed_kmh": 18.99,
+    "C2_freight_detention_h": 233.49,
+    "F1_unplanned_stops": 381.0,
+    "D1_median_conflict_lead_min": 29.8,
+    "D2_resolved_before_occurrence_pct": 61.9,
+    "H1_alerts_per_controller_hour": 12.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 31,
+    "built": 35
+   },
+   "d2_unaddressed": {
+    "not_targeted": 3,
+    "no_change_guard": 2,
+    "no_verified_option": 0,
+    "too_late": 6,
+    "order_not_executed": 3,
+    "other": 2,
+    "addressed": 0,
+    "occurred": 16
+   },
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 7.75-8.25 h; executed 0 head-on, 0 deadlocks; 13 recommendations accepted, 14 orders issued."
+  }
+ ]
+}

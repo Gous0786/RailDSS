@@ -1,0 +1,153 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+905d75005023",
+  "scenario_set": "SCN-03",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-02 SCN-03 --arm BL-2 --span-min 30 --seeds 1 --out-dir /home/gous/d2-out",
+  "generated_on": "2026-12-08",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min. Seeds 0 (seed k: the scenario's seed + k, the twin's default seed + k); KPIs are means over the seeds, with their spread and per-seed values; counts in the notes are sums.",
+  "seeds": [
+   0
+  ],
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-03",
+   "title": "TSR on VZM-PSA shifting the precedence station",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 64.37,
+    "A2_lop_count": 31.0,
+    "A4_mean_arrival_delay_min": 19.46,
+    "A4_max_arrival_delay_min": 214.7,
+    "A5_weighted_delay_train_min": 27110.47,
+    "A6_mean_exit_delay_min": 24.39,
+    "A6_median_exit_delay_min": 4.17,
+    "A6_p90_exit_delay_min": 77.41,
+    "A9_mean_time_lost_min": 26.05,
+    "B1_trains_exited": 176.0,
+    "C1_freight_speed_kmh": 19.38,
+    "C2_freight_detention_h": 242.32,
+    "F1_unplanned_stops": 567.0,
+    "D1_median_conflict_lead_min": 30.8,
+    "D2_resolved_before_occurrence_pct": 67.44,
+    "H1_alerts_per_controller_hour": 10.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 43,
+    "built": 52
+   },
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks; 49 recommendations accepted, 54 orders issued.",
+   "d2_unaddressed": {
+    "not_targeted": 4,
+    "no_change_guard": 0,
+    "no_verified_option": 0,
+    "too_late": 12,
+    "order_not_executed": 12,
+    "other": 0,
+    "addressed": 0,
+    "occurred": 28
+   },
+   "seeds": 1,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     64.37,
+     64.37
+    ],
+    "A2_lop_count": [
+     31.0,
+     31.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     19.46,
+     19.46
+    ],
+    "A4_max_arrival_delay_min": [
+     214.7,
+     214.7
+    ],
+    "A5_weighted_delay_train_min": [
+     27110.47,
+     27110.47
+    ],
+    "A6_mean_exit_delay_min": [
+     24.39,
+     24.39
+    ],
+    "A6_median_exit_delay_min": [
+     4.17,
+     4.17
+    ],
+    "A6_p90_exit_delay_min": [
+     77.41,
+     77.41
+    ],
+    "A9_mean_time_lost_min": [
+     26.05,
+     26.05
+    ],
+    "B1_trains_exited": [
+     176.0,
+     176.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.38,
+     19.38
+    ],
+    "C2_freight_detention_h": [
+     242.32,
+     242.32
+    ],
+    "F1_unplanned_stops": [
+     567.0,
+     567.0
+    ],
+    "D1_median_conflict_lead_min": [
+     30.8,
+     30.8
+    ],
+    "D2_resolved_before_occurrence_pct": [
+     67.44,
+     67.44
+    ],
+    "H1_alerts_per_controller_hour": [
+     10.0,
+     10.0
+    ],
+    "H2_flood_events": [
+     0.0,
+     0.0
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 64.37,
+      "A2_lop_count": 31.0,
+      "A4_mean_arrival_delay_min": 19.46,
+      "A4_max_arrival_delay_min": 214.7,
+      "A5_weighted_delay_train_min": 27110.47,
+      "A6_mean_exit_delay_min": 24.39,
+      "A6_median_exit_delay_min": 4.17,
+      "A6_p90_exit_delay_min": 77.41,
+      "A9_mean_time_lost_min": 26.05,
+      "B1_trains_exited": 176.0,
+      "C1_freight_speed_kmh": 19.38,
+      "C2_freight_detention_h": 242.32,
+      "F1_unplanned_stops": 567.0,
+      "D1_median_conflict_lead_min": 30.8,
+      "D2_resolved_before_occurrence_pct": 67.44,
+      "H1_alerts_per_controller_hour": 10.0,
+      "H2_flood_events": 0.0
+     }
+    }
+   ]
+  }
+ ]
+}

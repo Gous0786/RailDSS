@@ -68,7 +68,7 @@ class PlanContext:
     triggers: list[str]
     frozen: list[Decision]
     committed: list[Decision]  # accepted orders beyond the commit window
-    impose: bool  # the world changed (closures): impose the frozen decisions; else only check them
+    impose: bool  # impose the frozen decisions as directives (always in a cycle, issue #228); else only check
     history: list[Decision]  # decisions that have started: fixed, as they happened
     closures: list[Closure]
     exit_windows: Mapping[str, list[tuple[float, float]]]
