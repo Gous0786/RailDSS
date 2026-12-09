@@ -28,6 +28,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
+from raildss_dss import d2_causes
 from raildss_etl.mapping import REPO
 from raildss_params import Register, load
 
@@ -365,6 +366,25 @@ def dsc01_03(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
     return out
 
 
+def _d2_note(ev: Evidence) -> list[str]:
+    """Issue #224: where the conflicts that occurred in the loop window were lost, summed over the DSS rows
+    that carry the breakdown; the full table is ``d2-unaddressed.md``."""
+    rows = [r for s in ev.library if (r := ev.evaluation.get(s, {}).get(DSS)) and r.get("d2_unaddressed")]
+    link = "[d2-unaddressed.md](d2-unaddressed.md)"
+    if not rows:
+        return [f"The conflicts that occur are broken down by cause in {link} (not in the evidence yet)."]
+    total = {k: sum(r["d2_unaddressed"].get(k, 0) for r in rows) for k in rows[0]["d2_unaddressed"]}
+    top = d2_causes.largest(total)
+    occurred = total["occurred"]
+    if top is None:
+        return [f"{occurred} conflicts occurred over {len(rows)} scenarios, none unaddressed ({link})."]
+    return [
+        f"{occurred} conflicts occurred over {len(rows)} scenarios; the largest cause of them going "
+        f"unaddressed is **{d2_causes.LABELS[top]}**: {total[top]} ({100 * total[top] / occurred:.0f} %). "
+        f"By cause: {link}."
+    ]
+
+
 def dsc04_05(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
     d2 = {s: v for s in ev.library if (v := ev.kpi(s, DSS, D2)) is not None}
     d1 = {s: v for s in ev.library if (v := ev.kpi(s, DSS, D1)) is not None}
@@ -381,6 +401,7 @@ def dsc04_05(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
             _status(None if m2 is None else m2 >= float(cfg["d2_min_pct"]), complete),
             "[evaluation](evaluation/)",
             CMD_EVALUATE,
+            notes=_d2_note(ev),
             headline=m2,
             show=lambda x: f"{_f(x)} %",
         ),

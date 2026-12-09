@@ -32,6 +32,7 @@ Status: 7 met, 6 not met, 1 not run, 3 partly met, deviation accepted.
 
 - **DSC-01.** The mean of each arm's A5 over the families is compared.
 - **DSC-03.** DSC-03 counts only while DSC-01 holds (spec §12.4); its status is shown on its own.
+- **DSC-04.** The conflicts that occur are broken down by cause in [d2-unaddressed.md](d2-unaddressed.md) (not in the evidence yet).
 - **DSC-06.** 22 of 24 executable scenarios measured.
 - **DSC-06.** Not measured yet: SCN-17, SCN-18.
 - **DSC-07.** 44 captured instances, 38 with a greedy reference.

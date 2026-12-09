@@ -185,8 +185,8 @@ def _evaluate(args: argparse.Namespace) -> int:
     kept for the scenario; a later ``--first-seed`` adds to them."""
     from raildss_orchestrator import evaluate
 
-    if not args.ids and args.merge is None:
-        sys.exit("give scenario ids, or --merge PATH")
+    if not args.ids and args.merge is None and args.d2_report is None:
+        sys.exit("give scenario ids, or --merge PATH or --d2-report PATH")
     world = run.load_world()
     arms = tuple(args.arm) if args.arm else evaluate.ARMS
     span_s = args.span_min * SECONDS_PER_MIN
@@ -202,6 +202,7 @@ def _evaluate(args: argparse.Namespace) -> int:
         + (["--attribution"] if args.attribution else [])
         + [f"--out-dir {args.out_dir.as_posix()}"]
         + ([f"--merge {args.merge.as_posix()}"] if args.merge is not None else [])
+        + ([f"--d2-report {args.d2_report.as_posix()}"] if args.d2_report is not None else [])
     )
     planner = evaluate.planner_commit()
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -247,6 +248,11 @@ def _evaluate(args: argparse.Namespace) -> int:
             _write_attribution(
                 args.out_dir / "attribution", sc.id, k, gains[(sc.id, k)], command, args.first_seed
             )
+    if args.d2_report is not None:  # the D2 breakdown of every scenario in --out-dir (issue #224)
+        args.d2_report.write_text(
+            evaluate.unaddressed_report(args.out_dir, command), encoding="utf-8", newline=NEWLINE
+        )
+        print(f"wrote {args.d2_report}")
     if args.merge is not None:  # every scenario evaluated so far, in one export (issue #170)
         merged = evaluate.merge(args.out_dir, world, generated_by=command)
         args.merge.write_text(json.dumps(merged, indent=1) + NEWLINE, encoding="utf-8", newline=NEWLINE)
@@ -551,6 +557,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     ev.add_argument(
         "--merge", type=Path, default=None, help="write one export of every scenario in --out-dir here (#170)"
+    )
+    ev.add_argument(
+        "--d2-report", type=Path, default=None, help="write the D2 breakdown of --out-dir here (#224)"
     )
     mc = sub.add_parser("modify-check", help="seeded modifications, checked and explained (FR-OPT-16, #236)")
     mc.add_argument("--date", default="2025-08-20")

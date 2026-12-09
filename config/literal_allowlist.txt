@@ -238,3 +238,7 @@ src/raildss_optimiser/milp.py: 1000  # milliseconds per second, a unit conversio
 src/raildss_optimiser/milp.py: 2  # operations compared in pairs
 src/raildss_optimiser/milp.py: 0.5  # a binary's value above which it is taken as chosen (solver tolerance)
 src/raildss_orchestrator/milpcheck.py: 0.01  # the 1 % agreement criterion of the MILP cross-check (issue #237), a report threshold
+src/raildss_dss/d2_causes.py: 5  # the number of loop stages (an enumeration), not a rule value
+src/raildss_dss/d2_causes.py: 2  # mean of the min and max of a register range
+src/raildss_orchestrator/dsc.py: 100  # percent (display), not a rule value
+src/raildss_orchestrator/evaluate.py: 100  # percent (display), not a rule value
