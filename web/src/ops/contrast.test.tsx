@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import raw from "../../public/data/2025-08-20.json?raw";
 import type { ChartData, Impact, Option, Preview, WhyNot } from "../types";
 import { CardPanel } from "./CardPanel";
+import { groupOrders, orderCount, orderSummary } from "./card";
 import {
   MAX_OPTIONS,
   contrastNote,
@@ -184,5 +185,70 @@ describe("the card and the drawer", () => {
 
   it("keeps the closed card closed", () => {
     expect(card(THREE, { phase: "none" })).toContain("Press <kbd>P</kbd>");
+  });
+});
+
+// A plan's orders grouped by train on the card and in the drawer (issue #226).
+describe("the orders grouped by train", () => {
+  const MANY = option(
+    "A",
+    "12503",
+    ["SM/KBM: hold 20842 until 10:16", "SM/NWP: hold 12503 until 10:02", "SM/NWP: receive 12503 on line 2", "SM/PUN: short-terminate 20830"],
+    -4.5,
+    [impact("20842", 600)],
+  );
+  const PLAN = exportOf([{ ...MANY, orders_total: 11 }], { decision: { trains: ["12503"], resource: "KBM~NWP", options: 1, precedences: 1 } });
+
+  it("groups by train with the targeted decision's trains first, and counts the orders", () => {
+    const groups = groupOrders(MANY, ["12503"]);
+    expect(groups.map((g) => g.train)).toEqual(["12503", "20842", "20830"]); // targeted first, then first-seen
+    expect(groups.map((g) => g.targeted)).toEqual([true, false, false]);
+    expect(groups[0].orders.map((o) => [o.kind, o.station, o.until ?? o.line])).toEqual([
+      ["hold_until", "NWP", "10:02"],
+      ["receive_on_line", "NWP", "2"],
+    ]);
+    expect(orderCount(MANY)).toBe(4);
+    expect(orderCount({ ...MANY, orders_total: 11 })).toBe(11);
+    expect(orderSummary(MANY)).toBe("4 orders for 3 trains");
+    expect(orderSummary({ ...MANY, orders_total: 11 })).toBe("11 orders for 3 trains (4 listed)");
+    expect(groupOrders({ ...MANY, orders: [] })).toEqual([]);
+  });
+
+  it("uses the exporter's groups when the export has them", () => {
+    const groups = [{ train: "X1", targeted: true, orders: [{ text: "t", kind: "other" }] }];
+    expect(groupOrders({ ...MANY, order_groups: groups })).toBe(groups);
+  });
+
+  it("shows the grouped orders and the count on the card and in the drawer", () => {
+    const html = card(PLAN, {});
+    expect(html).toContain("11 orders for 3 trains (4 listed)");
+    expect(html).toContain('class="order-groups"');
+    expect(html).toContain('<li class="targeted"><b>12503</b>');
+    expect(html).toContain("NWP: hold until 10:02");
+    expect(html).toContain("NWP: receive on line 2");
+    expect(html.indexOf("<b>12503</b>")).toBeLessThan(html.indexOf("<b>20842</b>"));
+    const drawer = card(PLAN, { drawer: true });
+    expect(drawer).toContain("Control orders · 11 orders for 3 trains");
+    expect(drawer).toContain("1 order");
+  });
+});
+
+describe("the orders of a train whose run id has a space", () => {
+  it("keeps the freight run id whole", () => {
+    const o = option("A", null, ["SM/VZM: hold LMGBVZP 18082025113752 for 10 min before admitting it"], -1, [impact("x", 60)]);
+    const groups = groupOrders(o, ["LMGBVZP 18082025113752"]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]).toMatchObject({ train: "LMGBVZP 18082025113752", targeted: true });
+    expect(groups[0].orders[0]).toMatchObject({ kind: "hold", station: "VZM", minutes: "10" });
+  });
+});
+
+describe("the committed 2025-08-20 data", () => {
+  it("carries the grouped orders and their count", () => {
+    const o = (JSON.parse(raw) as ChartData).preview.options[0];
+    expect(o.order_groups?.length).toBeGreaterThan(0);
+    expect(o.orders_total).toBe(o.order_groups?.reduce((n, g) => n + g.orders.length, 0));
+    expect(o.order_groups?.[0].targeted).toBe(true);
+    expect(o.order_groups?.[0].orders[0].station).toBeTruthy();
   });
 });

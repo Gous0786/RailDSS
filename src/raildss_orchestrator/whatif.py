@@ -144,6 +144,15 @@ def _orders(summary: RunSummary) -> list[str]:
     return list(seen)
 
 
+def _targeted(summary: RunSummary) -> list[str]:
+    """The trains of the decision the first released cycle targeted: its orders come first on the card."""
+    for cycle in summary.cycles:
+        if cycle.released:
+            contested = max(cycle.decisions, key=lambda d: (d.precedences, d.options), default=None)
+            return [] if contested is None else list(contested.trains)
+    return []
+
+
 def variant(
     world: run.World,
     sc: Scenario,
@@ -171,6 +180,8 @@ def variant(
         "arm": arm,
         "orders": orders[:MAX_ORDERS],
         "orders_total": len(orders),
+        # the listed orders grouped by train, the targeted decision's trains first (issue #226)
+        "order_groups": chart.group_orders(orders[:MAX_ORDERS], _targeted(summary)),
         "trains": proposed,
         "impacts": impacts,
         "weighted_delay_delta_min": round(

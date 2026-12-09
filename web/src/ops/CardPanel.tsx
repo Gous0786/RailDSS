@@ -1,8 +1,19 @@
 // Recommendation card and drawer (FR-UI-09, FR-HITL-12/13, OD-04). Keys are handled in App.
 
 import { hhmm } from "../chart/geometry";
-import type { ChartData, Option } from "../types";
-import { acceptState, countdown, detentionDeltaH, expiresIn, signedH, signedMin, topAffected, weightsUsed } from "./card";
+import type { ChartData, Option, PlanOrder } from "../types";
+import {
+  acceptState,
+  countdown,
+  detentionDeltaH,
+  expiresIn,
+  groupOrders,
+  orderSummary,
+  signedH,
+  signedMin,
+  topAffected,
+  weightsUsed,
+} from "./card";
 import { MAX_OPTIONS, contrastNote, contrastRows, whyNotList, whyNotState, whyNotText } from "./contrast";
 
 type Phase = "none" | "card" | "rejecting" | "done";
@@ -41,6 +52,35 @@ function Bars({ option, limit }: { option: Option; limit: number }) {
           <span className="bar-val">
             {signedMin(r.delta_s)} <span className="muted">· {r.class.replace("_", " ")} ×{r.weight}</span>
           </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** What an order commands, in the controller's words: the hold until, the line, or the plain phrase. */
+function orderText(o: PlanOrder): string {
+  const at = o.station ? `${o.station}: ` : "";
+  if (o.kind === "hold_until" && o.until) return `${at}hold until ${o.until}`;
+  if (o.kind === "receive_on_line" && o.line) return `${at}receive on line ${o.line}`;
+  if (o.kind === "hold" && o.minutes) return `${at}hold ${o.minutes} min before admitting it`;
+  if (o.kind === "short_terminate") return `${at}short-terminate`;
+  if (o.kind === "cancel") return `${at}cancel (does not enter)`;
+  return o.text;
+}
+
+/** The plan's orders grouped by train, the targeted decision's trains first (issue #226). */
+function OrderList({ option, targeted }: { option: Option; targeted?: readonly string[] }) {
+  return (
+    <ul className="order-groups">
+      {groupOrders(option, targeted).map((g) => (
+        <li key={g.train} className={g.targeted ? "targeted" : undefined}>
+          <b>{g.train}</b> <span className="muted">{g.orders.length === 1 ? "1 order" : `${g.orders.length} orders`}{g.targeted ? " · targeted conflict" : ""}</span>
+          <ul className="actions">
+            {g.orders.map((o) => (
+              <li key={o.text}>{orderText(o)}</li>
+            ))}
+          </ul>
         </li>
       ))}
     </ul>
@@ -106,12 +146,8 @@ export function CardPanel({ data, option, optionIdx, phase, now, preview, drawer
                 <WhyNotList data={data} />
               </>
             )}
-            <h4>Actions</h4>
-            <ul className="actions">
-              {opt.orders.map((o) => (
-                <li key={o}>{o}</li>
-              ))}
-            </ul>
+            <h4>Actions · {orderSummary(opt, groupOrders(opt, p.decision?.trains))}</h4>
+            <OrderList option={opt} targeted={p.decision?.trains} />
             <h4>The {top.length} most affected trains</h4>
             <Bars option={{ ...opt, impacts: top }} limit={top.length} />
             <p className="muted">
@@ -173,12 +209,8 @@ export function CardPanel({ data, option, optionIdx, phase, now, preview, drawer
           <h3>
             Details · {p.id} option {opt.id} <span className="muted">(<kbd>D</kbd> closes)</span>
           </h3>
-          <h4>Control orders</h4>
-          <ul className="actions">
-            {opt.orders.map((o) => (
-              <li key={o}>{o}</li>
-            ))}
-          </ul>
+          <h4>Control orders · {orderSummary(opt, groupOrders(opt, p.decision?.trains))}</h4>
+          <OrderList option={opt} targeted={p.decision?.trains} />
           <h4>Impact per train (weighted, worst first)</h4>
           <Bars option={opt} limit={12} />
           <h4>Why</h4>

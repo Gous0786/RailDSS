@@ -1,6 +1,6 @@
 // Recommendation card (FR-UI-09, FR-HITL-12, FR-HITL-13, OD-04): what the card shows and when Accept is enabled.
 
-import type { Option } from "../types";
+import type { OrderGroup, Option, PlanOrder } from "../types";
 
 export const TOP_AFFECTED = 3; // FR-HITL-13
 
@@ -54,6 +54,56 @@ export function detentionDeltaH(option: Option): number | null {
 /** Signed hours, e.g. `+2.5 h`. */
 export function signedH(hours: number): string {
   return `${hours >= 0 ? "+" : "−"}${Math.abs(hours).toFixed(1)} h`;
+}
+
+/** The order phrases the exporter writes (`PlanAction.phrase`), for an export that predates `order_groups`. */
+const PHRASES: [PlanOrder["kind"], RegExp, string[]][] = [
+  ["hold_until", /^SM\/([^:\s]+): hold (.+?) until (\d\d:\d\d)$/, ["station", "train", "until"]],
+  ["receive_on_line", /^SM\/([^:\s]+): receive (.+?) on line (\d+)$/, ["station", "train", "line"]],
+  ["short_terminate", /^SM\/([^:\s]+): short-terminate (.+?)$/, ["station", "train"]],
+  ["cancel", /^Control: cancel (.+?) \(not to enter at (\S+)\)$/, ["train", "station"]],
+  ["hold", /^SM\/([^:\s]+): hold (.+?) for (\d+) min before admitting it$/, ["station", "train", "minutes"]],
+];
+
+/**
+ * The option's orders grouped by train (issue #226): the exporter's `order_groups`, or, for an older export,
+ * the flat phrases grouped the same way. The targeted decision's trains come first, the others in the order
+ * of their first order; a train's orders keep their order. `targeted` is the trains of the decision.
+ */
+export function groupOrders(option: Option, targeted: readonly string[] = []): OrderGroup[] {
+  if (option.order_groups) return option.order_groups;
+  const groups = new Map<string, PlanOrder[]>();
+  for (const text of option.orders) {
+    let train = text;
+    let order: PlanOrder = { text, kind: "other" };
+    for (const [kind, re, names] of PHRASES) {
+      const m = re.exec(text);
+      if (!m) continue;
+      const found: Record<string, string> = {};
+      names.forEach((n, i) => (found[n] = m[i + 1]));
+      train = found.train;
+      order = { text, kind, station: found.station, until: found.until, line: found.line, minutes: found.minutes };
+      break;
+    }
+    groups.set(train, [...(groups.get(train) ?? []), order]);
+  }
+  const first = [...groups.keys()];
+  return first
+    .map((train) => ({ train, targeted: targeted.includes(train), orders: groups.get(train)! }))
+    .sort((a, b) => Number(b.targeted) - Number(a.targeted) || first.indexOf(a.train) - first.indexOf(b.train));
+}
+
+/** How many orders the plan has: the export's total (the list can be capped), else the orders listed. */
+export function orderCount(option: Option): number {
+  return option.orders_total ?? option.orders.length;
+}
+
+/** The count line above the grouped orders, e.g. `12 orders for 5 trains (8 listed)`. */
+export function orderSummary(option: Option, groups: readonly OrderGroup[] = groupOrders(option)): string {
+  const total = orderCount(option);
+  const listed = groups.reduce((n, g) => n + g.orders.length, 0);
+  const noun = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  return `${noun(total, "order")} for ${noun(groups.length, "train")}${listed < total ? ` (${listed} listed)` : ""}`;
 }
 
 /** Signed minutes for an impact, e.g. `+15.5 min`. */
