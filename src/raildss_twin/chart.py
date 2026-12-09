@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import re
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from raildss_common.envelope import EventType
@@ -181,6 +183,47 @@ def _alerts(sim: Sim, day: dt.date, plans: list[Plan], world: run.World) -> list
     return out
 
 
+# the control phrases of an order (``raildss_hitl.executor.PlanAction.phrase`` and the demo hold), by kind
+_ORDER_PHRASES = (
+    ("hold_until", re.compile(r"^SM/(?P<station>[^:\s]+): hold (?P<train>.+?) until (?P<until>\d\d:\d\d)$")),
+    (
+        "receive_on_line",
+        re.compile(r"^SM/(?P<station>[^:\s]+): receive (?P<train>.+?) on line (?P<line>\d+)$"),
+    ),
+    ("short_terminate", re.compile(r"^SM/(?P<station>[^:\s]+): short-terminate (?P<train>.+?)$")),
+    ("cancel", re.compile(r"^Control: cancel (?P<train>.+?) \(not to enter at (?P<station>[^:\s]+)\)$")),
+    (
+        "hold",
+        re.compile(
+            r"^SM/(?P<station>[^:\s]+): hold (?P<train>.+?) for (?P<minutes>\d+) min before admitting it$"
+        ),
+    ),
+)
+
+
+def group_orders(orders: Iterable[str], targeted: Sequence[str] = ()) -> list[dict[str, Any]]:
+    """A plan's orders grouped by train for the card (#226): ``{"train", "targeted", "orders"}`` with the
+    trains of the targeted conflict first, then the others in the order of their first order; the orders of a
+    train keep their order. Each order carries its text and, parsed from it, the ``kind``, ``station`` and the
+    ``until`` (HH:MM) of a hold, the ``line`` it receives the train on, or the ``minutes`` of a demo hold. A
+    phrase this does not know stays under its own text as a group of one (``kind`` "other")."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for text in orders:
+        for kind, pattern in _ORDER_PHRASES:
+            m = pattern.match(text)
+            if m:
+                found = m.groupdict()
+                train = found.pop("train")
+                item: dict[str, Any] = {"text": text, "kind": kind, **found}
+                break
+        else:
+            train, item = text, {"text": text, "kind": "other"}
+        groups.setdefault(train, []).append(item)
+    first = {t: i for i, t in enumerate(groups)}
+    ranked = sorted(groups, key=lambda t: (t not in targeted, first[t]))
+    return [{"train": t, "targeted": t in targeted, "orders": groups[t]} for t in ranked]
+
+
 def _verification(world: run.World, sim: Sim, day: dt.date) -> dict[str, Any]:
     """The rule auditor over the replay of the option (the catalogue the verifier gates use), against the
     network as the replay worked it and with the incidents in force, as G3 audits a plan (issue #229, FV-08:
@@ -324,6 +367,11 @@ def chart_data(world: run.World, day: dt.date) -> dict[str, Any]:
                     "id": "A",
                     "title": f"Hold {held.run_id} at {entry} for {hold_min} min",
                     "orders": [f"SM/{entry}: hold {held.run_id} for {hold_min} min before admitting it"],
+                    "orders_total": 1,
+                    "order_groups": group_orders(
+                        [f"SM/{entry}: hold {held.run_id} for {hold_min} min before admitting it"],
+                        [held.run_id],
+                    ),
                     "trains": proposed,
                     "impacts": impacts,
                     "weighted_delay_delta_min": round(

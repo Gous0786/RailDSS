@@ -95,10 +95,28 @@ export interface Disruption {
 
 export type KpiSet = Record<string, number>;
 
+/** One order of a plan, parsed from its control phrase (issue #226). */
+export interface PlanOrder {
+  text: string;
+  kind: "hold_until" | "hold" | "receive_on_line" | "short_terminate" | "cancel" | "other" | string;
+  station?: string;
+  until?: string; // HH:MM of a hold
+  minutes?: string; // a demo hold's length
+  line?: string; // the line the train is received on
+}
+
+/** The orders of one train; the targeted decision's trains come first (issue #226). */
+export interface OrderGroup {
+  train: string;
+  targeted: boolean;
+  orders: PlanOrder[];
+}
+
 export interface Option {
   id: string;
   title: string;
   orders: string[];
+  order_groups?: OrderGroup[]; // `orders` grouped by train (issue #226); older exports have none
   trains: Record<string, Point[]>; // proposed lines of the trains the option changes
   impacts: Impact[]; // per changed train against the baseline, most affected first
   weighted_delay_delta_min: number;
