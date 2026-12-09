@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from raildss_dss import d2_causes
+from raildss_params import load
 from raildss_twin import run, scenario
 from raildss_twin.scenario import Scenario
 
@@ -515,6 +516,14 @@ def unaddressed_report(out_dir: Path, generated_by: str) -> str:
                 f"**Largest cause ({arm}): {d2_causes.LABELS[top]}**, {total[top]} of the "
                 f"{total['occurred']} conflicts that occurred ({share:.0f} %).",
             ]
+    families = list(load().value("eval.dsc")["disruption_families"])
+    done = {r["scenario"] for r in rows}
+    pending = [f for f in families if f not in done]
+    out += [
+        "",
+        f"Disruption families covered: {len(families) - len(pending)} of {len(families)}."
+        + (f" **Pending (not run yet):** {', '.join(pending)}." if pending else ""),
+    ]
     return NL.join(out) + NL
 
 
