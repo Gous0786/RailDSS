@@ -239,3 +239,12 @@ def test_the_settled_delay_is_the_a5_of_the_window_s_trains_once_they_have_left(
     a5 = sum(rows[token(t.plan.run_id)].weighted_delay_min for t in trains)
     settled = sandbox.settled_delay_min(sim, trains, START_S, sim.env.now)
     assert settled == pytest.approx(a5, rel=0.02), (settled, a5)
+
+
+def test_the_settle_horizon_reads_the_same_from_a_run_that_has_gone_on(world: run.World) -> None:
+    """A baseline judged twice has run on past the first settle: the second reads the same (issue #223)."""
+    _, sim = run.run_day(world, DAY, until_s=START_S + 2 * HOUR_S, keep_events=True)
+    end = START_S + 2 * HOUR_S
+    first = sandbox.settle(sim, DAY, START_S, end, SETTLE)
+    sim.advance(end + 6 * HOUR_S)
+    assert sandbox.settle(sim, DAY, START_S, end, SETTLE) == first

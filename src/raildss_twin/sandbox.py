@@ -200,7 +200,7 @@ def settled_delay_min(sim: Sim, trains: Sequence[Train], start_s: float, at_s: f
         if k < 0 or (k == len(refs) - 1 and (reached[k] or 0.0) < start_s):
             continue
         late = (reached[k] or 0.0) - refs[k][1]
-        if t.status != "done" and k + 1 < len(refs) and refs[k + 1][1] < at_s:
+        if not _left_by(sim, t, at_s) and k + 1 < len(refs) and refs[k + 1][1] < at_s:
             late = max(late, at_s - refs[k + 1][1])  # not there yet, and due already
         entry = (reached[0] or 0.0) - refs[0][1]
         total += weight_of(t.plan.category, sim.register) * max(0.0, late - entry)
@@ -218,7 +218,7 @@ def standing_h(sim: Sim, trains: Sequence[Train], start_s: float, at_s: float, d
         if ev.event_type is not EventType.TRAIN_STATE or ev.train_run_id not in ids:
             continue
         t = (ev.event_time - origin).total_seconds()
-        if t > at_s:
+        if t >= at_s:  # as a run advanced to at_s has it: the events at at_s come later
             continue
         prev = last.get(ev.train_run_id)
         if prev is not None and prev[1] in STANDING and t > start_s:
@@ -227,15 +227,26 @@ def standing_h(sim: Sim, trains: Sequence[Train], start_s: float, at_s: float, d
     return round(total / SECONDS_PER_HOUR, 2)
 
 
+def _left_by(sim: Sim, t: Train, at_s: float) -> bool:
+    """The train had left the section (or ended its run) by ``at_s``: read from when it did, so a run that has
+    gone on past ``at_s`` gives the same answer."""
+    if t.status != "done":
+        return False
+    if t.exit_s is not None:
+        return t.exit_s <= at_s
+    ended = [r for (rid, _), r in sim.reached.items() if rid == t.plan.run_id]
+    return bool(ended) and max(ended) <= at_s
+
+
 def settle(sim: Sim, day: dt.date, start_s: float, end_s: float, how: Settle) -> dict[str, float]:
     """Run ``sim`` on from the window's end (``end_s``) until its trains have left the section, in steps of
     ``how.step_s``, at most ``how.max_s`` longer, and measure their A5 and freight standing then (issue
     #223). A stuck or deadlocked train has not left: it is charged as overdue until the limit."""
     trains = window_trains(sim, end_s)
     at, limit = end_s, end_s + how.max_s
-    while at < limit and not all(t.status == "done" for t in trains):
+    while at < limit and not all(_left_by(sim, t, at) for t in trains):
         at = min(at + how.step_s, limit)
-        sim.advance(at)
+        sim.advance(at)  # nothing to do when the run is past it already (a baseline judged twice)
     return {
         A5_SETTLED: settled_delay_min(sim, trains, start_s, at),
         C2_SETTLED: standing_h(sim, trains, start_s, at, day),
@@ -422,8 +433,6 @@ def replay(
             directives=standing,
             scenario_id=f"{inst}-g3-baseline",
         )
-    if not isinstance(baseline, BaselineDigest):  # its settle horizon runs it on (issue #223)
-        baseline = digest(*baseline, day, start_s, end_s, settle_how)
     directives = replay_directives(plans, start_s, plan, standing)
     report, sim = run.run_day(
         world,
