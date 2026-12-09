@@ -606,5 +606,14 @@ def with_baseline(g3: G3Result, baseline: BaselineDigest) -> G3Result:
     )
 
 
+def with_settled(g3: G3Result, settled: Mapping[str, float]) -> G3Result:
+    """A G3 with the settle horizon's KPIs measured on another run (issue #223: what the loop issues of the
+    plan, not the whole plan), its deltas against the baseline's again."""
+    plan_k = g3.kpis["plan"] | dict(settled)
+    base_k = g3.kpis["baseline"]
+    delta = _delta(plan_k, base_k) if base_k else {}
+    return g3.model_copy(update={"kpis": {"baseline": base_k, "plan": plan_k, "delta": delta}})
+
+
 def _delta(a: Mapping[str, float], b: Mapping[str, float]) -> dict[str, Any]:
     return {k: round(a[k] - b[k], 1) for k in sorted(a) if k in b}

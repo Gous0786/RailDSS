@@ -60,9 +60,11 @@ from .model import (
     Observed,
     PlanContext,
     PlanSet,
+    actions_for,
     judge_horizon,
     order_of,
     rank_delta,
+    window_actions,
 )
 
 SECONDS_PER_MIN = 60
@@ -71,6 +73,21 @@ GONE = ("done", "stuck")  # a train that has left the section, or never will
 LOG = logging.getLogger(__name__)
 HINT_END_S = 36 * 3600  # the hint run goes to the end of the day: DISPLIB paths run to the exit
 MIN_HOLD_S = 1.0  # a CP-SAT departure later than booked by more than this is a hold
+
+
+class _Settled(Future[sandbox.G3Result]):
+    """A G3 whose settle horizon's KPIs come from the run of what the loop issues of its plan (issue #223)."""
+
+    def __init__(self, g3: Future[sandbox.G3Result], settled: Future[dict[str, float]]) -> None:
+        super().__init__()
+        self._g3, self._settled = g3, settled
+
+    @property
+    def pending(self) -> bool:
+        return self._g3.pending or self._settled.pending
+
+    def result(self) -> sandbox.G3Result:
+        return sandbox.with_settled(self._g3.result(), self._settled.result())
 
 
 # --------------------------------------------------------------------------- the world
@@ -496,6 +513,10 @@ class TwinPlanner:
         self.horizon_s = float(self.reg.value("cd.horizon_min")) * SECONDS_PER_MIN  # G3's (sandbox.replay)
         # issue #223: what options are ranked by, and how far G3 and its baseline run on past the window
         self.rank_kpi, self.settle = judge_horizon(self.reg)
+        self.freeze_s = float(self.reg.value("opt.freeze_window_min")) * SECONDS_PER_MIN
+        self.plan_orders_max = int(self.reg.value("opt.plan_orders")["max_orders"])
+        self._settle_now: float | None = None
+        self._settled: dict[tuple[Any, ...], Future[dict[str, float]]] = {}  # this cycle's settle runs
         self.inst = self.runs.inst
 
     def solver_info(self) -> dict[str, Any]:
@@ -876,7 +897,9 @@ class TwinPlanner:
         baseline: Any,
         terminations: Mapping[str, str] | None = None,
     ) -> Future[sandbox.G3Result]:
-        """G3 of a plan (as ``sandbox.replay``), run forked from the cycle's G3 template where exact."""
+        """G3 of a plan (as ``sandbox.replay``), run forked from the cycle's G3 template where exact. With the
+        settle horizon (issue #223), its A5 and C2 are those of what the loop issues of the plan
+        (``_issued``), measured on a run of their own."""
         plan = self._sandbox(ctx, plan_id, decisions, holds, terminations)
         directives = sandbox.replay_directives(self.runs.plans, ctx.now_s, plan, standing)
         start, end = ctx.now_s, ctx.now_s + self.horizon_s
@@ -893,10 +916,87 @@ class TwinPlanner:
                 snapshot=None,
                 net=self.dispatcher.net,
                 register=self.reg,
-                settle_how=self.settle,
             )
 
-        return self.runs.submit("g3", directives, end, f"{self.inst}-g3-{plan.plan_id}", digest)
+        g3_f = self.runs.submit("g3", directives, end, f"{self.inst}-g3-{plan.plan_id}", digest)
+        if self.settle is None:
+            return g3_f
+        return _Settled(g3_f, self._settle_f(ctx, plan_id, decisions, holds, standing, terminations))
+
+    def _issued(
+        self,
+        ctx: PlanContext,
+        plan_id: str,
+        decisions: Sequence[Decision],
+        holds: Sequence[Hold],
+        terminations: Mapping[str, str] | None,
+    ) -> sandbox.SandboxPlan:
+        """What the loop issues of a plan if it is accepted (issue #223): the orders of the cycle's decisions
+        (``actions_for``), its decisions in the freeze window (#222, at most ``opt.plan_orders.max_orders``)
+        and the short-terminations of the decisions' trains. The rest of the plan is planned again by the next
+        cycles; the day's A5 is made by what is issued (#221)."""
+        ends = dict(terminations or {})
+        targeted = {t for trains, _ in ctx.decisions for t in trains}
+        acts = [
+            a
+            for trains, resource in ctx.decisions
+            for a in actions_for(decisions, holds, trains, resource)
+            if a.run_id not in ends
+        ]
+        taken = {(a.run_id, a.station) for a in acts}
+        acts += window_actions(decisions, holds, ends, ctx.now_s, ctx.now_s + self.freeze_s, taken)[
+            : self.plan_orders_max
+        ]
+        return sandbox.SandboxPlan(
+            plan_id=f"{plan_id}-issued",
+            holds=[
+                sandbox.Hold(run_id=a.run_id, station=a.station, until_s=a.until_s)
+                for a in acts
+                if a.kind == "hold_until" and a.until_s is not None
+            ],
+            lines=[
+                sandbox.LineChoice(run_id=a.run_id, station=a.station, line_no=a.line_no)
+                for a in acts
+                if a.kind == "receive_on_line" and a.line_no is not None
+            ],
+            terminations={r: st for r, st in ends.items() if r in targeted},
+        )
+
+    def _settle_f(
+        self,
+        ctx: PlanContext,
+        plan_id: str,
+        decisions: Sequence[Decision],
+        holds: Sequence[Hold],
+        standing: Directives,
+        terminations: Mapping[str, str] | None,
+    ) -> Future[dict[str, float]]:
+        """The settle horizon's KPIs of what the loop issues of a plan, against the world under the orders in
+        force (the G3 baseline): no frozen decision is imposed, as in the day the orders make (#221). Plans
+        that issue the same orders share the run."""
+        issued = self._issued(ctx, plan_id, decisions, holds, terminations)
+        directives = sandbox.replay_directives(self.runs.plans, ctx.now_s, issued, standing)
+        key = (
+            ctx.now_s,
+            tuple(sorted(directives.holds.items())),
+            tuple(sorted(directives.lines.items())),
+            tuple(sorted(directives.terminations.items())),
+        )
+        if self._settle_now != ctx.now_s:
+            self._settle_now, self._settled = ctx.now_s, {}
+        hit = self._settled.get(key)
+        if hit is not None:
+            return hit
+        start, end, how = ctx.now_s, ctx.now_s + self.horizon_s, self.settle
+        assert how is not None
+
+        def digest(_report: RunReport, sim: Sim) -> dict[str, float]:
+            return sandbox.settle(sim, self.day, start, end, how)
+
+        out = self._settled[key] = self.runs.submit(
+            "world", directives, end, f"{self.inst}-g3s-{issued.plan_id}", digest
+        )
+        return out
 
     def _greedy(
         self,
