@@ -106,6 +106,9 @@ The names are those the code already emits, so a producer copies them from the K
 | `F1_unplanned_stops` | Unplanned stops | |
 | `D1_median_conflict_lead_min` | Median conflict lead time | DSC-05: at least 15 min |
 | `D2_resolved_before_occurrence_pct` | Conflicts resolved before occurrence | DSC-04: at least 90 % |
+| `D16_alerted` | Conflicts (resolved or occurred) whose Monte Carlo P(conflict) reached `cd.p_conflict_threshold` (#232) | |
+| `D16_precision_pct` | Share of those that occurred in the ground truth | DSC-16: at least 80 % |
+| `D16_recall_pct` | Share of the conflicts that occurred whose P(conflict) reached the threshold | DSC-16: reported |
 | `H1_alerts_per_controller_hour` | Alerts per controller-hour | DSC-09: at most 6 |
 | `H2_flood_events` | Flood events | DSC-09: none |
 
