@@ -195,6 +195,7 @@ def evaluate(
                 "kpis": kpis,
                 "plans_verified": {"verified": verified, "built": built},
                 "d2_unaddressed": comp.get("d2_unaddressed"),
+                "d16_tracks": comp.get("d16_tracks"),
                 "notes": f"{NOTES[arm]} Window {summary.from_s / SECONDS_PER_HOUR:.2f}-"
                 f"{summary.to_s / SECONDS_PER_HOUR:.2f} h; "
                 f"executed {safety.get('head_on', 0)} head-on, {safety.get('deadlocks', 0)} deadlocks; "
@@ -312,6 +313,7 @@ def aggregate(per_seed: Mapping[int, list[dict[str, Any]]]) -> list[dict[str, An
             "notes": notes
             + (f" Over seeds {', '.join(map(str, ks))}: counts are sums." if len(ks) > 1 else ""),
             "d2_unaddressed": _sum_counts([by[k].get("d2_unaddressed") for k in ks]),
+            "d16_tracks": [p for k in ks for p in by[k].get("d16_tracks") or []] or None,
             "seeds": len(ks),
             "spread": spread,
             "per_seed": [{"seed": k, "kpis": by[k]["kpis"]} for k in ks],

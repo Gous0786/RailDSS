@@ -20,7 +20,7 @@ import statistics
 from typing import Any
 
 from raildss_dss import d2_causes
-from raildss_dss.conflict_kpi import gt_occurrence
+from raildss_dss.conflict_kpi import d16_pairs, gt_occurrence
 from raildss_dss.kpi import KpiReport
 from raildss_optimiser.greedy import GreedyDispatcher
 from raildss_orchestrator.loop import Disruption, Orchestrator, RunSummary
@@ -223,6 +223,7 @@ def with_loop(
         occurred = gt_occurrence(gt, dss.origin, world.register)
         threshold = float(world.register.value("cd.p_conflict_threshold"))  # DSC-16 (issue #232)
         comparison["conflicts"] = loop.conflict_log.kpis(occurred, to_s=to_s, p_threshold=threshold).as_dict()
+        comparison["d16_tracks"] = d16_pairs(loop.conflict_log, occurred, to_s)  # the threshold sweep
         comparison["d2_unaddressed"] = d2_causes.breakdown(  # why the occurred ones were not answered (#224)
             loop.conflict_log.outcomes(occurred, to_s=to_s)[1],
             loop.funnel.traces,

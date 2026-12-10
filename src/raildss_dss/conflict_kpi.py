@@ -199,6 +199,16 @@ class ConflictLog:
         )
 
 
+def d16_pairs(
+    log: ConflictLog, occurred: Callable[[Track], bool], to_s: float | None = None
+) -> list[list[float]]:
+    """[highest P(conflict), occurred (1) or resolved (0)] of every sampled conflict that resolved or
+    occurred (issue #232): what DSC-16's precision and recall are at any alert threshold."""
+    res, occ, _ = log.outcomes(occurred, to_s=to_s)
+    pairs = [[round(t.p_max, 3), 1.0] for t in occ if t.p_max is not None]
+    return pairs + [[round(t.p_max, 3), 0.0] for t in res if t.p_max is not None]
+
+
 def gt_occurrence(
     events: Sequence[Any], origin: dt.datetime, register: Register | None = None
 ) -> Callable[[Track], bool]:

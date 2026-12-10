@@ -98,6 +98,11 @@
           "description": "Issue #224: the conflicts that occurred in the loop window by the cause they went unaddressed (null for an arm without a loop; over several seeds, the sums). `occurred` is their total; `addressed` those with an order executed in time (not a cause).",
           "additionalProperties": { "type": "integer", "minimum": 0 }
         },
+        "d16_tracks": {
+          "type": ["array", "null"],
+          "description": "Issue #232: [highest Monte Carlo P(conflict), occurred 1 or resolved 0] of every sampled conflict that resolved or occurred in the loop window (over several seeds, all of them): DSC-16's precision and recall at any threshold.",
+          "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
+        },
         "notes": { "type": "string" },
         "seeds": { "type": "integer", "minimum": 1, "description": "How many seeds the row's KPIs are the mean of (issue #220)." },
         "spread": {
