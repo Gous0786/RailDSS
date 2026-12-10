@@ -214,7 +214,10 @@ def with_loop(
         occurred = gt_occurrence(gt, dss.origin, world.register)
         comparison["conflicts"] = loop.conflict_log.kpis(occurred, to_s=to_s).as_dict()
         comparison["d2_unaddressed"] = d2_causes.breakdown(  # why the occurred ones were not answered (#224)
-            loop.conflict_log.outcomes(occurred, to_s=to_s)[1], loop.funnel.traces
+            loop.conflict_log.outcomes(occurred, to_s=to_s)[1],
+            loop.funnel.traces,
+            loop.conflict_log.tracks,  # and why the too-late ones were (issue #225)
+            from_s,
         )
     comparison["alerts"] = loop.alert_log.kpis(from_s, to_s).as_dict()  # H1, H2 (DSC-09)
     if attribution:

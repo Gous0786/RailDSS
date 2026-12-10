@@ -7,7 +7,7 @@ import dataclasses
 
 from raildss_hitl.lifecycle import Status
 from raildss_optimiser.greedy import Decision, Hold
-from raildss_orchestrator.model import Candidate, window_actions
+from raildss_orchestrator.model import Candidate, PlanWindow, plan_window_actions, window_actions
 from raildss_params import load
 
 from .test_loop import MIN, NOW0, FakeConflict, g3, make
@@ -47,7 +47,9 @@ def test_the_plans_other_decisions_in_the_freeze_window_become_orders() -> None:
 def test_no_window_orders_with_the_cap_at_zero() -> None:
     reg = load()
     params = dict(reg.parameters)
-    params["opt.plan_orders"] = params["opt.plan_orders"].model_copy(update={"value": {"max_orders": 0}})
+    params["opt.plan_orders"] = params["opt.plan_orders"].model_copy(
+        update={"value": {"max_orders": 0, "decided_lookahead_min": 0}}
+    )
     orch, dss, _ = make([_plan()])
     orch.register = reg.model_copy(update={"parameters": params})
     orch.plan_orders_max = 0
@@ -68,3 +70,31 @@ def test_window_actions_are_the_plans_holds_and_lines_in_the_window_in_time_orde
     later = dataclasses.replace(plan.decisions[-1], dep_s=NOW0 + 5 * MIN)
     with_d = window_actions([*plan.decisions[:-1], later], plan.holds, (), NOW0, NOW0 + 10 * MIN)
     assert [a.run_id for a in with_d][-1] == "D"  # ordered by time
+
+
+def test_the_decided_trains_decisions_go_on_past_the_freeze_window() -> None:
+    """Issue #225: the trains of a decision ordered meet again further along the line; their plan decisions
+    go on to opt.plan_orders.decided_lookahead_min, the other trains' stop at the freeze window."""
+    plan = _plan()
+    later = [
+        *plan.decisions,
+        Decision("A", "S5", 1, NOW0 + 20 * MIN),  # the decided train, 20 min on
+        Decision("C", "S6", 1, NOW0 + 20 * MIN),  # another train, 20 min on: not carried
+    ]
+    window = PlanWindow((), NOW0, NOW0 + 10 * MIN, (("A", "S1"),), ("A",), NOW0 + 30 * MIN)
+    got = plan_window_actions(later, plan.holds, (), window)
+    assert [(a.run_id, a.station) for a in got] == [("C", "S3"), ("C", "S3"), ("A", "S5")]
+    assert PlanWindow.of_record(window.record()) == window
+    assert "decided" not in PlanWindow((), NOW0, NOW0 + 10 * MIN).record()  # #222's record is unchanged
+
+
+def test_the_loop_orders_the_decided_trains_further_decisions() -> None:
+    plan = _plan()
+    plan.decisions.append(Decision("A", "S5", 1, NOW0 + 20 * MIN))
+    orch, dss, _ = make([plan])
+    dss.script = {NOW0: [FakeConflict(2, ("A", "B"), "S1~S2")]}
+    cycle = orch.tick(NOW0)
+    assert cycle is not None
+    lines = orch.commitments()[1]
+    assert lines[("A", "S5")] == 1  # A's decision 20 min on: within the 30 min lookahead
+    assert ("D", "S4") not in lines  # D is no decision's train, and 40 min on

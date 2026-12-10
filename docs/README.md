@@ -73,6 +73,8 @@ lists its goals, critical path and exit criteria.
   ground truth (#222, M3-01); the SCN-09 A/B, four disruption families and the demo replay.
 - [Judging options over a horizon that matches A5](dss/judge-horizon.md) (#223, M3-A3): the settle horizon,
   predicted against realised gain on both horizons, the release-guard sweep and the latency A/B.
+- [D2: why conflicts come too late](dss/d2-too-late.md) (#225, M3-A5): the breakdown on top of #222/#223, the
+  too-late split, and the decided trains' lookahead before and after; [the breakdown](kpi/d2-unaddressed.md).
 - [CP-SAT latency spike](optimiser/cpsat-latency-spike.md) on the full section (the evidence for DR-0004).
 - [Latency on the full section and time-to-quality curves](optimiser/time-to-quality.md) (DSC-06, DSC-07), with [its reading and the REC-02 condition](optimiser/latency-reading.md).
 

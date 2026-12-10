@@ -105,3 +105,31 @@ def test_no_unaddressed_conflicts_names_no_largest_cause_and_a_tie_the_first_cau
 
 def test_the_required_lead_is_the_mean_acknowledgement_latency() -> None:
     assert d2.required_lead_s(load()) == 60.0  # hitl.sm_ack_latency_s 30..90 s
+
+
+def test_too_late_is_split_by_why_the_conflict_came_so_late() -> None:
+    """Issue #225: in progress at the loop's first tick, the same trains again after a decision at another
+    resource, or short notice. The detector dates an overlap that has begun at the current tick."""
+    start = 0.0
+    ongoing = C("ongoing", start, trains=("A", "B"), resource="ALM~KUK")  # under way at the first tick
+    decided = C("decided", 20 * MIN, trains=("C", "D"), resource="KUK~VZM")  # the loop released an option
+    again = C("again", 12 * MIN, trains=("C", "D"), resource="ALM~KPL")  # the same pair further along
+    sudden = C("sudden", 12 * MIN, trains=("E", "F"), resource="KPL~KTV")  # a new pair at short notice
+    log = ConflictLog(ORIGIN)
+    log.record(start, [ongoing, decided])
+    log.record(12 * MIN, [ongoing, decided, again, sudden])  # again and sudden: reported as they begin
+    log.record(25 * MIN, [ongoing, decided, again, sudden])
+    f = d2.Funnel(REQUIRED)
+    f.seen(ongoing.key, 0.0)
+    f.reached(decided.key, d2.S_RELEASED, 20 * MIN)
+    f.seen(again.key, 0.0)
+    f.seen(sudden.key, 0.0)
+    _, occurred, _ = log.outcomes()
+    counts = d2.breakdown(occurred, f.traces, log.tracks, start)
+    assert counts[d2.TOO_LATE] == 3 and counts[d2.OTHER] == 1
+    assert {k: counts[k] for k in d2.LATE_DETAIL} == {
+        d2.LATE_AT_START: 1,
+        d2.LATE_RECURRING: 1,
+        d2.LATE_SHORT: 1,
+    }
+    assert d2.LATE_AT_START not in d2.breakdown(occurred, f.traces)  # the split needs the tracks

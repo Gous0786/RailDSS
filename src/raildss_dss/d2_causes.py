@@ -19,12 +19,20 @@ cause                 meaning
 A conflict with an order executed before its predicted time counts as ``addressed``: the order was given and
 carried out, and the conflict occurred anyway (reported apart, it is not a loop failure).
 
-Pure functions and a recorder: the loop (``raildss_orchestrator.loop``) drives it, tests use synthetic logs.
+``too_late`` is split by why the conflict came so late (issue #225; :func:`too_late_detail`). The detector
+dates a conflict whose overlap has begun at the current tick, so its lead stays 0 while it lasts:
+
+=============================  ==========================================================================
+``late_in_progress_at_start``  reported at the loop's first tick: under way before the loop could act
+``late_recurring_pair``        its trains already met at another resource, in a conflict the loop
+                               released an option for: the same pair again, further along the line
+``late_short_notice``          the rest: first reported less than the required lead ahead
+=============================  ==========================================================================
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from raildss_params import Register
@@ -47,6 +55,15 @@ LABELS = {
     OTHER: "other",
 }
 ADDRESSED = "addressed"  # an order was executed in time and the conflict occurred anyway
+LATE_AT_START = "late_in_progress_at_start"
+LATE_RECURRING = "late_recurring_pair"
+LATE_SHORT = "late_short_notice"
+LATE_DETAIL = (LATE_AT_START, LATE_RECURRING, LATE_SHORT)
+LATE_LABELS = {
+    LATE_AT_START: "in progress at the loop's first tick",
+    LATE_RECURRING: "the same trains again, after a decision at another resource",
+    LATE_SHORT: "first reported less than the required lead ahead",
+}
 
 # the stages a conflict goes through in the loop, in order
 S_NOT_TARGETED, S_NO_VERIFIED, S_GUARD, S_RELEASED, S_ORDERED = range(5)
@@ -111,15 +128,49 @@ def classify(track: Track, trace: Trace | None) -> str:
     }[trace.stage]
 
 
-def breakdown(occurred: Iterable[Track], traces: Mapping[Key, Trace]) -> dict[str, int]:
+def breakdown(
+    occurred: Iterable[Track],
+    traces: Mapping[Key, Trace],
+    tracks: Sequence[Track] | None = None,
+    from_s: float | None = None,
+) -> dict[str, int]:
     """Counts per cause over the conflicts that occurred; ``occurred`` is their total, ``addressed`` those
-    with an order executed in time (not in any cause)."""
+    with an order executed in time (not in any cause). Given every track of the log and the loop's first
+    tick, ``too_late`` is split as well (:func:`too_late_detail`, the ``late_*`` keys)."""
     out = dict.fromkeys(CAUSES, 0) | {ADDRESSED: 0}
     total = 0
+    late: list[Track] = []
     for t in occurred:
-        out[classify(t, traces.get(t.key))] += 1
+        cause = classify(t, traces.get(t.key))
+        out[cause] += 1
         total += 1
+        if cause == TOO_LATE:
+            late.append(t)
     out["occurred"] = total
+    if tracks is not None and from_s is not None:
+        out |= too_late_detail(late, tracks, traces, from_s)
+    return out
+
+
+def too_late_detail(
+    late: Iterable[Track], tracks: Sequence[Track], traces: Mapping[Key, Trace], from_s: float
+) -> dict[str, int]:
+    """Why each too-late conflict came so late (issue #225): in progress at the loop's first tick
+    (``from_s``), a recurrence of trains the loop already released an option for at another resource, or
+    short notice."""
+    decided: dict[frozenset[str], list[float]] = {}
+    for t in tracks:
+        trace = traces.get(t.key)
+        if trace is not None and trace.stage >= S_RELEASED:
+            decided.setdefault(frozenset(t.trains), []).append(t.first_s)
+    out = dict.fromkeys(LATE_DETAIL, 0)
+    for t in late:
+        if t.first_s <= from_s:
+            out[LATE_AT_START] += 1
+        elif any(s < t.first_s for s in decided.get(frozenset(t.trains), ())):
+            out[LATE_RECURRING] += 1
+        else:
+            out[LATE_SHORT] += 1
     return out
 
 

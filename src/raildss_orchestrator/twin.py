@@ -60,11 +60,12 @@ from .model import (
     Observed,
     PlanContext,
     PlanSet,
+    PlanWindow,
     actions_for,
     judge_horizon,
     order_of,
+    plan_window_actions,
     rank_delta,
-    window_actions,
 )
 
 SECONDS_PER_MIN = 60
@@ -514,7 +515,9 @@ class TwinPlanner:
         # issue #223: what options are ranked by, and how far G3 and its baseline run on past the window
         self.rank_kpi, self.settle = judge_horizon(self.reg)
         self.freeze_s = float(self.reg.value("opt.freeze_window_min")) * SECONDS_PER_MIN
-        self.plan_orders_max = int(self.reg.value("opt.plan_orders")["max_orders"])
+        plan_orders = self.reg.value("opt.plan_orders")
+        self.plan_orders_max = int(plan_orders["max_orders"])
+        self.decided_lookahead_s = float(plan_orders["decided_lookahead_min"]) * SECONDS_PER_MIN
         self._settle_now: float | None = None
         self._settled: dict[tuple[Any, ...], Future[dict[str, float]]] = {}  # this cycle's settle runs
         self.inst = self.runs.inst
@@ -932,8 +935,9 @@ class TwinPlanner:
         terminations: Mapping[str, str] | None,
     ) -> sandbox.SandboxPlan:
         """What the loop issues of a plan if it is accepted (issue #223): the orders of the cycle's decisions
-        (``actions_for``), its decisions in the freeze window (#222, at most ``opt.plan_orders.max_orders``)
-        and the short-terminations of the decisions' trains. The rest of the plan is planned again by the next
+        (``actions_for``), its decisions in the freeze window (#222, at most ``opt.plan_orders.max_orders``;
+        the decisions' trains' on to ``decided_lookahead_min``, #225) and the short-terminations of the
+        decisions' trains. The rest of the plan is planned again by the next
         cycles; the day's A5 is made by what is issued (#221)."""
         ends = dict(terminations or {})
         targeted = {t for trains, _ in ctx.decisions for t in trains}
@@ -944,9 +948,16 @@ class TwinPlanner:
             if a.run_id not in ends
         ]
         taken = {(a.run_id, a.station) for a in acts}
-        acts += window_actions(decisions, holds, ends, ctx.now_s, ctx.now_s + self.freeze_s, taken)[
-            : self.plan_orders_max
-        ]
+        lookahead = self.decided_lookahead_s > 0  # issue #225: the decisions' trains, on to the lookahead
+        window = PlanWindow(
+            (),
+            ctx.now_s,
+            ctx.now_s + self.freeze_s,
+            tuple(sorted(taken)),
+            tuple(sorted({a.run_id for a in acts})) if lookahead else (),
+            ctx.now_s + self.decided_lookahead_s if lookahead else None,
+        )
+        acts += plan_window_actions(decisions, holds, ends, window)[: self.plan_orders_max]
         return sandbox.SandboxPlan(
             plan_id=f"{plan_id}-issued",
             holds=[
