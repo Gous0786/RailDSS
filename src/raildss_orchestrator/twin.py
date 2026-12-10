@@ -227,6 +227,13 @@ class TwinDss:
         self.feed = TwinFeed(world, day, profile, until_s)
         self.feed.load(self._directives({}, {}))
         self._alerts_seen = 0
+        # issue #239: unplanned special trains of the world, each announced to the DSS (its path and class)
+        # dss.special_train_notice_min before it enters
+        notice_s = float(reg.value("dss.special_train_notice_min")) * SECONDS_PER_MIN
+        self.specials = [
+            (p, p.entry_s - notice_s) for p in world.extra_plans if p.run_id.endswith(f"@{day.isoformat()}")
+        ]
+        self.announced: set[str] = set()
 
     def _on_event(self, event: EventEnvelope) -> None:
         """DS-3 takes the event; a station call is also kept, late or not, to check the orders by."""
@@ -267,8 +274,17 @@ class TwinDss:
     ) -> None:
         self.feed.load(self._directives(holds, lines, terminations))
 
+    def _announce(self, now_s: float) -> None:
+        """Tell the DSS of every special train announced by ``now_s`` (issue #239)."""
+        for plan, at_s in self.specials:
+            run_id = token(plan.run_id)
+            if at_s <= now_s and run_id not in self.announced:
+                self.directory.add_path(run_id, [n.op for n in plan.nodes], plan.category)
+                self.announced.add(run_id)
+
     def advance(self, now_s: float) -> DssView:
         now = self.origin + dt.timedelta(seconds=now_s)
+        self._announce(now_s)
         self.feed.pump(self.ingestor, now)
         snap = self.estimator.snapshot(now)
         preds = self.predictor.predict(self.estimator, now)

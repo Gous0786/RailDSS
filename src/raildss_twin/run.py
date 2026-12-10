@@ -36,6 +36,8 @@ class World:
     layout: Layout
     timing: Timing
     register: Register
+    # issue #239: unplanned trains a scenario inserts (SCN-11's special train), added to their day's plans
+    extra_plans: tuple[Plan, ...] = ()
 
 
 def load_world(network_version: str | None = None, register: Register | None = None) -> World:
@@ -61,7 +63,8 @@ def plans_for(
         frt, bad_frt, inst_day = freight_plans(world.tables, world.layout, world.timing, inst)
         if inst_day != day:
             raise ValueError(f"day instance {inst} is for {inst_day}, not {day}")
-        plans = sorted(pax + frt, key=lambda p: (p.entry_s, p.run_id))
+        extra = [p for p in world.extra_plans if p.run_id.endswith(f"@{day.isoformat()}")]
+        plans = sorted(pax + frt + extra, key=lambda p: (p.entry_s, p.run_id))
         hit = _PLANS[key] = (world, plans, bad_pax + bad_frt)
     return list(hit[1]), list(hit[2]), inst
 

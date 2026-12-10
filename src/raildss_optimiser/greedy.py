@@ -126,7 +126,9 @@ class GreedyDispatcher:
     def weight(self, plan: Plan, classes: Mapping[str, str]) -> float:
         if plan.kind == "freight":
             return self.weights.get("freight_other", 1.0)
-        return self.weights.get(classes.get(plan.run_id.partition("@")[0], "passenger"), 1.0)
+        # a train with no WTT service (SCN-11's special train, issue #239) is weighted by its own class
+        fallback = plan.category or "passenger"
+        return self.weights.get(classes.get(plan.run_id.partition("@")[0], fallback), 1.0)
 
     def priorities(self, plans: Iterable[Plan]) -> dict[str, int]:
         """Request priority per run id: lower is served first (simpy), so minus the weight."""
