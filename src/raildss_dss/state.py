@@ -125,6 +125,14 @@ class PlanDirectory:
         self.paths[run_id] = self._block_stations([p.op_code for p in points])
         return self.paths[run_id]
 
+    def add_path(self, run_id: str, stations: list[str], priority_class: str) -> None:
+        """An unplanned train announced to the DSS (issue #239, a path request on ``ops.disruptions``): its
+        block stations in order and its policy class; it has no booked times."""
+        self.paths[run_id] = self._block_stations(stations)
+        classes: dict[str, str] = getattr(self, "_class", {})
+        classes[run_id.partition("@")[0]] = priority_class
+        self._class = classes
+
     def priority_class(self, run_id: str) -> str:
         """Policy class of a run (``policy.weights`` keys); freight loads have no timetable slot."""
         if "@" in run_id:

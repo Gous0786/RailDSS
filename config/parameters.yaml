@@ -813,6 +813,14 @@ parameters:
     bounds: {low: 60, high: 180}
     valid_from: 2026-11-08
     notes: OD-25 decided with the recommended default (H = 120 min, configurable 60-180).
+  - key: dss.special_train_notice_min
+    value: 30
+    unit: min
+    source: "issue #239 (SCN-11): an unplanned special train's path request reaches the DSS before it enters"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-10
+    notes: "The DSS learns an unplanned special train's path and class (a path request on ops.disruptions) this long before it enters the section; before that it is not in the DSS's plan directory, so neither predicted nor in conflict detection. The twin runs it from its entry in every arm."
   - key: cd.urgent_lead_min
     value: 15
     unit: min
