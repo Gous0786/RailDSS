@@ -75,6 +75,8 @@ lists its goals, critical path and exit criteria.
   predicted against realised gain on both horizons, the release-guard sweep and the latency A/B.
 - [D2: why conflicts come too late](dss/d2-too-late.md) (#225, M3-A5): the breakdown on top of #222/#223, the
   too-late split, and the decided trains' lookahead before and after; [the breakdown](kpi/d2-unaddressed.md).
+- [Monte Carlo P(conflict) and the alert threshold](dss/p-conflict.md) (#232, M3-D2, DSC-16): the threshold
+  calibrated on 10 scenarios and checked on 13 held out.
 - [CP-SAT latency spike](optimiser/cpsat-latency-spike.md) on the full section (the evidence for DR-0004).
 - [Latency on the full section and time-to-quality curves](optimiser/time-to-quality.md) (DSC-06, DSC-07), with [its reading and the REC-02 condition](optimiser/latency-reading.md).
 

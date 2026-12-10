@@ -1,0 +1,481 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+ae58233a4413",
+  "scenario_set": "SCN-15",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-12 SCN-13 SCN-14 SCN-15 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir docs/kpi/p-conflict",
+  "generated_on": "2026-12-10",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min.",
+  "planner_commit": "f06b12a-dirty",
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-15",
+   "title": "Cascading failures: TSR followed by a freight loco failure",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 77.0,
+    "A2_lop_count": 23.0,
+    "A4_mean_arrival_delay_min": 11.98,
+    "A4_max_arrival_delay_min": 112.05,
+    "A5_weighted_delay_train_min": 21289.52,
+    "A6_mean_exit_delay_min": 11.69,
+    "A6_median_exit_delay_min": 3.32,
+    "A6_p90_exit_delay_min": 48.41,
+    "A9_mean_time_lost_min": 13.39,
+    "B1_trains_exited": 191.0,
+    "C1_freight_speed_kmh": 20.12,
+    "C2_freight_detention_h": 231.41,
+    "F1_unplanned_stops": 521.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-15",
+   "title": "Cascading failures: TSR followed by a freight loco failure",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 77.0,
+    "A2_lop_count": 23.0,
+    "A4_mean_arrival_delay_min": 11.88,
+    "A4_max_arrival_delay_min": 102.45,
+    "A5_weighted_delay_train_min": 21066.75,
+    "A6_mean_exit_delay_min": 11.51,
+    "A6_median_exit_delay_min": 3.32,
+    "A6_p90_exit_delay_min": 48.41,
+    "A9_mean_time_lost_min": 13.21,
+    "B1_trains_exited": 191.0,
+    "C1_freight_speed_kmh": 20.23,
+    "C2_freight_detention_h": 229.25,
+    "F1_unplanned_stops": 511.0,
+    "D1_median_conflict_lead_min": 42.6,
+    "D2_resolved_before_occurrence_pct": 64.95,
+    "D16_alerted": 49.0,
+    "D16_precision_pct": 69.39,
+    "D16_recall_pct": 100.0,
+    "H1_alerts_per_controller_hour": 10.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 21,
+    "built": 37
+   },
+   "d2_unaddressed": {
+    "not_targeted": 14,
+    "no_change_guard": 7,
+    "no_verified_option": 2,
+    "too_late": 11,
+    "order_not_executed": 0,
+    "other": 0,
+    "addressed": 0,
+    "occurred": 34,
+    "late_in_progress_at_start": 7,
+    "late_recurring_pair": 0,
+    "late_short_notice": 4
+   },
+   "d16_tracks": [
+    [
+     0.55,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.55,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.6,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.8,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.6,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ]
+   ],
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks; 9 recommendations accepted, 40 orders issued."
+  }
+ ]
+}

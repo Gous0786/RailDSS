@@ -1,0 +1,661 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+69d9b6384ec4",
+  "scenario_set": "SCN-20",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-20 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir docs/kpi/p-conflict",
+  "generated_on": "2026-12-10",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min. Seeds 0 (seed k: the scenario's seed + k, the twin's default seed + k); KPIs are means over the seeds, with their spread and per-seed values; counts in the notes are sums.",
+  "seeds": [
+   0
+  ],
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-20",
+   "title": "Planned line block on DUSI-CHE (maintenance corridor) with overrun",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 77.22,
+    "A2_lop_count": 18.0,
+    "A4_mean_arrival_delay_min": 8.29,
+    "A4_max_arrival_delay_min": 99.71,
+    "A5_weighted_delay_train_min": 19394.13,
+    "A6_mean_exit_delay_min": 9.6,
+    "A6_median_exit_delay_min": 2.29,
+    "A6_p90_exit_delay_min": 40.36,
+    "A9_mean_time_lost_min": 11.22,
+    "B1_trains_exited": 175.0,
+    "C1_freight_speed_kmh": 19.38,
+    "C2_freight_detention_h": 233.61,
+    "F1_unplanned_stops": 411.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support.",
+   "d2_unaddressed": null,
+   "d16_tracks": null,
+   "seeds": 1,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     77.22,
+     77.22
+    ],
+    "A2_lop_count": [
+     18.0,
+     18.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     8.29,
+     8.29
+    ],
+    "A4_max_arrival_delay_min": [
+     99.71,
+     99.71
+    ],
+    "A5_weighted_delay_train_min": [
+     19394.13,
+     19394.13
+    ],
+    "A6_mean_exit_delay_min": [
+     9.6,
+     9.6
+    ],
+    "A6_median_exit_delay_min": [
+     2.29,
+     2.29
+    ],
+    "A6_p90_exit_delay_min": [
+     40.36,
+     40.36
+    ],
+    "A9_mean_time_lost_min": [
+     11.22,
+     11.22
+    ],
+    "B1_trains_exited": [
+     175.0,
+     175.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.38,
+     19.38
+    ],
+    "C2_freight_detention_h": [
+     233.61,
+     233.61
+    ],
+    "F1_unplanned_stops": [
+     411.0,
+     411.0
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 77.22,
+      "A2_lop_count": 18.0,
+      "A4_mean_arrival_delay_min": 8.29,
+      "A4_max_arrival_delay_min": 99.71,
+      "A5_weighted_delay_train_min": 19394.13,
+      "A6_mean_exit_delay_min": 9.6,
+      "A6_median_exit_delay_min": 2.29,
+      "A6_p90_exit_delay_min": 40.36,
+      "A9_mean_time_lost_min": 11.22,
+      "B1_trains_exited": 175.0,
+      "C1_freight_speed_kmh": 19.38,
+      "C2_freight_detention_h": 233.61,
+      "F1_unplanned_stops": 411.0,
+      "D1_median_conflict_lead_min": null,
+      "D2_resolved_before_occurrence_pct": null,
+      "D16_alerted": null,
+      "D16_precision_pct": null,
+      "D16_recall_pct": null,
+      "H1_alerts_per_controller_hour": null,
+      "H2_flood_events": null
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "SCN-20",
+   "title": "Planned line block on DUSI-CHE (maintenance corridor) with overrun",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 74.68,
+    "A2_lop_count": 20.0,
+    "A4_mean_arrival_delay_min": 8.45,
+    "A4_max_arrival_delay_min": 99.71,
+    "A5_weighted_delay_train_min": 19105.0,
+    "A6_mean_exit_delay_min": 9.59,
+    "A6_median_exit_delay_min": 2.78,
+    "A6_p90_exit_delay_min": 30.61,
+    "A9_mean_time_lost_min": 11.21,
+    "B1_trains_exited": 175.0,
+    "C1_freight_speed_kmh": 19.67,
+    "C2_freight_detention_h": 227.84,
+    "F1_unplanned_stops": 440.0,
+    "D1_median_conflict_lead_min": 36.3,
+    "D2_resolved_before_occurrence_pct": 55.91,
+    "D16_alerted": 47.0,
+    "D16_precision_pct": 68.09,
+    "D16_recall_pct": 78.05,
+    "H1_alerts_per_controller_hour": 12.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 38,
+    "built": 52
+   },
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 10.75-11.25 h; executed 0 head-on, 0 deadlocks; 8 recommendations accepted, 34 orders issued.",
+   "d2_unaddressed": {
+    "not_targeted": 23,
+    "no_change_guard": 6,
+    "no_verified_option": 2,
+    "too_late": 10,
+    "order_not_executed": 0,
+    "other": 0,
+    "addressed": 0,
+    "occurred": 41,
+    "late_in_progress_at_start": 6,
+    "late_recurring_pair": 0,
+    "late_short_notice": 4
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.6,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     0.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     0.6,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.55,
+     1.0
+    ],
+    [
+     0.45,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.95,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.6,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.8,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "seeds": 1,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     74.68,
+     74.68
+    ],
+    "A2_lop_count": [
+     20.0,
+     20.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     8.45,
+     8.45
+    ],
+    "A4_max_arrival_delay_min": [
+     99.71,
+     99.71
+    ],
+    "A5_weighted_delay_train_min": [
+     19105.0,
+     19105.0
+    ],
+    "A6_mean_exit_delay_min": [
+     9.59,
+     9.59
+    ],
+    "A6_median_exit_delay_min": [
+     2.78,
+     2.78
+    ],
+    "A6_p90_exit_delay_min": [
+     30.61,
+     30.61
+    ],
+    "A9_mean_time_lost_min": [
+     11.21,
+     11.21
+    ],
+    "B1_trains_exited": [
+     175.0,
+     175.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.67,
+     19.67
+    ],
+    "C2_freight_detention_h": [
+     227.84,
+     227.84
+    ],
+    "F1_unplanned_stops": [
+     440.0,
+     440.0
+    ],
+    "D1_median_conflict_lead_min": [
+     36.3,
+     36.3
+    ],
+    "D2_resolved_before_occurrence_pct": [
+     55.91,
+     55.91
+    ],
+    "D16_alerted": [
+     47.0,
+     47.0
+    ],
+    "D16_precision_pct": [
+     68.09,
+     68.09
+    ],
+    "D16_recall_pct": [
+     78.05,
+     78.05
+    ],
+    "H1_alerts_per_controller_hour": [
+     12.0,
+     12.0
+    ],
+    "H2_flood_events": [
+     0.0,
+     0.0
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 74.68,
+      "A2_lop_count": 20.0,
+      "A4_mean_arrival_delay_min": 8.45,
+      "A4_max_arrival_delay_min": 99.71,
+      "A5_weighted_delay_train_min": 19105.0,
+      "A6_mean_exit_delay_min": 9.59,
+      "A6_median_exit_delay_min": 2.78,
+      "A6_p90_exit_delay_min": 30.61,
+      "A9_mean_time_lost_min": 11.21,
+      "B1_trains_exited": 175.0,
+      "C1_freight_speed_kmh": 19.67,
+      "C2_freight_detention_h": 227.84,
+      "F1_unplanned_stops": 440.0,
+      "D1_median_conflict_lead_min": 36.3,
+      "D2_resolved_before_occurrence_pct": 55.91,
+      "D16_alerted": 47.0,
+      "D16_precision_pct": 68.09,
+      "D16_recall_pct": 78.05,
+      "H1_alerts_per_controller_hour": 12.0,
+      "H2_flood_events": 0.0
+     }
+    }
+   ]
+  }
+ ]
+}

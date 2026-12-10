@@ -76,6 +76,9 @@
             "F1_unplanned_stops": { "$ref": "#/$defs/number_or_null" },
             "D1_median_conflict_lead_min": { "$ref": "#/$defs/number_or_null", "description": "Median conflict lead time, min (DSC-05, at least 15)." },
             "D2_resolved_before_occurrence_pct": { "$ref": "#/$defs/number_or_null", "description": "Conflicts resolved before occurrence, % (DSC-04, at least 90)." },
+            "D16_alerted": { "$ref": "#/$defs/number_or_null", "description": "Conflicts whose Monte Carlo P(conflict) reached cd.p_conflict_threshold, of those that resolved or occurred (issue #232)." },
+            "D16_precision_pct": { "$ref": "#/$defs/number_or_null", "description": "Share of those that occurred in the ground truth, % (DSC-16, at least 80)." },
+            "D16_recall_pct": { "$ref": "#/$defs/number_or_null", "description": "Share of the conflicts that occurred that reached the threshold, % (DSC-16, reported)." },
             "H1_alerts_per_controller_hour": { "$ref": "#/$defs/number_or_null", "description": "Alerts per controller-hour (DSC-09, at most 6)." },
             "H2_flood_events": { "$ref": "#/$defs/number_or_null", "description": "Flood events (DSC-09, none)." }
           }
@@ -94,6 +97,11 @@
           "type": ["object", "null"],
           "description": "Issue #224: the conflicts that occurred in the loop window by the cause they went unaddressed (null for an arm without a loop; over several seeds, the sums). `occurred` is their total; `addressed` those with an order executed in time (not a cause).",
           "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "d16_tracks": {
+          "type": ["array", "null"],
+          "description": "Issue #232: [highest Monte Carlo P(conflict), occurred 1 or resolved 0] of every sampled conflict that resolved or occurred in the loop window (over several seeds, all of them): DSC-16's precision and recall at any threshold.",
+          "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 }
         },
         "notes": { "type": "string" },
         "seeds": { "type": "integer", "minimum": 1, "description": "How many seeds the row's KPIs are the mean of (issue #220)." },

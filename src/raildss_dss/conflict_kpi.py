@@ -73,6 +73,7 @@ class Track:
     last_s: float  # last tick it was reported
     predicted_s: float  # predicted occurrence at the last tick it was reported
     ended_s: float | None = None  # first tick it was not reported any more
+    p_max: float | None = None  # highest Monte Carlo P(conflict) while reported (#232; None: unsampled)
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,11 @@ class ConflictKpis:
     open: int
     d2_resolved_share_pct: float | None  # None: nothing resolved or occurred yet
     near: int
+    # DSC-16 (issue #232): of the conflicts that resolved or occurred, those whose P(conflict) reached the
+    # alert threshold; precision = the share of them that occurred, recall = the occurred ones' share alerted
+    d16_alerted: int | None = None
+    d16_precision_pct: float | None = None
+    d16_recall_pct: float | None = None
 
     def as_dict(self) -> dict[str, float | int | None]:
         return {
@@ -94,6 +100,9 @@ class ConflictKpis:
             "occurred": self.occurred,
             "open": self.open,
             "near": self.near,
+            "D16_alerted": self.d16_alerted,
+            "D16_precision_pct": self.d16_precision_pct,
+            "D16_recall_pct": self.d16_recall_pct,
         }
 
 
@@ -126,6 +135,9 @@ class ConflictLog:
             else:
                 track.last_s, track.predicted_s = now_s, predicted
                 track.near = track.near and c.near  # near only while it has never been a firm prediction
+            p = getattr(c, "p_conflict", None)
+            if p is not None:
+                track.p_max = p if track.p_max is None else max(track.p_max, p)
         for key in [k for k in self._live if k not in seen]:
             self._live.pop(key).ended_s = now_s
 
@@ -154,12 +166,27 @@ class ConflictLog:
         occurred: Callable[[Track], bool] | None = None,
         *,
         to_s: float | None = None,
+        p_threshold: float | None = None,
     ) -> ConflictKpis:
-        """D1 and D2 of the run so far. ``occurred`` is the ground-truth check (None: log only)."""
+        """D1 and D2 of the run so far. ``occurred`` is the ground-truth check (None: log only). With
+        ``p_threshold`` and sampled P(conflict), DSC-16's precision and recall at that threshold."""
         res, occ_t, open_t = self.outcomes(occurred, to_s=to_s)
         resolved, occ, open_ = len(res), len(occ_t), len(open_t)
         leads = [max(0.0, t.lead_s) for t in self.tracks]  # already in progress: lead 0
         decided = resolved + occ
+        d16: dict[str, Any] = {}
+        sampled = [t for t in res + occ_t if t.p_max is not None]
+        if p_threshold is not None and sampled:
+            alerted = [t for t in sampled if (t.p_max or 0.0) >= p_threshold]
+            hits = [t for t in alerted if t in occ_t]
+            occurred_sampled = [t for t in occ_t if t.p_max is not None]
+            d16 = {
+                "d16_alerted": len(alerted),
+                "d16_precision_pct": round(100 * len(hits) / len(alerted), 2) if alerted else None,
+                "d16_recall_pct": (
+                    round(100 * len(hits) / len(occurred_sampled), 2) if occurred_sampled else None
+                ),
+            }
         return ConflictKpis(
             conflicts=len(self.tracks),
             d1_median_lead_min=round(statistics.median(leads) / SECONDS_PER_MINUTE, 1) if leads else None,
@@ -168,7 +195,18 @@ class ConflictLog:
             open=open_,
             d2_resolved_share_pct=round(100 * resolved / decided, 2) if decided else None,
             near=sum(t.near for t in self.tracks),
+            **d16,
         )
+
+
+def d16_pairs(
+    log: ConflictLog, occurred: Callable[[Track], bool], to_s: float | None = None
+) -> list[list[float]]:
+    """[highest P(conflict), occurred (1) or resolved (0)] of every sampled conflict that resolved or
+    occurred (issue #232): what DSC-16's precision and recall are at any alert threshold."""
+    res, occ, _ = log.outcomes(occurred, to_s=to_s)
+    pairs = [[round(t.p_max, 3), 1.0] for t in occ if t.p_max is not None]
+    return pairs + [[round(t.p_max, 3), 0.0] for t in res if t.p_max is not None]
 
 
 def gt_occurrence(

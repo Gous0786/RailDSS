@@ -1,0 +1,404 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+69d9b6384ec4",
+  "scenario_set": "SCN-03",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-02 SCN-03 SCN-04 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir docs/kpi/p-conflict",
+  "generated_on": "2026-12-10",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min.",
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-03",
+   "title": "TSR on VZM-PSA shifting the precedence station",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 64.37,
+    "A2_lop_count": 31.0,
+    "A4_mean_arrival_delay_min": 20.31,
+    "A4_max_arrival_delay_min": 214.7,
+    "A5_weighted_delay_train_min": 27625.18,
+    "A6_mean_exit_delay_min": 25.56,
+    "A6_median_exit_delay_min": 4.17,
+    "A6_p90_exit_delay_min": 82.92,
+    "A9_mean_time_lost_min": 27.22,
+    "B1_trains_exited": 176.0,
+    "C1_freight_speed_kmh": 19.38,
+    "C2_freight_detention_h": 242.47,
+    "F1_unplanned_stops": 559.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-03",
+   "title": "TSR on VZM-PSA shifting the precedence station",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 64.37,
+    "A2_lop_count": 31.0,
+    "A4_mean_arrival_delay_min": 19.41,
+    "A4_max_arrival_delay_min": 214.7,
+    "A5_weighted_delay_train_min": 26921.36,
+    "A6_mean_exit_delay_min": 24.39,
+    "A6_median_exit_delay_min": 4.17,
+    "A6_p90_exit_delay_min": 77.41,
+    "A9_mean_time_lost_min": 26.05,
+    "B1_trains_exited": 176.0,
+    "C1_freight_speed_kmh": 19.53,
+    "C2_freight_detention_h": 239.18,
+    "F1_unplanned_stops": 567.0,
+    "D1_median_conflict_lead_min": 32.0,
+    "D2_resolved_before_occurrence_pct": 65.38,
+    "D16_alerted": 43.0,
+    "D16_precision_pct": 60.47,
+    "D16_recall_pct": 96.3,
+    "H1_alerts_per_controller_hour": 10.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 40,
+    "built": 47
+   },
+   "d2_unaddressed": {
+    "not_targeted": 3,
+    "no_change_guard": 3,
+    "no_verified_option": 0,
+    "too_late": 12,
+    "order_not_executed": 8,
+    "other": 1,
+    "addressed": 0,
+    "occurred": 27,
+    "late_in_progress_at_start": 5,
+    "late_recurring_pair": 2,
+    "late_short_notice": 5
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     0.55,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.5,
+     1.0
+    ],
+    [
+     0.6,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.9,
+     0.0
+    ],
+    [
+     0.75,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.55,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.6,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 8.75-9.25 h; executed 0 head-on, 0 deadlocks; 36 recommendations accepted, 100 orders issued."
+  }
+ ]
+}
