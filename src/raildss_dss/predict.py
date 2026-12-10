@@ -48,7 +48,8 @@ if TYPE_CHECKING:
 SECONDS_PER_MINUTE = 60
 KMH_PER_MPS = 3.6
 M_PER_KM = 1000
-P50_COL, P90_COL = 2, 3  # columns of an activity (u, v, P50 s, P90 s)
+P50_COL, P90_COL = 2, 3  # columns of an activity (u, v, P50 s, P90 s, P10 s)
+P10_COL = P90_COL + 1
 P10, P50, P90 = 0.1, 0.5, 0.9  # the quantile levels of the tables
 EVAL_DOC = REPO / "docs" / "dss" / "eta-evaluation.md"
 
@@ -406,9 +407,58 @@ class Predictor:
     def predict(
         self, estimator: StateEstimator, t: dt.datetime, orderings: Sequence[Ordering] = ()
     ) -> list[EventPrediction]:
+        nodes, edges = self._graph(estimator, t, orderings)
+        return self._events(nodes, _longest(nodes, edges, P50_COL), _longest(nodes, edges, P90_COL), t)
+
+    def sample(
+        self,
+        estimator: StateEstimator,
+        t: dt.datetime,
+        n: int,
+        seed: int,
+        orderings: Sequence[Ordering] = (),
+    ) -> list[list[EventPrediction]]:
+        """``n`` trajectories drawn from DS-4's distributions (issue #232, Monte Carlo): every activity and
+        release takes a value of its quantile function (:func:`draw`, through its P10, P50 and P90) at a
+        uniform draw seeded by ``seed`` and the sample; the event times are their longest paths. In each,
+        ETA P50 and P90 are the sampled time."""
+        nodes, edges = self._graph(estimator, t, orderings)
+        out = []
+        for k in range(n):
+            rng = random.Random(f"raildss-mc/{seed}/{k}")
+            releases = [
+                draw(rng.random(), max(0.0, 2 * x.release[0] - x.release[1]), *x.release) for x in nodes
+            ]
+            weights = [draw(rng.random(), e[P10_COL], e[P50_COL], e[P90_COL]) for e in edges]
+            times = _propagate(len(nodes), edges, weights, releases)
+            out.append(self._events(nodes, times, times, t))
+        return out
+
+    def _events(
+        self, nodes: list[_Node], p50: list[float], p90: list[float], t: dt.datetime
+    ) -> list[EventPrediction]:
+        limit = self.horizon.total_seconds()
+        return [
+            EventPrediction(
+                n.run_id,
+                n.station,
+                n.kind,
+                t + dt.timedelta(seconds=p50[k]),
+                t + dt.timedelta(seconds=p90[k]),
+                n.booked,
+                n.stale,
+            )
+            for k, n in enumerate(nodes)
+            if p50[k] <= limit
+        ]
+
+    def _graph(
+        self, estimator: StateEstimator, t: dt.datetime, orderings: Sequence[Ordering]
+    ) -> tuple[list[_Node], list[tuple[int, int, float, float, float]]]:
+        """The event-activity graph of every train in the horizon under ``orderings``."""
         snap = estimator.snapshot(t)
         nodes: list[_Node] = []
-        edges: list[tuple[int, int, float, float]] = []  # u, v, P50 s, P90 s
+        edges: list[tuple[int, int, float, float, float]] = []  # u, v, P50 s, P90 s, P10 s
         index: dict[tuple[str, str, str], int] = {}
 
         def node(run_id: str, station: str, kind: str, release: tuple[float, float], stale: bool) -> int:
@@ -495,7 +545,7 @@ class Predictor:
                     i += 1
                     here = path[i]
                     nxt = node(st.run_id, here, "ARR", (0.0, 0.0), st.stale)
-                edges.append((prev, nxt, q.p50, q.p90))
+                edges.append((prev, nxt, q.p50, q.p90, q.p10))
                 clock += q.p50
                 prev, kind = nxt, nodes[nxt].kind
         for o in orderings:
@@ -505,23 +555,8 @@ class Predictor:
             left_block = index.get((token(o.first), ends[1], "ARR"))
             enter_block = index.get((token(o.second), ends[0], "DEP"))
             if left_block is not None and enter_block is not None:
-                edges.append((left_block, enter_block, 0.0, 0.0))
-        p50 = _longest(nodes, edges, P50_COL)
-        p90 = _longest(nodes, edges, P90_COL)
-        limit = self.horizon.total_seconds()
-        return [
-            EventPrediction(
-                n.run_id,
-                n.station,
-                n.kind,
-                t + dt.timedelta(seconds=p50[k]),
-                t + dt.timedelta(seconds=p90[k]),
-                n.booked,
-                n.stale,
-            )
-            for k, n in enumerate(nodes)
-            if p50[k] <= limit
-        ]
+                edges.append((left_block, enter_block, 0.0, 0.0, 0.0))
+        return nodes, edges
 
 
 class DegradedPredictor(Predictor):
@@ -558,22 +593,59 @@ class DegradedPredictor(Predictor):
     def predict(
         self, estimator: StateEstimator, t: dt.datetime, orderings: Sequence[Ordering] = ()
     ) -> list[EventPrediction]:
+        return self._degrade(super().predict(estimator, t, orderings), t)
+
+    def sample(
+        self,
+        estimator: StateEstimator,
+        t: dt.datetime,
+        n: int,
+        seed: int,
+        orderings: Sequence[Ordering] = (),
+    ) -> list[list[EventPrediction]]:
+        """The Monte Carlo trajectories with the same per-event error as :meth:`predict` (issue #232)."""
+        return [self._degrade(s, t) for s in super().sample(estimator, t, n, seed, orderings)]
+
+    def _degrade(self, events: Sequence[EventPrediction], t: dt.datetime) -> list[EventPrediction]:
         out = []
-        for e in super().predict(estimator, t, orderings):
+        for e in events:
             shift = dt.timedelta(seconds=self._shift_s(e, (e.eta_p50 - t).total_seconds()))
             p50 = max(t, e.eta_p50 + shift)
             out.append(dataclasses.replace(e, eta_p50=p50, eta_p90=max(p50, e.eta_p90 + shift)))
         return out
 
 
-def _longest(nodes: list[_Node], edges: list[tuple[int, int, float, float]], col: int) -> list[float]:
+def draw(u: float, p10: float, p50: float, p90: float) -> float:
+    """The value at ``u`` of the quantile function through (0.1, P10), (0.5, P50) and (0.9, P90), linear in
+    between and continued with the end slopes below P10 and above P90; never negative (issue #232)."""
+    if u <= P50:
+        q = p10 + (u - P10) * (p50 - p10) / (P50 - P10)
+    else:
+        q = p50 + (u - P50) * (p90 - p50) / (P90 - P50)
+    return max(0.0, q)
+
+
+def _longest(
+    nodes: list[_Node], edges: Sequence[tuple[int, int, float, float, float]], col: int
+) -> list[float]:
     """Earliest event times: longest path from the releases over the activity durations in column ``col``."""
+    releases = [n.release[0] if col == P50_COL else n.release[1] for n in nodes]
+    return _propagate(len(nodes), edges, [float(e[col]) for e in edges], releases)
+
+
+def _propagate(
+    n: int,
+    edges: Sequence[tuple[int, int, float, float, float]],
+    weights: Sequence[float],
+    releases: list[float],
+) -> list[float]:
+    """Longest path from ``releases`` over the edges with ``weights`` (one per edge, in order)."""
     out_edges: dict[int, list[tuple[int, float]]] = defaultdict(list)
-    indeg = [0] * len(nodes)
-    for e in edges:
-        out_edges[e[0]].append((e[1], float(e[col])))
+    indeg = [0] * n
+    for e, w in zip(edges, weights, strict=True):
+        out_edges[e[0]].append((e[1], w))
         indeg[e[1]] += 1
-    time = [n.release[0] if col == P50_COL else n.release[1] for n in nodes]
+    time = list(releases)
     ready = [k for k, d in enumerate(indeg) if d == 0]
     done = 0
     while ready:
@@ -584,7 +656,7 @@ def _longest(nodes: list[_Node], edges: list[tuple[int, int, float, float]], col
             indeg[v] -= 1
             if indeg[v] == 0:
                 ready.append(v)
-    if done != len(nodes):
+    if done != n:
         raise CycleError("the plan orderings and train paths form a cycle")
     return time
 

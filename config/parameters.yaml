@@ -834,6 +834,15 @@ parameters:
     status: SA
     owner: dss
     valid_from: 2026-11-03
+    notes: "A P2 or P3 conflict alerts only once its Monte Carlo P(conflict) (cd.monte_carlo) reaches this; P1 conflicts always alert (issue #232). DSC-16 precision and recall are measured at it."
+  - key: cd.monte_carlo
+    value: {samples: 20, seed: 0}
+    unit: count
+    source: "spec DS-5, DSC-16 (issue #232): Monte Carlo P(conflict)"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-10
+    notes: "Each DSS tick with conflicts, DS-4 draws this many trajectories from its process-time distributions (each activity at its P10/P50/P90 quantile function, seeded by seed and the tick) and DS-5 sweeps each; a conflict's P(conflict) is the share of trajectories it occurs in. 0: no sampling (no P(conflict), every conflict alerts as before)."
   - key: opt.replan_max_interval_min
     value: 5
     unit: min

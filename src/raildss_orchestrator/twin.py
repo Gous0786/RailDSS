@@ -34,7 +34,7 @@ from dataclasses import replace
 from typing import Any
 
 from raildss_common.envelope import EventEnvelope, EventType
-from raildss_dss.conflicts import Detector, occupations
+from raildss_dss.conflicts import Detector, occupations, p_conflict
 from raildss_dss.ingest import Ingestor
 from raildss_dss.predict import DegradedPredictor, Predictor, ProcessTimes
 from raildss_dss.state import PlanDirectory, StateEstimator
@@ -224,6 +224,8 @@ class TwinDss:
             else Predictor(process, reg)
         )
         self.detector = Detector.build(self.directory, reg)
+        mc = reg.value("cd.monte_carlo")
+        self.mc_samples, self.mc_seed = int(mc["samples"]), int(mc["seed"])
         self.feed = TwinFeed(world, day, profile, until_s)
         self.feed.load(self._directives({}, {}))
         self._alerts_seen = 0
@@ -274,6 +276,13 @@ class TwinDss:
         preds = self.predictor.predict(self.estimator, now)
         occs = occupations(preds, snap, self.estimator, self.directory, self.predictor.horizon)
         conflicts = self.detector.detect(occs, now)
+        if self.mc_samples > 0 and conflicts:  # issue #232: Monte Carlo P(conflict) (cd.monte_carlo)
+            samples = self.predictor.sample(self.estimator, now, self.mc_samples, self.mc_seed + round(now_s))
+            p = p_conflict(
+                self.detector, samples, snap, self.estimator, self.directory, self.predictor.horizon, now
+            )
+            for c in conflicts:
+                c.p_conflict = p.get(c.key, 0.0)
         fixes = {t.run_id: now_s - t.last_fix_age_s for t in snap.trains if t.last_fix_age_s is not None}
         new = self.ingestor.alerts[self._alerts_seen :]
         self._alerts_seen = len(self.ingestor.alerts)

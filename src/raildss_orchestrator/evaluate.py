@@ -64,12 +64,17 @@ SHOWN = (
     "F1_unplanned_stops",
     "D1_median_conflict_lead_min",
     "D2_resolved_before_occurrence_pct",
+    "D16_precision_pct",
+    "D16_recall_pct",
     "H1_alerts_per_controller_hour",
     "H2_flood_events",
 )
 WINDOW_KPIS = (  # measured in the loop window, not by BL-0
     "D1_median_conflict_lead_min",
     "D2_resolved_before_occurrence_pct",
+    "D16_alerted",
+    "D16_precision_pct",
+    "D16_recall_pct",
     "H1_alerts_per_controller_hour",
     "H2_flood_events",
 )

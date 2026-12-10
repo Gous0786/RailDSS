@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import datetime as dt
 import itertools
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -215,6 +215,8 @@ class Conflict:
     impact_s: float = 0.0  # estimated weighted delay
     detail: str = ""
     recommendation: str | None = None  # linked recommendation id (DS-9)
+    # issue #232: the share of DS-4's Monte Carlo trajectories in which it occurs (None: not sampled)
+    p_conflict: float | None = None
 
     @property
     def lead_time_s(self) -> float:
@@ -227,6 +229,28 @@ class Conflict:
 
 Span = Callable[[Occupation], tuple[dt.datetime, dt.datetime]]
 Report = Callable[[Conflict], None]
+
+
+def p_conflict(
+    detector: Detector,
+    samples: Sequence[Sequence[EventPrediction]],
+    snapshot: Snapshot,
+    estimator: StateEstimator,
+    directory: PlanDirectory,
+    horizon: dt.timedelta,
+    now: dt.datetime,
+    maintenance: Sequence[MaintenanceWindow] = (),
+    crew: Sequence[CrewDuty] = (),
+) -> dict[Key, float]:
+    """Monte Carlo P(conflict) (issue #232, DSC-16): the share of the sampled trajectories
+    (:meth:`raildss_dss.predict.Predictor.sample`) in which each conflict occurs, by its key. Each trajectory
+    is swept as a P50 prediction (its occupations' P50 and P90 are the sampled times)."""
+    counts: Counter[Key] = Counter()
+    for events in samples:
+        occs = occupations(events, snapshot, estimator, directory, horizon)
+        counts.update({c.key for c in detector._sweep(occs, now, maintenance, crew, p90=False)})
+    n = len(samples)
+    return {k: v / n for k, v in counts.items()} if n else {}
 
 
 @dataclass

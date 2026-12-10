@@ -103,6 +103,8 @@ class ManagerSettings:
     rate_window_s: float
     digest_s: float
     cover_suppresses: bool
+    # issue #232: a P2/P3 conflict alerts only once its Monte Carlo P(conflict) reaches this (P1 always does)
+    p_threshold: float = 0.0
 
     @classmethod
     def from_register(cls, reg: Register) -> ManagerSettings:
@@ -115,6 +117,7 @@ class ManagerSettings:
             rate_window_s=float(rate["window_min"]) * SECONDS_PER_MINUTE,
             digest_s=float(m["digest_min"]) * SECONDS_PER_MINUTE,
             cover_suppresses=bool(m["suppress_covered"]),
+            p_threshold=float(reg.value("cd.p_conflict_threshold")),
         )
 
 
@@ -134,6 +137,7 @@ class AlertManager:
         self._pending_resources: set[str] = set()
         self._pending_since = 0.0  # when the first alert of the digest was held back
         self._next_id = 0
+        self._eligible: set[Key] = set()  # conflicts at or above the P(conflict) threshold last tick (#232)
 
     # ------------------------------------------------------------------ one tick
     def observe(
@@ -149,15 +153,21 @@ class AlertManager:
         self._open = [g for g in self._open if now_s - g.opened_s < self.settings.group_window_s]
         covered = set(covered_trains)
         present = [c for c in conflicts if c.priority in COUNTED_PRIORITIES]
-        for c in present:
-            if c.key not in new_keys:
+        # issue #232: a P2/P3 conflict below the P(conflict) threshold is held back; it alerts as new once it
+        # reaches it
+        eligible = [c for c in present if self._likely(c)]
+        self.counts["below_p"] += sum(1 for c in present if c.key in new_keys and not self._likely(c))
+        fresh = set(new_keys) | {c.key for c in eligible if c.key not in self._eligible}
+        self._eligible = {c.key for c in eligible}
+        for c in eligible:
+            if c.key not in fresh:
                 continue
             self.counts["raw"] += 1
             note = self._conflict(now_s, c, covered, self._last_seen.get(c.key))
             if note is not None:
                 out.append(note)
-        for c in present:  # a conflict reported now is a repeat if it comes back soon after
-            self._last_seen[c.key] = now_s
+        for c in eligible:  # a conflict reported now is a repeat if it comes back soon after (one held back
+            self._last_seen[c.key] = now_s  # below the P(conflict) threshold has not been seen, #232)
         for a in data_quality:
             if a.get("priority") in COUNTED_PRIORITIES:
                 self.counts["raw"] += 1
@@ -168,6 +178,10 @@ class AlertManager:
         if digest is not None:
             out.append(digest)
         return out
+
+    def _likely(self, c: Clustered) -> bool:
+        p = getattr(c, "p_conflict", None)
+        return c.priority == "P1" or p is None or p >= self.settings.p_threshold
 
     def _conflict(
         self, now_s: float, c: Clustered, covered: set[str], last_seen: float | None

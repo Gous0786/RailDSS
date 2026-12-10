@@ -212,7 +212,8 @@ def with_loop(
     )
     if loop.conflict_log is not None:  # D1 and D2: the DS-5 log against the ground truth
         occurred = gt_occurrence(gt, dss.origin, world.register)
-        comparison["conflicts"] = loop.conflict_log.kpis(occurred, to_s=to_s).as_dict()
+        threshold = float(world.register.value("cd.p_conflict_threshold"))  # DSC-16 (issue #232)
+        comparison["conflicts"] = loop.conflict_log.kpis(occurred, to_s=to_s, p_threshold=threshold).as_dict()
         comparison["d2_unaddressed"] = d2_causes.breakdown(  # why the occurred ones were not answered (#224)
             loop.conflict_log.outcomes(occurred, to_s=to_s)[1],
             loop.funnel.traces,
