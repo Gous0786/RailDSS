@@ -48,6 +48,8 @@ lists its goals, critical path and exit criteria.
 - [BL-0 against the historical day](kpi/bl0-reference-check-2025-08-20.md): the K1 reference check.
 - [ETA accuracy on held-out real freight days](dss/eta-evaluation.md).
 - [Freight run-time model: quantile LightGBM per block](dss/freight-runtime-model.md) (DSC-23: coverage met, P50 MAE 6.4 % against the 10 % target, a deviation accepted in DR-0009).
+- [Passenger prediction: quantile models with conformal intervals](dss/passenger-prediction.md) (DSC-13, #231):
+  trained on the twin's synthetic passenger running (REC-15); coverage and MAE at 30 min against persistence.
 
 ## Twin and calibration
 

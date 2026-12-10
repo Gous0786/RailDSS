@@ -223,6 +223,8 @@ class FreightRuntimeModel:
     runs: dict[str, int]  # training runs per block
     min_samples: int
     meta: dict[str, Any] = field(default_factory=dict)
+    # issue #231: the widening of the same P10-P90 interval to a 90 % interval (split conformal, coverage_90)
+    widen_90_s: float = 0.0
     _cache: dict[tuple[Any, ...], Quantiles] = field(default_factory=dict, repr=False)
     _codes: dict[str, dict[str, int]] = field(default_factory=dict, repr=False)
 
@@ -244,6 +246,11 @@ class FreightRuntimeModel:
         lo, mid, hi = raw
         out = np.column_stack([np.minimum(lo - self.widen_s, mid), mid, np.maximum(hi + self.widen_s, mid)])
         return np.asarray(np.maximum(out, 0.0), dtype=float)
+
+    def interval90(self, frame: pd.DataFrame | np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """The calibrated 90 % interval (s): the P10-P90 band widened by ``widen_90_s`` (issue #231)."""
+        lo, mid, hi = np.sort(np.vstack([self.boosters[k].predict(frame) for k in LEVELS]), axis=0)
+        return np.maximum(np.minimum(lo - self.widen_90_s, mid), 0.0), np.maximum(hi + self.widen_90_s, mid)
 
     def vector(self, row: dict[str, Any]) -> np.ndarray:
         """One row as LightGBM sees a :meth:`frame`: a category is its code, an unknown one missing."""
@@ -279,6 +286,7 @@ class FreightRuntimeModel:
             "categories": self.categories,
             "families": self.families,
             "widen_s": self.widen_s,
+            "widen_90_s": self.widen_90_s,
             "runs": self.runs,
             "min_samples": self.min_samples,
             "boosters": {k: b.model_to_string() for k, b in self.boosters.items()},
@@ -293,6 +301,7 @@ class FreightRuntimeModel:
             categories={k: list(v) for k, v in doc["categories"].items()},
             families=dict(doc["families"]),
             widen_s=float(doc["widen_s"]),
+            widen_90_s=float(doc.get("widen_90_s", 0.0)),
             runs={k: int(v) for k, v in doc["runs"].items()},
             min_samples=int(doc["min_samples"]),
             meta=dict(doc["meta"]),
@@ -360,6 +369,8 @@ def train(
     n = len(scores)
     level = min(1.0, math.ceil((n + 1) * float(cfg["coverage"])) / n)
     model.widen_s = float(np.quantile(scores, level, method="higher"))
+    level_90 = min(1.0, math.ceil((n + 1) * float(cfg["coverage_90"])) / n)  # issue #231
+    model.widen_90_s = float(np.quantile(scores, level_90, method="higher"))
     everything = np.ones(len(samples), dtype=bool)
     model.boosters = {k: fit(everything, q) for k, q in LEVELS.items()}
     model.meta = {
@@ -427,6 +438,8 @@ def evaluate(
         "mae_oracle_min": _mae_min(oracle, y),
         "coverage_model": float(np.mean(inside)),
         "coverage_empirical": float(np.mean((y >= emp10) & (y <= emp90))),
+        # issue #231: the calibrated 90 % interval (the same band widened by widen_90_s)
+        "coverage_90": float(np.mean((y >= (i90 := model.interval90(model.frame(test)))[0]) & (y <= i90[1]))),
         "long_share_runs": float(np.mean(long_)),
         "long_share_error": float(err[long_].sum() / err.sum()),
     }
@@ -505,6 +518,7 @@ def render(ev: ModelEval, register: Register | None = None) -> str:
         f"{m['mae_block_min']:.2f} |",
         f"| LightGBM better by | | {pct(m['gain_empirical'])} | {pct(m['gain_block'])} |",
         f"| P10-P90 coverage | {pct(m['coverage_model'])} | {pct(m['coverage_empirical'])} | |",
+        f"| Calibrated 90 % interval coverage (#231) | {pct(m['coverage_90'])} | | |",
         "",
         f"- **P50 MAE at least {pct(float(dsc['mae_gain']))} better than the empirical per-block median: "
         f"{'met' if gain_ok else 'not met'}** ({pct(m['gain_empirical'])} against (block, loaded), "

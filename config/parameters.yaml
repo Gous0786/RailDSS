@@ -763,13 +763,37 @@ parameters:
     valid_from: 2026-11-30
     notes: "DS-4 freight running times: lightgbm (the quantile LightGBM model, data/derived/ktv-psa/ktv_psa_freight_runtime_lgbm.json, for a block with at least runtime.calibration.min_samples training runs; else the empirical table) or empirical (the per-block tables of ProcessTimes only)."
   - key: pred.freight_lgbm
-    value: {rounds: 300, learning_rate: 0.05, num_leaves: 15, min_data_in_leaf: 50, feature_fraction: 0.8, seed: 7, calibration_days: 3, coverage: 0.8}
+    value: {rounds: 300, learning_rate: 0.05, num_leaves: 15, min_data_in_leaf: 50, feature_fraction: 0.8, seed: 7, calibration_days: 3, coverage: 0.8, coverage_90: 0.9}
     unit: rounds and leaves in count; calibration_days in days; coverage as a fraction
     source: "spec FR-PRED-11, DSC-23 (issue #159); chosen on the training days and checked on the held-out days"
     status: SA
     owner: dss
     valid_from: 2026-11-30
-    notes: "Quantile LightGBM (P10/P50/P90) per block run. The last calibration_days training days calibrate the P10-P90 interval to coverage (split conformalised quantile regression); then the three models are refitted on all the training days (raildss_dss.runtime_model.train)."
+    notes: "Quantile LightGBM (P10/P50/P90) per block run. The last calibration_days training days calibrate the P10-P90 interval to coverage (split conformalised quantile regression), and to coverage_90 the same band widened to a 90 % interval (issue #231); then the three models are refitted on all the training days (raildss_dss.runtime_model.train)."
+  - key: pred.passenger_model
+    value: wtt
+    unit: lightgbm | wtt
+    source: "spec FR-PRED-06, DSC-13 (issue #231)"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-10
+    notes: "DS-4 passenger running and dwell times: lightgbm (the residual quantile models with conformal intervals trained on the twin's synthetic passenger log, data/derived/ktv-psa/ktv_psa_passenger_lgbm.json) or wtt (the WTT's booked times, the M2 behaviour)."
+  - key: pred.passenger_lgbm
+    value: {rounds: 200, learning_rate: 0.05, num_leaves: 31, min_data_in_leaf: 50, feature_fraction: 0.9, seed: 7, calibration_days: 3, coverage: 0.9, coverage_80: 0.8}
+    unit: rounds and leaves in count; calibration_days in days; coverage as a fraction
+    source: "spec FR-PRED-06, DSC-13 (issue #231); the freight model's settings (pred.freight_lgbm) as the start"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-10
+    notes: "Quantile LightGBM (P05/P10/P50/P90/P95) residual models of passenger block runs and dwells. The first pred.train_days days of the synthetic log less the last calibration_days fit them; those calibration_days calibrate the 90 % (coverage) and 80 % (coverage_80) intervals and the ETA bands, split conformal, Mondrian per train class; no refit (raildss_dss.passenger_model)."
+  - key: pred.dsc13
+    value: {coverage_low: 0.88, coverage_high: 0.92}
+    unit: fractions
+    source: "spec DSC-13 (P2): 90 % interval coverage in [88 %, 92 %], MAE at 30 min below persistence"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-10
+    notes: "The DSC-13 band on the held-out days of the synthetic passenger log (issue #231); the MAE criterion is at 30 min against persistence (BM-3)."
   - key: pred.dsc23
     value: {mae_gain: 0.10, coverage_low: 0.75, coverage_high: 0.85, long_run_min: 60}
     unit: fractions; long_run_min in min

@@ -5,6 +5,7 @@ python -m raildss_dss ingest --kafka [--speed 60]  # consume obs.* / ops.* live 
 python -m raildss_dss state --trace run.jsonl --every-min 10   # DS-3 snapshots S_t of a replayed trace
 python -m raildss_dss predict-eval [--write]                   # DS-4 ETA accuracy on held-out log days
 python -m raildss_dss runtime-model [--train] [--write]        # freight LightGBM run-time model (DSC-23)
+python -m raildss_dss passenger-model [--write]                # passenger quantile models (DSC-13, #231)
 python -m raildss_dss conflicts --trace run.jsonl --at-h 3     # DS-5 conflicts at a time of the trace
 
 Both print the per-source data-quality metrics, the data-quality alerts and the stale trains at the end
@@ -145,8 +146,25 @@ def main(argv: list[str] | None = None) -> int:
     p_rm = sub.add_parser("runtime-model", help="freight LightGBM run-time model, DSC-23 (issue #159)")
     p_rm.add_argument("--train", action="store_true", help="refit the model on the training days and save it")
     p_rm.add_argument("--write", action="store_true", help="write docs/dss/freight-runtime-model.md")
+    p_pm = sub.add_parser(
+        "passenger-model", help="passenger quantile models + conformal, DSC-13 (issue #231)"
+    )
+    p_pm.add_argument(
+        "--write", action="store_true", help="save the model and docs/dss/passenger-prediction.*"
+    )
     args = ap.parse_args(argv)
 
+    if args.cmd == "passenger-model":
+        from raildss_dss import passenger_model
+
+        metrics = passenger_model.run(write=args.write)
+        for h in metrics["horizons"]:
+            print(
+                f"{h['horizon_min']:g} min: n {h['n']}, MAE {h['mae_model_min']:.2f} (persistence "
+                f"{h['mae_persistence_min']:.2f}), 90 % coverage {100 * h['coverage_90']:.1f} %"
+            )
+        print("activities:", metrics["activities"], "DSC-13:", metrics["dsc13"])
+        return 0
     if args.cmd == "conflicts":
         _conflicts(args.trace, args.at_h)
         return 0

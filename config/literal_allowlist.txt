@@ -242,3 +242,11 @@ src/raildss_dss/d2_causes.py: 5  # the number of loop stages (an enumeration), n
 src/raildss_dss/d2_causes.py: 2  # mean of the min and max of a register range
 src/raildss_orchestrator/dsc.py: 100  # percent (display), not a rule value
 src/raildss_orchestrator/evaluate.py: 100  # percent (display), not a rule value
+src/raildss_dss/passenger_model.py: 60  # seconds per minute (unit conversion), not a rule value
+src/raildss_dss/passenger_model.py: 24  # hours per day (unit conversion), not a rule value
+src/raildss_dss/passenger_model.py: 0.05  # P05 quantile level of the 90 % interval (DSC-13 definition), not a rule value
+src/raildss_dss/passenger_model.py: 0.95  # P95 quantile level of the 90 % interval (DSC-13 definition), not a rule value
+src/raildss_dss/passenger_model.py: 30  # DSC-13's horizon, MAE at 30 min (spec definition), not a rule value
+src/raildss_dss/passenger_model.py: 2  # the two equal tails of a two-sided interval (arithmetic), not a rule value
+src/raildss_dss/passenger_model.py: 100  # fraction to percent (display), not a rule value
+src/raildss_dss/__main__.py: 100  # fraction to percent (display), not a rule value

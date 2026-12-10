@@ -32,6 +32,7 @@
   "params": {
    "calibration_days": 3,
    "coverage": 0.8,
+   "coverage_90": 0.9,
    "feature_fraction": 0.8,
    "learning_rate": 0.05,
    "min_data_in_leaf": 50,
@@ -181,6 +182,7 @@
   "BV": "BRAKE_VAN"
  },
  "widen_s": 34.78642925920917,
+ "widen_90_s": 168.4329996153515,
  "runs": {
   "KBM-TIU": 305,
   "TIU-ULM": 296,

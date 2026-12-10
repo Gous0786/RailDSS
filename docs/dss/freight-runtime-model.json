@@ -10,6 +10,7 @@
   "mae_oracle_min": 8.06386824663587,
   "coverage_model": 0.8001606748343041,
   "coverage_empirical": 0.8212492468367142,
+  "coverage_90": 0.8965655754167503,
   "long_share_runs": 0.038762803775858605,
   "long_share_error": 0.3613544596774596,
   "gain_empirical": 0.06383160102206531,

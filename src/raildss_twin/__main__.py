@@ -298,6 +298,28 @@ def _scenario(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _passenger_log(args: argparse.Namespace) -> int:
+    """Issue #231: the twin's stochastic passenger running, as a log DS-4's models train on."""
+    from raildss_twin import passenger_log, run
+
+    wanted = _days(args.days)
+    days = [d for d in passenger_log.real_days() if not wanted or d.day in wanted]
+    world = run.load_world()
+    frame = passenger_log.build(world, days, args.seeds)
+    command = " ".join(
+        ["python -m raildss_twin passenger-log"]
+        + ([f"--days {args.days}"] if args.days else [])
+        + ["--seeds", *map(str, args.seeds)]
+        + (["--write"] if args.write else [])
+    )
+    if args.write:
+        passenger_log.write(frame, world, days, args.seeds, command)
+        print(f"wrote {passenger_log.LOG_CSV} ({len(frame)} rows)")
+    else:
+        print(f"{len(frame)} rows over {len(days)} days and seeds {args.seeds} (not written)")
+    return 0
+
+
 def _days(spec: str | None) -> set[int]:
     """``--days 1-9,15``: the days of the month to run (default: every one)."""
     from raildss_twin.real_days import parse_days
@@ -360,8 +382,16 @@ def main(argv: list[str] | None = None) -> int:
     p_rd = sub.add_parser("real-days", help="SCN-22 over the 27 real days against BL-5 (issue #166)")
     p_rd.add_argument("--days", default=None, help="days of Aug 2025 to run, e.g. 1-9,15 (default: all)")
     p_rd.add_argument("--write", action="store_true", help="add the rows and write docs/kpi/real-days-bl5.*")
+    p_pl = sub.add_parser(
+        "passenger-log", help="the synthetic passenger running log for DS-4's models (issue #231)"
+    )
+    p_pl.add_argument("--days", default=None, help="days of Aug 2025, e.g. 1-9,15 (default: the 27 real)")
+    p_pl.add_argument("--seeds", type=int, nargs="+", default=[0], help="perturbation seeds (default 0)")
+    p_pl.add_argument("--write", action="store_true", help="write data/derived/ktv-psa/..._log.csv.gz")
     args = ap.parse_args(argv)
 
+    if args.cmd == "passenger-log":
+        return _passenger_log(args)
     if args.cmd == "real-days":
         from raildss_twin.real_days import run_days
 
