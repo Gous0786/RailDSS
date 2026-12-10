@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import statistics
 from typing import Any
 
@@ -74,6 +75,7 @@ LOOP_KINDS = {
     "ohe_trip",  # SCN-09
     "crew_hours",  # SCN-10
     "exit_blocked",  # SCN-23: a boundary acceptance window shuts an exit (issue #157)
+    "special_train",  # issue #239: an unplanned train the loop plans for once announced
 }
 PERCENTILES = 20  # statistics.quantiles cut points: 5 % steps
 P95 = PERCENTILES - 2  # index of the 95th percentile among the cut points
@@ -112,6 +114,11 @@ def loop_for(
     disruption, or from the busiest hour (a scenario without one). The last item is what the day's KPI arms
     need: closures, closed exits, incidents and late entries. ``deterministic``: CP-SAT with a deterministic
     time limit (evaluation, issue #220)."""
+    # issue #239: an unplanned special train is in the world (the ground truth, the planners' runs, the KPI
+    # arms) from the start; the DSS learns its path once announced (TwinDss, dss.special_train_notice_min)
+    special = scenario.special_plans(world, sc)
+    if special:
+        world = dataclasses.replace(world, extra_plans=tuple(special))
     # a line block is a closure, except under single-line working: the injector then works the other line
     # both ways, in the world and in every plan (issue #153)
     slw = {d.incident_id for d in sc.disruptions if d.type == "line_block" and d.single_line_working}
@@ -159,6 +166,7 @@ def loop_for(
         "delays": delays,
         "dss": dss,  # typed as the twin's (the loop sees protocols)
         "planner": planner,
+        "world": world,  # with the scenario's special trains (issue #239)
     }
     return loop, from_s, to_s, known
 
@@ -181,6 +189,7 @@ def with_loop(
     of every cycle (issue #221), under ``comparison["attribution"]``; it replays the day once per cycle that
     adds orders."""
     loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s, deterministic)
+    world = known["world"]  # the scenario's world: its special trains in every run (issue #239)
     closures, exits, incidents, delays = (
         known["closures"],
         known["exits"],
