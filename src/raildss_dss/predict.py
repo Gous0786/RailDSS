@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import functools
 import json
 import math
 import random
@@ -41,6 +42,7 @@ from raildss_etl.mapping import REPO
 from raildss_params import Register, load
 
 if TYPE_CHECKING:
+    from raildss_dss.passenger_model import PassengerModel
     from raildss_dss.runtime_model import FreightRuntimeModel
 
 SECONDS_PER_MINUTE = 60
@@ -130,6 +132,24 @@ class RunContext:
     index: int  # place of the block's first station on the path
 
 
+@functools.cache
+def _ist() -> dt.tzinfo:
+    """The section's local time (the hour the passenger model is trained on)."""
+    from raildss_etl.timetable import ist
+
+    return ist()
+
+
+@dataclass(frozen=True)
+class PaxContext:
+    """What DS-4 knows about a passenger train's next activity (issue #231): when it starts (P50) and how
+    late the train is then, and the last block's booked over predicted running time."""
+
+    start: dt.datetime
+    delay_s: float
+    prev_speed: float = 1.0
+
+
 def split_days(traces: Sequence[LogTrace], train_days: int) -> tuple[list[dt.date], list[dt.date]]:
     days = sorted({t.day for t in traces})
     return days[:train_days], days[train_days:]
@@ -147,6 +167,7 @@ class ProcessTimes:
     runs: dict[tuple[str, bool], Quantiles] = field(default_factory=dict)  # (block id, loaded)
     dwells: dict[tuple[str, bool], Quantiles] = field(default_factory=dict)  # (station, loaded)
     model: FreightRuntimeModel | None = None  # freight runs from LightGBM (FR-PRED-11, issue #159)
+    passenger: PassengerModel | None = None  # passenger runs and dwells (FR-PRED-06, issue #231)
 
     @classmethod
     def from_log(
@@ -159,6 +180,8 @@ class ProcessTimes:
     ) -> ProcessTimes:
         reg = register or load()
         cal = calibration or read_calibration()
+        from raildss_dss.passenger_model import load_model as load_passenger  # issue #231, by the switch
+
         pt = cls(
             directory=directory,
             caps_kmh={k: float(v) for k, v in cal["freight_caps_kmh"].items()},
@@ -166,6 +189,7 @@ class ProcessTimes:
             allowance_s={k: float(v) for k, v in cal["block_allowance_s"].items()},
             min_samples=int(reg.value("runtime.calibration")["min_samples"]),
             model=model,
+            passenger=load_passenger(reg),
         )
         runs: dict[tuple[str, bool], list[float]] = defaultdict(list)
         dwells: dict[tuple[str, bool], list[float]] = defaultdict(list)
@@ -210,18 +234,50 @@ class ProcessTimes:
     def freight_dwell(self, station: str, loaded: bool) -> Quantiles:
         return self.dwells.get((station, loaded)) or Quantiles.fixed(0.0, "fallback")
 
-    def passenger_run(self, run_id: str, a: str, b: str) -> Quantiles:
+    def passenger_run(self, run_id: str, a: str, b: str, ctx: PaxContext | None = None) -> Quantiles:
+        """The WTT's booked running time; with the passenger model (``pred.passenger_model``) and the
+        train's context, the booked time plus the model's residual quantiles (issue #231)."""
         booked = self.directory.booked
         dep, arr = booked.get((run_id, a, "DEP")), booked.get((run_id, b, "ARR"))
         if dep is not None and arr is not None and arr >= dep:
-            return Quantiles.fixed((arr - dep).total_seconds(), "wtt")
+            base = (arr - dep).total_seconds()
+            block = self.directory.blocks.get((a, b))
+            if self.passenger is not None and ctx is not None and block is not None:
+                row = self._pax_row(run_id, ctx) | {
+                    "block": block,
+                    "down": float(self.directory.km[b] > self.directory.km[a]),
+                    "tsr": 0.0,
+                    "prev_speed": round(ctx.prev_speed, 2),
+                }
+                return self._learnt(base, self.passenger.run.residual(row))
+            return Quantiles.fixed(base, "wtt")
         return Quantiles.fixed(self.technical_s(a, b, self.passenger_cap_kmh), "fallback")
 
-    def passenger_dwell(self, run_id: str, station: str) -> Quantiles:
+    def passenger_dwell(self, run_id: str, station: str, ctx: PaxContext | None = None) -> Quantiles:
         booked = self.directory.booked
         arr, dep = booked.get((run_id, station, "ARR")), booked.get((run_id, station, "DEP"))
         seconds = (dep - arr).total_seconds() if arr is not None and dep is not None and dep >= arr else 0.0
+        if self.passenger is not None and ctx is not None and seconds > 0:
+            row = self._pax_row(run_id, ctx) | {"station": station}
+            return self._learnt(seconds, self.passenger.dwell.residual(row))
         return Quantiles.fixed(seconds, "wtt")
+
+    def _pax_row(self, run_id: str, ctx: PaxContext) -> dict[str, Any]:
+        assert self.passenger is not None
+        category = self.directory.priority_class(run_id)
+        trailing, length = self.passenger.consist(category)
+        return {
+            "category": category,
+            "hour": ctx.start.astimezone(_ist()).hour,
+            "delay_min": round(ctx.delay_s / SECONDS_PER_MINUTE),  # minutes: a cache key, as the model reads
+            "trailing_t": trailing,
+            "length_m": length,
+        }
+
+    @staticmethod
+    def _learnt(base_s: float, residual: tuple[float, float, float]) -> Quantiles:
+        p10, p50, p90 = (max(0.0, base_s + r) for r in residual)
+        return Quantiles(p10, p50, p90, 0, "lightgbm")
 
 
 def read_calibration() -> dict[str, Any]:
@@ -290,17 +346,42 @@ class Predictor:
         self.directory = process.directory
         self.horizon = dt.timedelta(minutes=float(reg.value("cd.horizon_min")))
 
-    def _activity(self, run_id: str, a: str, b: str, kind: str, ctx: RunContext | None = None) -> Quantiles:
+    def _activity(
+        self,
+        run_id: str,
+        a: str,
+        b: str,
+        kind: str,
+        ctx: RunContext | None = None,
+        pax: PaxContext | None = None,
+    ) -> Quantiles:
         """Run (a -> b) or dwell (at a) of a train."""
         passenger = "@" in run_id
         loaded = self.directory.loaded.get(run_id, True)
         if kind == "run":
             return (
-                self.process.passenger_run(run_id, a, b)
+                self.process.passenger_run(run_id, a, b, pax)
                 if passenger
                 else self.process.freight_run(a, b, loaded, ctx)
             )
-        return self.process.passenger_dwell(run_id, a) if passenger else self.process.freight_dwell(a, loaded)
+        if passenger:
+            return self.process.passenger_dwell(run_id, a, pax)
+        return self.process.freight_dwell(a, loaded)
+
+    def _pax(
+        self, run_id: str, station: str, kind: str, t: dt.datetime, clock_s: float, prev_speed: float
+    ) -> PaxContext | None:
+        """A passenger train's context at its P50 time ``t + clock_s`` (issue #231; None without the model):
+        how late it is against the booked time there; it never leaves before its booked departure."""
+        if self.process.passenger is None or "@" not in run_id:
+            return None
+        booked = self.directory.booked.get((run_id, station, kind))
+        if booked is None:
+            return None
+        when = t + dt.timedelta(seconds=clock_s)
+        if kind == "DEP":
+            when = max(when, booked)
+        return PaxContext(when, (when - booked).total_seconds(), prev_speed)
 
     def _context(
         self, run_id: str, a: str, b: str, start: dt.datetime, from_stop: bool, occ: _Occupancy
@@ -394,17 +475,23 @@ class Predictor:
             kind = nodes[start].kind
             clock = nodes[start].release[0]  # the train's own P50 time (for the run contexts)
             standing = tr.station in path and tr.kind == "ARR"
+            prev_speed = 1.0  # the passenger model's recent section speed (issue #231)
             while True:
                 if kind == "ARR":
                     if i == len(path) - 1:
                         break
-                    q = self._activity(st.run_id, here, "", "dwell")
+                    pax = self._pax(st.run_id, here, "ARR", t, clock, prev_speed)
+                    q = self._activity(st.run_id, here, "", "dwell", pax=pax)
                     standing = q.p50 > 0
                     nxt = node(st.run_id, here, "DEP", (0.0, 0.0), st.stale)
                 else:
                     when = t + dt.timedelta(seconds=clock)
                     ctx = self._context(st.run_id, here, path[i + 1], when, standing, occ)
-                    q = self._activity(st.run_id, here, path[i + 1], "run", ctx)
+                    pax = self._pax(st.run_id, here, "DEP", t, clock, prev_speed)
+                    q = self._activity(st.run_id, here, path[i + 1], "run", ctx, pax)
+                    if pax is not None and q.p50 > 0:
+                        booked_run = self.process.passenger_run(st.run_id, here, path[i + 1]).p50
+                        prev_speed = booked_run / q.p50
                     i += 1
                     here = path[i]
                     nxt = node(st.run_id, here, "ARR", (0.0, 0.0), st.stale)

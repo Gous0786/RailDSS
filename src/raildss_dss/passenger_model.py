@@ -193,6 +193,7 @@ class ActivityModel:
     categories: dict[str, list[str]]
     widen_s: dict[str, dict[str, float]]  # interval ("90"/"80") -> class -> seconds
     _codes: dict[str, dict[str, int]] = field(default_factory=dict, repr=False)
+    _cache: dict[tuple[Any, ...], tuple[float, float, float]] = field(default_factory=dict, repr=False)
 
     def frame(self, rows: pd.DataFrame | list[dict[str, Any]]) -> pd.DataFrame:
         df = pd.DataFrame(rows)[list(FEATURES[self.kind])].copy()
@@ -216,6 +217,35 @@ class ActivityModel:
             q[lo] = np.minimum(q[lo] - w, q["p50"])
             q[hi] = np.maximum(q[hi] + w, q["p50"])
         return q
+
+    def vector(self, row: Mapping[str, Any]) -> np.ndarray:
+        """One row as LightGBM sees a :meth:`frame`: a category is its code, an unknown one missing."""
+        if not self._codes:
+            cats = CATEGORICAL[self.kind]
+            self._codes = {c: {v: k for k, v in enumerate(self.categories[c])} for c in cats}
+        names = FEATURES[self.kind]
+        out = np.empty((1, len(names)))
+        for k, name in enumerate(names):
+            if name in self._codes:
+                code = self._codes[name].get(str(row[name]))
+                out[0, k] = np.nan if code is None else code
+            else:
+                out[0, k] = float(row[name])
+        return out
+
+    def residual(self, row: Mapping[str, Any]) -> tuple[float, float, float]:
+        """P10 / P50 / P90 of the residual (s) for one activity, the 80 % interval widened (DS-4)."""
+        key = tuple(row[n] for n in FEATURES[self.kind])
+        hit = self._cache.get(key)
+        if hit is None:
+            x = self.vector(row)
+            q = np.sort(np.array([self.boosters[k].predict(x)[0] for k in LEVELS]))
+            raw = dict(zip(LEVELS, q, strict=True))
+            w = self.widen_s["80"].get(str(row["category"]), self.widen_s["80"].get("*", 0.0))
+            mid = float(raw["p50"])
+            hit = (min(float(raw["p10"]) - w, mid), mid, max(float(raw["p90"]) + w, mid))
+            self._cache[key] = hit
+        return hit
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -247,6 +277,12 @@ class PassengerModel:
     dwell: ActivityModel
     eta: dict[str, dict[str, tuple[float, float]]]  # class -> horizon (min, str) -> (low, high) error, s
     meta: dict[str, Any] = field(default_factory=dict)
+
+    def consist(self, category: str) -> tuple[float, float]:
+        """(trailing t, length m) of a class's trains, for DS-4 (the directory does not carry consists)."""
+        table = self.meta.get("consist", {})
+        hit = table.get(category) or table.get("*") or [0.0, 0.0]
+        return float(hit[0]), float(hit[1])
 
     def eta_interval(self, category: str, lead_min: float, horizons: Sequence[float]) -> tuple[float, float]:
         """The calibrated ETA error band (s, added to the P50 ETA) at ``lead_min``."""
@@ -467,11 +503,22 @@ def train(
         "seeds": sorted({t.seed for t in trs}),
         "runs": len(s_fit["run"]),
         "dwells": len(s_fit["dwell"]),
+        "consist": _consists(by["fit"]),
         "lightgbm": lgb.__version__,
         "register_version": reg.version,
         "params": {k: cfg[k] for k in sorted(cfg)},
     }
     return model, [t for t in trs if t.day in test_d]
+
+
+def _consists(trs: Sequence[Trajectory]) -> dict[str, list[float]]:
+    """The median trailing load and length per class (``*``: every train), for DS-4 to fill in."""
+    out: dict[str, list[float]] = {}
+    for cat in [*sorted({t.category for t in trs}), "*"]:
+        sel = [t for t in trs if cat == "*" or t.category == cat]
+        trailing, length = [t.trailing_t for t in sel], [t.length_m for t in sel]
+        out[cat] = [float(np.median(trailing)), float(np.median(length))]
+    return out
 
 
 def activity_coverage(model: ActivityModel, frame: pd.DataFrame) -> dict[str, float]:
@@ -594,9 +641,19 @@ def render(metrics: Mapping[str, Any], model: PassengerModel, register: Register
             f"| {h['horizon_min']:g} | {h['n']} | {h['mae_model_min']:.2f} | "
             f"{h['mae_persistence_min']:.2f} | {pct(h['coverage_90'])} |"
         )
+    worse = [h["horizon_min"] for h in metrics["horizons"] if h["mae_model_min"] >= h["mae_persistence_min"]]
     lines += [
         "",
         "Leads are binned into the first horizon that covers them (as the freight ETA evaluation).",
+        *(
+            [
+                f"At {', '.join(f'{h:g}' for h in worse)} min persistence's MAE is lower than the model's: "
+                "chained P50 activities drift over long leads, while a delay that persists is a good guess "
+                "for a train already late. The interval stays calibrated there."
+            ]
+            if worse
+            else []
+        ),
         "",
         "## Activity intervals on the held-out days",
         "",

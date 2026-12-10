@@ -127,3 +127,34 @@ def test_training_on_a_synthetic_log_is_calibrated_and_deterministic() -> None:
 
 def test_the_register_selects_the_booked_times_by_default() -> None:
     assert pm.load_model(load()) is None  # pred.passenger_model: wtt
+
+
+def test_ds4_uses_the_committed_model_when_the_switch_selects_it() -> None:
+    """Issue #231: with pred.passenger_model = lightgbm, DS-4's passenger runs and dwells are the booked
+    times plus the model's residual quantiles for the train's context; else the booked times."""
+    import datetime as dt
+
+    from raildss_dss.predict import PaxContext, ProcessTimes
+    from raildss_dss.state import PlanDirectory
+
+    reg = load()
+    directory = PlanDirectory.from_published(register=reg)
+
+    def first_block(train_no: str) -> tuple[str, str, str] | None:
+        run_id = f"{train_no}@2025-08-20"
+        path = directory.path(run_id) or []
+        ok = len(path) > 1 and (run_id, path[0], "DEP") in directory.booked
+        return (run_id, path[0], path[1]) if ok and (run_id, path[1], "ARR") in directory.booked else None
+
+    run_id, a, b = next(x for t in sorted(directory._train_id) if (x := first_block(t)) is not None)
+    booked = ProcessTimes.from_log([], directory, reg).passenger_run(run_id, a, b)
+    assert booked.source == "wtt"
+    params = dict(reg.parameters)
+    params["pred.passenger_model"] = params["pred.passenger_model"].model_copy(update={"value": "lightgbm"})
+    on = reg.model_copy(update={"parameters": params})
+    process = ProcessTimes.from_log([], directory, on)
+    assert process.passenger is not None
+    start = directory.booked[(run_id, a, "DEP")] + dt.timedelta(minutes=20)
+    learnt = process.passenger_run(run_id, a, b, PaxContext(start, 20 * MIN))
+    assert learnt.source == "lightgbm" and learnt.p10 <= learnt.p50 <= learnt.p90
+    assert process.passenger_run(run_id, a, b).source == "wtt"  # without a context: the booked time

@@ -1,0 +1,49 @@
+{
+ "horizons": [
+  {
+   "horizon_min": 15.0,
+   "n": 28896,
+   "mae_model_min": 0.814376674517707,
+   "mae_persistence_min": 1.7282732327427088,
+   "coverage_90": 0.8966638981173864
+  },
+  {
+   "horizon_min": 30.0,
+   "n": 27505,
+   "mae_model_min": 2.4722085137691554,
+   "mae_persistence_min": 3.916630249045627,
+   "coverage_90": 0.8864206507907653
+  },
+  {
+   "horizon_min": 60.0,
+   "n": 42702,
+   "mae_model_min": 6.066821630217932,
+   "mae_persistence_min": 7.065316456684309,
+   "coverage_90": 0.8949463725352442
+  },
+  {
+   "horizon_min": 120.0,
+   "n": 50572,
+   "mae_model_min": 15.483612905213699,
+   "mae_persistence_min": 14.908567619763243,
+   "coverage_90": 0.9083880408130982
+  }
+ ],
+ "activities": {
+  "run": {
+   "90": 0.8935004642525534,
+   "80": 0.7846332404828227
+  },
+  "dwell": {
+   "90": 0.898905472636816,
+   "80": 0.8011940298507463
+  }
+ },
+ "test_trajectories": 1911,
+ "dsc13": {
+  "horizon_min": 30.0,
+  "coverage_met": true,
+  "mae_met": true,
+  "met": true
+ }
+}

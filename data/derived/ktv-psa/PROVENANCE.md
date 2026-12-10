@@ -31,11 +31,36 @@
 
 | Field (spec FR-DATA-03) | Value |
 |---|---|
-| File | `ktv_psa_freight_runtime_lgbm.json`: three LightGBM boosters (P10, P50, P90, in LightGBM's text model format), the feature categories, the wagon code to family map, the conformal widening of the P10-P90 interval and the training runs per block |
+| File | `ktv_psa_freight_runtime_lgbm.json`: three LightGBM boosters (P10, P50, P90, in LightGBM's text model format), the feature categories, the wagon code to family map, the conformal widenings of the P10-P90 interval (to 80 %, and to a 90 % interval, issue #231) and the training runs per block |
 | Real / synthetic | **Model fitted on real data**: the first 20 days of the Aug 2025 freight log (`pred.train_days`) |
 | Method | One row per load per block: the running time and what DS-3 shows when the load starts the block (block, direction, loaded, wagon family, hour, day of week, congestion and occupancy, starting from a stop, path ends and place). Quantile loss, `pred.freight_lgbm`; the last 3 training days calibrate the interval (split conformalised quantile regression), then the models are refitted on all 20 days. `python -m raildss_dss runtime-model --train` |
 | Evaluation | `docs/dss/freight-runtime-model.md` (DSC-23, on the 7 held-out days) |
 | Seed / generator version | `pred.freight_lgbm.seed` = 7; deterministic single-thread training; the LightGBM version is in the file's `meta` |
 | Integrity | `MANIFEST.sha256`, verified in CI |
 | Raw inputs | `data/raw/ktv-psa/` freight log (via stage 1), the published network `KTV-PSA-2025-08-r2` |
+| Licence | Derived from the KTV-PSA dataset (see its card) |
+
+# Provenance card: synthetic passenger running log (issue #231)
+
+| Field (spec FR-DATA-03) | Value |
+|---|---|
+| File | `ktv_psa_passenger_synthetic_log.csv.gz`: every passenger train's calls (booked and executed arrival and departure, s since midnight) on each day and seed, with its class, traction, trailing load and length; halts carry no executed times. `ktv_psa_passenger_synthetic_log.json`: days, seeds, row count, register and network versions, command |
+| Real / synthetic | **Synthetic.** There are no passenger actuals (FV-03, C-14, no NTES): the rows are the twin's stochastic passenger running, not real data (REC-15) |
+| Method | Each real freight day of Aug 2025 (SCN-22's 27) simulated from midnight under BL-0 with the FR-TWIN-11 perturbations (entry delays, run-time and dwell noise) for seeds 0, 1 and 2. `python -m raildss_twin passenger-log --seeds 0 1 2 --write` |
+| Seed / generator version | Seeds 0-2; the twin's perturbation generators are seeded per run, purpose and train (`raildss_twin.perturb`); gzip without a timestamp, so the same inputs give the same bytes |
+| Integrity | `MANIFEST.sha256`, verified in CI |
+| Raw inputs | The published network `KTV-PSA-2025-08-r2` (WTT, consists), the Aug 2025 freight log (the freight of each day), the register (`delay.*`) |
+| Licence | Derived from the KTV-PSA dataset (see its card) |
+
+# Provenance card: passenger quantile models with conformal intervals (issue #231)
+
+| Field (spec FR-DATA-03) | Value |
+|---|---|
+| File | `ktv_psa_passenger_lgbm.json`: the run and dwell residual models (five LightGBM boosters each, P05/P10/P50/P90/P95, text model format), their feature categories, the Mondrian conformal widenings per train class of the 90 % and 80 % intervals, the ETA error bands per class and horizon, and the training metadata |
+| Real / synthetic | **Model fitted on synthetic data** (the log above): it learns the twin, not real passenger running (REC-15) |
+| Method | One row per block run and per stop: the residual against the WTT and FR-PRED-06's features. Quantile loss, `pred.passenger_lgbm`; the first `pred.train_days` (20) days less the last 3 fit, those 3 calibrate (split conformal, Mondrian per class), no refit. `python -m raildss_dss passenger-model --write` |
+| Evaluation | `docs/dss/passenger-prediction.md` (DSC-13, on the 7 held-out days) |
+| Seed / generator version | `pred.passenger_lgbm.seed` = 7; deterministic single-thread training; the LightGBM version is in the file's `meta` |
+| Integrity | `MANIFEST.sha256`, verified in CI |
+| Raw inputs | `ktv_psa_passenger_synthetic_log.csv.gz`, the published network `KTV-PSA-2025-08-r2` |
 | Licence | Derived from the KTV-PSA dataset (see its card) |
