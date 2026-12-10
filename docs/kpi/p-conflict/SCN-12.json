@@ -1,0 +1,438 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+ae58233a4413",
+  "scenario_set": "SCN-12",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-12 SCN-13 SCN-14 SCN-15 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir docs/kpi/p-conflict",
+  "generated_on": "2026-12-10",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min. Seeds 0 (seed k: the scenario's seed + k, the twin's default seed + k); KPIs are means over the seeds, with their spread and per-seed values; counts in the notes are sums.",
+  "seeds": [
+   0
+  ],
+  "planner_commit": "f06b12a-dirty",
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-12",
+   "title": "Loss of RTIS feed and degraded-data day (profile D3)",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 73.81,
+    "A2_lop_count": 22.0,
+    "A4_mean_arrival_delay_min": 13.58,
+    "A4_max_arrival_delay_min": 143.32,
+    "A5_weighted_delay_train_min": 21654.19,
+    "A6_mean_exit_delay_min": 14.62,
+    "A6_median_exit_delay_min": 2.96,
+    "A6_p90_exit_delay_min": 52.34,
+    "A9_mean_time_lost_min": 16.36,
+    "B1_trains_exited": 182.0,
+    "C1_freight_speed_kmh": 19.85,
+    "C2_freight_detention_h": 237.7,
+    "F1_unplanned_stops": 465.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support.",
+   "d2_unaddressed": null,
+   "d16_tracks": null,
+   "seeds": 1,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     73.81,
+     73.81
+    ],
+    "A2_lop_count": [
+     22.0,
+     22.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     13.58,
+     13.58
+    ],
+    "A4_max_arrival_delay_min": [
+     143.32,
+     143.32
+    ],
+    "A5_weighted_delay_train_min": [
+     21654.19,
+     21654.19
+    ],
+    "A6_mean_exit_delay_min": [
+     14.62,
+     14.62
+    ],
+    "A6_median_exit_delay_min": [
+     2.96,
+     2.96
+    ],
+    "A6_p90_exit_delay_min": [
+     52.34,
+     52.34
+    ],
+    "A9_mean_time_lost_min": [
+     16.36,
+     16.36
+    ],
+    "B1_trains_exited": [
+     182.0,
+     182.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.85,
+     19.85
+    ],
+    "C2_freight_detention_h": [
+     237.7,
+     237.7
+    ],
+    "F1_unplanned_stops": [
+     465.0,
+     465.0
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 73.81,
+      "A2_lop_count": 22.0,
+      "A4_mean_arrival_delay_min": 13.58,
+      "A4_max_arrival_delay_min": 143.32,
+      "A5_weighted_delay_train_min": 21654.19,
+      "A6_mean_exit_delay_min": 14.62,
+      "A6_median_exit_delay_min": 2.96,
+      "A6_p90_exit_delay_min": 52.34,
+      "A9_mean_time_lost_min": 16.36,
+      "B1_trains_exited": 182.0,
+      "C1_freight_speed_kmh": 19.85,
+      "C2_freight_detention_h": 237.7,
+      "F1_unplanned_stops": 465.0,
+      "D1_median_conflict_lead_min": null,
+      "D2_resolved_before_occurrence_pct": null,
+      "D16_alerted": null,
+      "D16_precision_pct": null,
+      "D16_recall_pct": null,
+      "H1_alerts_per_controller_hour": null,
+      "H2_flood_events": null
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "SCN-12",
+   "title": "Loss of RTIS feed and degraded-data day (profile D3)",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 73.81,
+    "A2_lop_count": 22.0,
+    "A4_mean_arrival_delay_min": 13.45,
+    "A4_max_arrival_delay_min": 143.32,
+    "A5_weighted_delay_train_min": 21514.26,
+    "A6_mean_exit_delay_min": 14.09,
+    "A6_median_exit_delay_min": 3.26,
+    "A6_p90_exit_delay_min": 56.84,
+    "A9_mean_time_lost_min": 15.84,
+    "B1_trains_exited": 182.0,
+    "C1_freight_speed_kmh": 19.89,
+    "C2_freight_detention_h": 236.84,
+    "F1_unplanned_stops": 455.0,
+    "D1_median_conflict_lead_min": 22.5,
+    "D2_resolved_before_occurrence_pct": 32.43,
+    "D16_alerted": 27.0,
+    "D16_precision_pct": 85.19,
+    "D16_recall_pct": 92.0,
+    "H1_alerts_per_controller_hour": 8.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 32,
+    "built": 32
+   },
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 5.00-5.50 h; executed 0 head-on, 0 deadlocks; 6 recommendations accepted, 22 orders issued.",
+   "d2_unaddressed": {
+    "not_targeted": 2,
+    "no_change_guard": 5,
+    "no_verified_option": 0,
+    "too_late": 17,
+    "order_not_executed": 1,
+    "other": 0,
+    "addressed": 0,
+    "occurred": 25,
+    "late_in_progress_at_start": 3,
+    "late_recurring_pair": 0,
+    "late_short_notice": 14
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ]
+   ],
+   "seeds": 1,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     73.81,
+     73.81
+    ],
+    "A2_lop_count": [
+     22.0,
+     22.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     13.45,
+     13.45
+    ],
+    "A4_max_arrival_delay_min": [
+     143.32,
+     143.32
+    ],
+    "A5_weighted_delay_train_min": [
+     21514.26,
+     21514.26
+    ],
+    "A6_mean_exit_delay_min": [
+     14.09,
+     14.09
+    ],
+    "A6_median_exit_delay_min": [
+     3.26,
+     3.26
+    ],
+    "A6_p90_exit_delay_min": [
+     56.84,
+     56.84
+    ],
+    "A9_mean_time_lost_min": [
+     15.84,
+     15.84
+    ],
+    "B1_trains_exited": [
+     182.0,
+     182.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.89,
+     19.89
+    ],
+    "C2_freight_detention_h": [
+     236.84,
+     236.84
+    ],
+    "F1_unplanned_stops": [
+     455.0,
+     455.0
+    ],
+    "D1_median_conflict_lead_min": [
+     22.5,
+     22.5
+    ],
+    "D2_resolved_before_occurrence_pct": [
+     32.43,
+     32.43
+    ],
+    "D16_alerted": [
+     27.0,
+     27.0
+    ],
+    "D16_precision_pct": [
+     85.19,
+     85.19
+    ],
+    "D16_recall_pct": [
+     92.0,
+     92.0
+    ],
+    "H1_alerts_per_controller_hour": [
+     8.0,
+     8.0
+    ],
+    "H2_flood_events": [
+     0.0,
+     0.0
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 73.81,
+      "A2_lop_count": 22.0,
+      "A4_mean_arrival_delay_min": 13.45,
+      "A4_max_arrival_delay_min": 143.32,
+      "A5_weighted_delay_train_min": 21514.26,
+      "A6_mean_exit_delay_min": 14.09,
+      "A6_median_exit_delay_min": 3.26,
+      "A6_p90_exit_delay_min": 56.84,
+      "A9_mean_time_lost_min": 15.84,
+      "B1_trains_exited": 182.0,
+      "C1_freight_speed_kmh": 19.89,
+      "C2_freight_detention_h": 236.84,
+      "F1_unplanned_stops": 455.0,
+      "D1_median_conflict_lead_min": 22.5,
+      "D2_resolved_before_occurrence_pct": 32.43,
+      "D16_alerted": 27.0,
+      "D16_precision_pct": 85.19,
+      "D16_recall_pct": 92.0,
+      "H1_alerts_per_controller_hour": 8.0,
+      "H2_flood_events": 0.0
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+69d9b6384ec4",
+  "scenario_set": "SCN-01",
+  "seed": 0,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-01 SCN-08 SCN-09 SCN-10 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir docs/kpi/p-conflict",
+  "generated_on": "2026-12-10",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min.",
+  "planner_commit": "f06b12a",
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-01",
+   "title": "Nominal day: WTT plus real freight day 1, normal density",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 80.95,
+    "A2_lop_count": 16.0,
+    "A4_mean_arrival_delay_min": 7.37,
+    "A4_max_arrival_delay_min": 142.1,
+    "A5_weighted_delay_train_min": 20921.48,
+    "A6_mean_exit_delay_min": 8.82,
+    "A6_median_exit_delay_min": 1.41,
+    "A6_p90_exit_delay_min": 41.53,
+    "A9_mean_time_lost_min": 10.48,
+    "B1_trains_exited": 194.0,
+    "C1_freight_speed_kmh": 19.12,
+    "C2_freight_detention_h": 259.83,
+    "F1_unplanned_stops": 374.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-01",
+   "title": "Nominal day: WTT plus real freight day 1, normal density",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 79.76,
+    "A2_lop_count": 17.0,
+    "A4_mean_arrival_delay_min": 7.32,
+    "A4_max_arrival_delay_min": 142.1,
+    "A5_weighted_delay_train_min": 20971.64,
+    "A6_mean_exit_delay_min": 8.91,
+    "A6_median_exit_delay_min": 1.41,
+    "A6_p90_exit_delay_min": 41.53,
+    "A9_mean_time_lost_min": 10.57,
+    "B1_trains_exited": 194.0,
+    "C1_freight_speed_kmh": 19.12,
+    "C2_freight_detention_h": 260.05,
+    "F1_unplanned_stops": 373.0,
+    "D1_median_conflict_lead_min": 42.0,
+    "D2_resolved_before_occurrence_pct": 33.33,
+    "D16_alerted": 3.0,
+    "D16_precision_pct": 66.67,
+    "D16_recall_pct": 100.0,
+    "H1_alerts_per_controller_hour": 4.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 15,
+    "built": 17
+   },
+   "d2_unaddressed": {
+    "not_targeted": 1,
+    "no_change_guard": 0,
+    "no_verified_option": 0,
+    "too_late": 1,
+    "order_not_executed": 0,
+    "other": 0,
+    "addressed": 0,
+    "occurred": 2,
+    "late_in_progress_at_start": 0,
+    "late_recurring_pair": 0,
+    "late_short_notice": 1
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.45,
+     0.0
+    ]
+   ],
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 0.00-0.50 h; executed 0 head-on, 0 deadlocks; 7 recommendations accepted, 16 orders issued."
+  }
+ ]
+}

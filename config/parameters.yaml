@@ -836,13 +836,13 @@ parameters:
     owner: dss
     valid_from: 2026-11-03
   - key: cd.p_conflict_threshold
-    value: 0.3
+    value: 0.6
     unit: probability
-    source: R04 §3.2
+    source: "R04 §3.2 (0.3 at first); calibrated in #232 (docs/dss/p-conflict.md): chosen on 10 scenarios of library v1, checked on 10 others held out"
     status: SA
     owner: dss
-    valid_from: 2026-11-03
-    notes: "A P2 or P3 conflict alerts only once its Monte Carlo P(conflict) (cd.monte_carlo) reaches this; P1 conflicts always alert (issue #232). DSC-16 precision and recall are measured at it."
+    valid_from: 2026-12-10
+    notes: "A P2 or P3 conflict alerts only once its Monte Carlo P(conflict) (cd.monte_carlo) reaches this; P1 conflicts always alert (issue #232). DSC-16 precision and recall are measured at it. 0.6 is the lowest threshold with DSC-16 precision >= 80 % on the calibration scenarios (83.2 %, recall 80.1 %); on the held-out scenarios it gives 85.4 % precision, 85.8 % recall (BL-2, #220 deterministic setting)."
   - key: cd.monte_carlo
     value: {samples: 20, seed: 0}
     unit: count
