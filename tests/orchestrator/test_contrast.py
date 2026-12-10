@@ -9,7 +9,7 @@ import pytest
 
 from raildss_optimiser.greedy import Decision, Hold
 from raildss_orchestrator.loop import Orchestrator
-from raildss_orchestrator.model import Candidate, Contrast, PlanContext, PlanSet, order_of
+from raildss_orchestrator.model import Candidate, Contrast, PlanContext, PlanSet, order_of, rank_delta
 from raildss_orchestrator.twin import TwinDss, TwinPlanner
 from raildss_twin import run
 
@@ -107,6 +107,13 @@ def looped() -> Orchestrator:
     return loop
 
 
+def _beats_no_change(loop: Orchestrator, candidates: list[Any], first: str) -> bool:
+    """The candidate named ``first`` passes the release guard (issue #223)."""
+    rec = next((c for c in candidates if c.name == first), None)
+    gain = None if rec is None else rank_delta(rec.kpi_delta, loop.rank_kpi)
+    return gain is not None and gain < -loop.min_gain_min
+
+
 def test_the_cycle_contrasts_its_most_urgent_decisions(looped: Orchestrator) -> None:
     cycle = looped.cycles[0]
     assert cycle.decisions and all(d.options >= 1 for d in cycle.decisions)
@@ -117,9 +124,16 @@ def test_the_cycle_contrasts_its_most_urgent_decisions(looped: Orchestrator) -> 
         rev = [  # the contrast of this very decision (two decisions can share a resource and a train)
             c
             for c in cycle.contrasts
-            if c.resource == d.resource and set(c.trains) == set(d.trains) and c.reversed and c.verified
+            if c.resource == d.resource
+            and set(c.trains) == set(d.trains)
+            and c.reversed
+            and c.verified
+            # and it beats doing nothing on the judging horizon (issue #223: the guard drops it otherwise)
+            and _beats_no_change(looped, cycle.candidates, f"contrast:{c.first}")
+            # as the plan it reverses (the greedy plan): else only one precedence is worth ordering
+            and _beats_no_change(looped, cycle.candidates, "greedy")
         ]
-        if rev:  # more than one feasible precedence: options with both
+        if rev:  # more than one feasible precedence worth ordering: options with both
             assert d.options >= 1 and d.precedences >= 2  # released, or one of them an order in force
 
 

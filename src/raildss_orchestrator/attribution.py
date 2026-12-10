@@ -12,11 +12,14 @@ up: over every cycle they are BL-0's A5 minus the arm's. A cycle whose orders we
 declined realises nothing. Each distinct prefix of orders costs one replay of the day, forked in parallel
 where the platform allows (``opt.parallel``).
 
-**Predicted gain of a cycle.** The largest G3 gain (minus ``weighted_delay_min``) among the options accepted
-in it: the options of one cycle are whole plans judged over the same window, so their gains do not add.
+**Predicted gain of a cycle.** The G3 gain of the best option accepted in it (by the KPI the loop ranks with,
+``opt.judge_horizon``): the options of one cycle are whole plans judged over the same window, so their gains
+do not add. It is given on both horizons: the window's (minus ``weighted_delay_min``) and, when G3 measured
+it, the settle horizon's (minus ``a5_settled_min``: the window's trains' A5 once they have left the
+section, #223).
 
-The Spearman rank correlation between the two, over the cycles that accepted an option, is the measure #223
-improves (M3-SC-2: at least 0.5).
+The Spearman rank correlation between predicted and realised, over the cycles that accepted an option, is the
+measure #223 improves (M3-SC-2: at least 0.5); it is given for each horizon.
 """
 
 from __future__ import annotations
@@ -31,9 +34,10 @@ from typing import Any
 
 from raildss_twin import run
 from raildss_twin.kpi_eval import run_arm
+from raildss_twin.sandbox import A5_SETTLED
 
 from .loop import InForce, Orchestrator, RunSummary, commitments_of
-from .model import KPI_RANK
+from .model import KPI_RANK, rank_delta
 from .twin import standing_directives
 
 A5 = "A5_weighted_delay_train_min"
@@ -51,6 +55,7 @@ class CycleGain:
     orders_in_force: int  # of those, in force at the end (not withdrawn, replaced or declined)
     decisions: int  # the accepted plan's decisions
     without_order: int  # its decisions no order of the cycle carries
+    predicted_settled_min: float | None = None  # its predicted gain on the settle horizon (#223)
 
 
 @dataclass
@@ -59,12 +64,17 @@ class Attribution:
     a5_none: float  # the day with no order (BL-0 under the same disruptions)
     a5_all: float  # the day under every order in force (the arm)
     replays: int
-    spearman: float | None
+    spearman: float | None  # over the window's predicted gain
     notes: list[str] = field(default_factory=list)
+    spearman_settled: float | None = None  # over the settle horizon's (issue #223)
 
     @property
     def predicted_total(self) -> float:
         return sum(r.predicted_min or 0.0 for r in self.rows)
+
+    @property
+    def predicted_settled_total(self) -> float:
+        return sum(r.predicted_settled_min or 0.0 for r in self.rows)
 
     @property
     def realised_total(self) -> float:
@@ -79,6 +89,7 @@ class Attribution:
             replays=int(d["replays"]),
             spearman=d["spearman"],
             notes=list(d.get("notes", [])),
+            spearman_settled=d.get("spearman_settled"),
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -87,7 +98,9 @@ class Attribution:
             "a5_all": self.a5_all,
             "replays": self.replays,
             "spearman": self.spearman,
+            "spearman_settled": self.spearman_settled,
             "predicted_total": self.predicted_total,
+            "predicted_settled_total": self.predicted_settled_total,
             "realised_total": self.realised_total,
             "rows": [vars(r) for r in self.rows],
             "notes": self.notes,
@@ -208,8 +221,9 @@ def attribute(
     for k in cycles:
         rec = by_cycle[k]
         opts = accepted.get(k, [])
-        best = max(opts, key=lambda o: -o.kpi_delta.get(KPI_RANK, 0.0), default=None)
+        best = max(opts, key=lambda o: -(rank_delta(o.kpi_delta, loop.rank_kpi) or 0.0), default=None)
         predicted = None if best is None or KPI_RANK not in best.kpi_delta else -best.kpi_delta[KPI_RANK]
+        settled = None if best is None or A5_SETTLED not in best.kpi_delta else -best.kpi_delta[A5_SETTLED]
         plan = next((c for c in rec.candidates if best is not None and c.name == best.candidate), None)
         issued = sum(len(o.actions) for o in opts)
         before = at[cycles[cycles.index(k) - 1]] if cycles.index(k) else 0
@@ -224,11 +238,26 @@ def attribute(
                 orders_in_force=sum(1 for o in orders if cycle[o.order_id] == k),
                 decisions=plan.decisions if plan is not None else 0,
                 without_order=max(0, (plan.decisions if plan is not None else 0) - issued),
+                predicted_settled_min=settled,
             )
         )
-    paired = [(r.predicted_min, r.realised_min) for r in rows if r.predicted_min is not None]
-    rho = spearman([p for p, _ in paired], [q for _, q in paired]) if paired else None
-    return Attribution(rows=rows, a5_none=a5[0], a5_all=a5[-1], replays=len(prefixes), spearman=rho)
+    return Attribution(
+        rows=rows,
+        a5_none=a5[0],
+        a5_all=a5[-1],
+        replays=len(prefixes),
+        spearman=_rho(rows, lambda r: r.predicted_min),
+        spearman_settled=_rho(rows, lambda r: r.predicted_settled_min),
+    )
+
+
+def _rho(rows: Sequence[CycleGain], predicted: Callable[[CycleGain], float | None]) -> float | None:
+    paired = [(p, r.realised_min) for r in rows if (p := predicted(r)) is not None]
+    return spearman([p for p, _ in paired], [q for _, q in paired]) if paired else None
+
+
+def _fmt(x: float | None, spec: str = "+.1f") -> str:
+    return "-" if x is None else format(x, spec)
 
 
 def markdown(att: Attribution, title: str = "Gain attribution") -> str:
@@ -236,25 +265,27 @@ def markdown(att: Attribution, title: str = "Gain attribution") -> str:
     out = [
         f"### {title}",
         "",
-        "Predicted: G3's window gain of the accepted option (weighted delay-min). Realised: the day's A5 "
-        f"change "
-        f"its cycle's orders in force make (train-min; positive is better). Day A5 with no order "
+        "Predicted: G3's gain of the accepted option (weighted delay-min), over the window and over the "
+        "settle horizon (the window's trains until they have left the section, #223). Realised: the day's "
+        f"A5 change its cycle's orders in force make (train-min; positive is better). Day A5 with no order "
         f"{att.a5_none:.0f}, under every order in force {att.a5_all:.0f}: realised in total "
-        f"{att.realised_total:+.0f} against {att.predicted_total:+.0f} predicted. Spearman rank correlation "
-        f"(predicted, realised) over {sum(r.predicted_min is not None for r in att.rows)} cycles: "
-        f"{'-' if att.spearman is None else format(att.spearman, '.2f')}. {att.replays} replays of the day.",
+        f"{att.realised_total:+.0f} against {att.predicted_total:+.0f} predicted over the window and "
+        f"{att.predicted_settled_total:+.0f} over the settle horizon. Spearman rank correlation (predicted, "
+        f"realised) over {sum(r.predicted_min is not None for r in att.rows)} cycles: window "
+        f"{_fmt(att.spearman, '.2f')}, settle horizon {_fmt(att.spearman_settled, '.2f')}. "
+        f"{att.replays} replays of the day.",
         "",
         *(f"Note: {n}." for n in att.notes),
         *([""] if att.notes else []),
-        "| Cycle | Time | Option | Predicted (min) | Realised (min) | Orders issued | In force at the end | "
-        "Plan decisions | Without an order |",
-        "|---:|---|---|---:|---:|---:|---:|---:|---:|",
+        "| Cycle | Time | Option | Predicted, window (min) | Predicted, settle (min) | Realised (min) | "
+        "Orders issued | In force at the end | Plan decisions | Without an order |",
+        "|---:|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for r in att.rows:
         clock = (dt.datetime.min + dt.timedelta(seconds=r.now_s)).strftime("%H:%M")
-        pred = "-" if r.predicted_min is None else f"{r.predicted_min:+.1f}"
         out.append(
-            f"| {r.cycle} | {clock} | {r.candidate or '-'} | {pred} | {r.realised_min:+.1f} | "
+            f"| {r.cycle} | {clock} | {r.candidate or '-'} | {_fmt(r.predicted_min)} | "
+            f"{_fmt(r.predicted_settled_min)} | {r.realised_min:+.1f} | "
             f"{r.orders_issued} | {r.orders_in_force} | {r.decisions} | {r.without_order} |"
         )
     return "\n".join(out) + "\n"

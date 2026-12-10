@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import raw from "../../public/data/2025-08-20.json";
 import type { Alert, ChartData } from "../types";
 import { GROUP_WINDOW_S, acknowledge, alertGroups, coveredCount, leadMin, openCounts } from "./alerts";
-import { acceptState, countdown, expiresIn, signedMin, topAffected, weightsUsed } from "./card";
+import { C2, acceptState, countdown, detentionDeltaH, expiresIn, signedH, signedMin, topAffected, weightsUsed } from "./card";
 import { kpis } from "./kpi";
 import { NO_FILTER, filterRows, kmAt, queueRows, sortRows, timeAtKm } from "./queue";
 
@@ -167,6 +167,14 @@ describe("recommendation card (FR-UI-09, FR-HITL-13, OD-04)", () => {
     expect(signedMin(930)).toBe("+15.5 min");
     expect(signedMin(-60)).toBe("−1.0 min");
     expect(option.verification.rules.length).toBeGreaterThan(5);
+  });
+
+  it("shows the freight detention change beside the weighted delay when the option carries it (#223)", () => {
+    expect(detentionDeltaH({ ...option, kpis: undefined })).toBeNull();
+    const kpis = { baseline: { [C2]: 10.5 }, variant: { [C2]: 13 } };
+    expect(detentionDeltaH({ ...option, kpis })).toBeCloseTo(2.5);
+    expect(signedH(2.5)).toBe("+2.5 h");
+    expect(signedH(-0.25)).toBe("−0.3 h");
   });
 });
 

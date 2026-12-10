@@ -41,6 +41,21 @@ export function weightsUsed(option: Option, all: Record<string, number>): [strin
   return Object.entries(all).sort((a, b) => Number(used.has(b[0])) - Number(used.has(a[0])) || b[1] - a[1]);
 }
 
+export const C2 = "C2_freight_detention_h";
+
+/** The option's change in freight detention (C2, h) against the baseline, beside the weighted delay (#223);
+ * null when the option does not carry the KPIs. */
+export function detentionDeltaH(option: Option): number | null {
+  const k = option.kpis;
+  if (!k || k.variant[C2] === undefined || k.baseline[C2] === undefined) return null;
+  return k.variant[C2] - k.baseline[C2];
+}
+
+/** Signed hours, e.g. `+2.5 h`. */
+export function signedH(hours: number): string {
+  return `${hours >= 0 ? "+" : "−"}${Math.abs(hours).toFixed(1)} h`;
+}
+
 /** The order phrases the exporter writes (`PlanAction.phrase`), for an export that predates `order_groups`. */
 const PHRASES: [PlanOrder["kind"], RegExp, string[]][] = [
   ["hold_until", /^SM\/([^:\s]+): hold (.+?) until (\d\d:\d\d)$/, ["station", "train", "until"]],

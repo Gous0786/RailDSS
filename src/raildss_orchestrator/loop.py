@@ -49,7 +49,6 @@ from raildss_verifier import gates
 from .auditing import EVALUATION_POLICY, AuditRecorder
 from .cadence import Cadence
 from .model import (
-    KPI_RANK,
     MAX_OPTIONS,
     Candidate,
     Contrast,
@@ -59,7 +58,9 @@ from .model import (
     Planner,
     PlanSet,
     PlanWindow,
+    judge_horizon,
     order_of,
+    rank_delta,
     window_actions,
 )
 
@@ -297,6 +298,8 @@ class Orchestrator:
         self.cap_min = float(self.register.value("opt.per_train_later_cap_min"))
         self.plan_orders_max = int(self.register.value("opt.plan_orders")["max_orders"])  # issue #222
         self.min_gain_min = float(self.register.value("opt.release_min_gain_min"))
+        # issue #223: options are ranked by the window's trains' A5 once they have left, or by the window's
+        self.rank_kpi, _ = judge_horizon(self.register)
         self.later_reasons: dict[str, str] = {}
         self._known = 0  # disruptions and incidents known so far (a new one is a material change)
         self._tolerance_s = order_tolerance_s(self.register)
@@ -718,7 +721,7 @@ class Orchestrator:
         return out
 
     def _beats_no_change(self, cand: Candidate) -> bool:
-        gain = cand.delta.get(KPI_RANK)
+        gain = rank_delta(cand.delta, self.rank_kpi)
         return gain is not None and gain < -self.min_gain_min
 
     def _committed(self, conflict: Any) -> bool:
@@ -733,12 +736,13 @@ class Orchestrator:
     def _release(
         self, targets: list[Any], planned: PlanSet, view: DssView, closures: list[Closure]
     ) -> list[OptionRecord]:
-        # ranked by the priority-weighted delay of the window (A5's measure, issue #216); the no-change guard:
-        # an option is released only if it beats doing nothing (the world under the orders in force, the G3
-        # baseline) by at least opt.release_min_gain_min
+        # ranked by the priority-weighted delay A5 charges: of the window's trains once they have left the
+        # section (issue #223, opt.judge_horizon), or of the window (#216); the no-change guard: an option is
+        # released only if it beats doing nothing (the world under the orders in force, the G3 baseline) by
+        # at least opt.release_min_gain_min
         ranked = sorted(
             (c for c in planned.candidates if c.verified and self._beats_no_change(c)),
-            key=lambda c: (c.delta.get(KPI_RANK, 0.0), c.name),
+            key=lambda c: (rank_delta(c.delta, self.rank_kpi) or 0.0, c.name),
         )
         names = [self._closure_name(c) for c in closures]
         holds, lines = self.commitments()

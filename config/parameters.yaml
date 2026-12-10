@@ -1307,11 +1307,19 @@ parameters:
   - key: opt.release_min_gain_min
     value: 0.0
     unit: min (priority-weighted delay)
-    source: "issue #216: the DSS releases a plan only if it beats doing nothing on the predicted objective"
+    source: "issue #216: the DSS releases a plan only if it beats doing nothing on the predicted objective; calibrated in #223 (docs/dss/judge-horizon.md, the guard sweep: 27 cycles of SCN-02, -03, -05, -07, -09)"
     status: SA
     owner: dss
-    valid_from: 2026-12-03
-    notes: "A verified option is released only if its window's priority-weighted delay (sandbox.weighted_delay_min, A5's weights) is lower than the G3 baseline's (the world under the orders in force, no new order) by more than this. 0: strictly better."
+    valid_from: 2026-12-10
+    notes: "A verified option is released only if its priority-weighted delay on the judging horizon (opt.judge_horizon: the window's trains' A5 once they have left, sandbox.settle; or the window's, sandbox.weighted_delay_min) is lower than the G3 baseline's (the world under the orders in force, no new order) by more than this. 0: strictly better. Calibrated on the settle horizon (#223, 27 cycles): 0 to 50 keep every realised gain (5 to 50 block only cycles that realised under 1 train-min, one of them a loss of under 1), 100 and more block real gains; 0 is kept."
+  - key: opt.judge_horizon
+    value: {kpi: a5_settled_min, step_min: 15, max_min: 240}
+    unit: "kpi: a5_settled_min | weighted_delay_min; min"
+    source: "DR-0010 M3-03 (issue #223): judge options over a horizon that matches A5"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-10
+    notes: "After the G3 verdict at the window's end, the replay and its baseline run on in steps of step_min until every train due in the section by the window's end has left it, at most max_min longer; options are ranked and guarded (opt.release_min_gain_min) by kpi: a5_settled_min, those trains' A5 then (sandbox.settle), with their freight detention c2_settled_h beside it. max_min 0 with kpi weighted_delay_min is the M2 behaviour (the window's measure, no run past the window)."
   - key: opt.per_train_later_cap_min
     value: 30
     unit: min
