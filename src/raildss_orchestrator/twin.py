@@ -36,7 +36,7 @@ from typing import Any
 from raildss_common.envelope import EventEnvelope, EventType
 from raildss_dss.conflicts import Detector, occupations, p_conflict
 from raildss_dss.ingest import Ingestor
-from raildss_dss.predict import DegradedPredictor, Predictor, ProcessTimes
+from raildss_dss.predict import DegradedPredictor, Predictor, ProcessTimes, Spread
 from raildss_dss.state import PlanDirectory, StateEstimator
 from raildss_optimiser import cpsat
 from raildss_optimiser.greedy import Decision, GreedyDispatcher, GreedyPlan, Hold
@@ -187,6 +187,26 @@ class TwinFeed:
         return n
 
 
+_SPREAD: dict[str, Spread] = {}
+
+
+def monte_carlo_spread(directory: PlanDirectory, register: Register) -> Spread:
+    """The Monte Carlo spread (issue #232): the real freight log's tables of the training days
+    (``pred.train_days``) and the committed passenger model (#231); built once per process."""
+    hit = _SPREAD.get(directory.network_version)
+    if hit is None:
+        from raildss_dss.passenger_model import read_model
+        from raildss_dss.predict import log_traces, split_days
+        from raildss_etl.load import run_stage1
+
+        traces = log_traces(run_stage1(write=False)[0], directory)
+        train_days, _ = split_days(traces, int(register.value("pred.train_days")))
+        days = set(train_days)
+        freight = ProcessTimes.from_log([t for t in traces if t.day in days], directory, register)
+        hit = _SPREAD[directory.network_version] = Spread(freight=freight, passenger=read_model())
+    return hit
+
+
 class TwinDss:
     """DS-1, DS-3, DS-4 and DS-5 run incrementally on the feed."""
 
@@ -226,6 +246,8 @@ class TwinDss:
         self.detector = Detector.build(self.directory, reg)
         mc = reg.value("cd.monte_carlo")
         self.mc_samples, self.mc_seed = int(mc["samples"]), int(mc["seed"])
+        if self.mc_samples > 0:  # the spread the trajectories take around DS-4's fixed times (issue #232)
+            self.predictor.spread = monte_carlo_spread(self.directory, reg)
         self.feed = TwinFeed(world, day, profile, until_s)
         self.feed.load(self._directives({}, {}))
         self._alerts_seen = 0

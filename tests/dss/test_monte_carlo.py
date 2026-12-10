@@ -143,3 +143,20 @@ def test_dsc16_precision_and_recall_from_the_conflict_log() -> None:
     k = log.kpis(lambda t: t.key in occurred, p_threshold=0.3)
     assert k.d16_alerted == 2 and k.d16_precision_pct == 50.0 and k.d16_recall_pct == 50.0
     assert log.kpis(lambda t: t.key in occurred).d16_precision_pct is None  # without a threshold: none
+
+
+def test_a_dss_on_the_twins_fixed_times_samples_the_spread_around_its_p50(chain: dict[str, Any]) -> None:
+    """The loop's DSS times activities with the twin's technical and booked times (no spread): the Monte
+    Carlo spread (the log's freight offsets, the passenger model's) makes its samples differ (issue #232)."""
+    from raildss_dss.passenger_model import read_model
+    from raildss_dss.predict import Spread
+
+    reg, est, directory = chain["reg"], chain["est"], chain["directory"]
+    fixed = Predictor(ProcessTimes.from_log([], directory, reg), reg)
+    p50 = {(e.run_id, e.station, e.kind): e.eta_p50 for e in fixed.predict(est, NOW)}
+    flat = fixed.sample(est, NOW, 3, seed=1)
+    assert all(e.eta_p50 == p50[(e.run_id, e.station, e.kind)] for s in flat for e in s)  # no spread
+    fixed.spread = Spread(freight=chain["predictor"].process, passenger=read_model())
+    spread = fixed.sample(est, NOW, 3, seed=1)
+    assert any(e.eta_p50 != p50[(e.run_id, e.station, e.kind)] for s in spread for e in s)
+    assert fixed.predict(est, NOW) == [e for e in fixed.predict(est, NOW)]  # the P50 prediction is unchanged

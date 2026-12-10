@@ -244,13 +244,9 @@ class ProcessTimes:
             base = (arr - dep).total_seconds()
             block = self.directory.blocks.get((a, b))
             if self.passenger is not None and ctx is not None and block is not None:
-                row = self._pax_row(run_id, ctx) | {
-                    "block": block,
-                    "down": float(self.directory.km[b] > self.directory.km[a]),
-                    "tsr": 0.0,
-                    "prev_speed": round(ctx.prev_speed, 2),
-                }
-                return self._learnt(base, self.passenger.run.residual(row))
+                residual = self.pax_residual(self.passenger, run_id, a, b, "run", ctx)
+                if residual is not None:
+                    return self._learnt(base, residual)
             return Quantiles.fixed(base, "wtt")
         return Quantiles.fixed(self.technical_s(a, b, self.passenger_cap_kmh), "fallback")
 
@@ -259,14 +255,32 @@ class ProcessTimes:
         arr, dep = booked.get((run_id, station, "ARR")), booked.get((run_id, station, "DEP"))
         seconds = (dep - arr).total_seconds() if arr is not None and dep is not None and dep >= arr else 0.0
         if self.passenger is not None and ctx is not None and seconds > 0:
-            row = self._pax_row(run_id, ctx) | {"station": station}
-            return self._learnt(seconds, self.passenger.dwell.residual(row))
+            residual = self.pax_residual(self.passenger, run_id, station, "", "dwell", ctx)
+            if residual is not None:
+                return self._learnt(seconds, residual)
         return Quantiles.fixed(seconds, "wtt")
 
-    def _pax_row(self, run_id: str, ctx: PaxContext) -> dict[str, Any]:
-        assert self.passenger is not None
+    def pax_residual(
+        self, model: PassengerModel, run_id: str, a: str, b: str, kind: str, ctx: PaxContext
+    ) -> tuple[float, float, float] | None:
+        """The passenger model's P10 / P50 / P90 residual (s) of a run (a -> b) or dwell (at a), #231."""
+        base = self._pax_row(model, run_id, ctx)
+        if kind == "dwell":
+            return model.dwell.residual(base | {"station": a})
+        block = self.directory.blocks.get((a, b))
+        if block is None:
+            return None
+        row = base | {
+            "block": block,
+            "down": float(self.directory.km[b] > self.directory.km[a]),
+            "tsr": 0.0,
+            "prev_speed": round(ctx.prev_speed, 2),
+        }
+        return model.run.residual(row)
+
+    def _pax_row(self, model: PassengerModel, run_id: str, ctx: PaxContext) -> dict[str, Any]:
         category = self.directory.priority_class(run_id)
-        trailing, length = self.passenger.consist(category)
+        trailing, length = model.consist(category)
         return {
             "category": category,
             "hour": ctx.start.astimezone(_ist()).hour,
@@ -338,6 +352,50 @@ class CycleError(ValueError):
     """The plan's orderings and the trains' paths form a cycle (no feasible propagation)."""
 
 
+@dataclass(frozen=True)
+class _Activity:
+    """What an edge of the event graph is: a run (a -> b) or a dwell (at a) of a train."""
+
+    run_id: str
+    a: str
+    b: str
+    kind: str  # run | dwell
+    pax: PaxContext | None
+
+
+@dataclass
+class Spread:
+    """The spread Monte Carlo samples around an activity DS-4 times without one (issue #232). The DSS in the
+    loop predicts with the twin's technical and booked times (a single value each); the trajectories take:
+
+    * freight: the real log's P10 and P90 offsets from its median, per (block, loaded) run and (station,
+      loaded) dwell (FR-PRED-03 tables, :attr:`freight`);
+    * passenger: the passenger model's residual P10 and P90 offsets from its P50 for the train's context
+      (issue #231, trained on the twin's stochastic passenger running, :attr:`passenger`).
+
+    The offsets keep DS-4's P50 as the median of the samples."""
+
+    freight: ProcessTimes | None = None
+    passenger: PassengerModel | None = None
+
+    def offsets(self, process: ProcessTimes, m: _Activity) -> tuple[float, float] | None:
+        """(P10 - P50, P90 - P50) of the activity, s; None when there is nothing to take them from."""
+        if "@" in m.run_id:
+            if self.passenger is None or m.pax is None:
+                return None
+            r = process.pax_residual(self.passenger, m.run_id, m.a, m.b, m.kind, m.pax)
+            return None if r is None else (r[0] - r[1], r[2] - r[1])
+        if self.freight is None:
+            return None
+        loaded = process.directory.loaded.get(m.run_id, True)
+        if m.kind == "dwell":
+            q = self.freight.dwells.get((m.a, loaded))
+        else:
+            block = process.directory.blocks.get((m.a, m.b))
+            q = self.freight.runs.get((block, loaded)) if block else None
+        return None if q is None else (q.p10 - q.p50, q.p90 - q.p50)
+
+
 class Predictor:
     """FR-PRED-04: ETA/ETD P50 and P90 for every event of every train in the horizon, under a plan."""
 
@@ -346,6 +404,7 @@ class Predictor:
         self.process = process
         self.directory = process.directory
         self.horizon = dt.timedelta(minutes=float(reg.value("cd.horizon_min")))
+        self.spread: Spread | None = None  # what Monte Carlo samples around a fixed time (issue #232)
 
     def _activity(
         self,
@@ -374,7 +433,8 @@ class Predictor:
     ) -> PaxContext | None:
         """A passenger train's context at its P50 time ``t + clock_s`` (issue #231; None without the model):
         how late it is against the booked time there; it never leaves before its booked departure."""
-        if self.process.passenger is None or "@" not in run_id:
+        wanted = self.process.passenger is not None or (self.spread is not None and self.spread.passenger)
+        if not wanted or "@" not in run_id:
             return None
         booked = self.directory.booked.get((run_id, station, kind))
         if booked is None:
@@ -407,7 +467,7 @@ class Predictor:
     def predict(
         self, estimator: StateEstimator, t: dt.datetime, orderings: Sequence[Ordering] = ()
     ) -> list[EventPrediction]:
-        nodes, edges = self._graph(estimator, t, orderings)
+        nodes, edges, _ = self._graph(estimator, t, orderings)
         return self._events(nodes, _longest(nodes, edges, P50_COL), _longest(nodes, edges, P90_COL), t)
 
     def sample(
@@ -421,18 +481,33 @@ class Predictor:
         """``n`` trajectories drawn from DS-4's distributions (issue #232, Monte Carlo): every activity and
         release takes a value of its quantile function (:func:`draw`, through its P10, P50 and P90) at a
         uniform draw seeded by ``seed`` and the sample; the event times are their longest paths. In each,
-        ETA P50 and P90 are the sampled time."""
-        nodes, edges = self._graph(estimator, t, orderings)
+        ETA P50 and P90 are the sampled time. An activity DS-4 times without a spread (a technical or booked
+        time) takes the :attr:`spread`'s around its P50, when there is one."""
+        nodes, edges, meta = self._graph(estimator, t, orderings)
+        bands = [self._band(e, m) for e, m in zip(edges, meta, strict=True)]
         out = []
         for k in range(n):
             rng = random.Random(f"raildss-mc/{seed}/{k}")
             releases = [
                 draw(rng.random(), max(0.0, 2 * x.release[0] - x.release[1]), *x.release) for x in nodes
             ]
-            weights = [draw(rng.random(), e[P10_COL], e[P50_COL], e[P90_COL]) for e in edges]
+            weights = [draw(rng.random(), *band) for band in bands]
             times = _propagate(len(nodes), edges, weights, releases)
             out.append(self._events(nodes, times, times, t))
         return out
+
+    def _band(
+        self, e: tuple[int, int, float, float, float], m: _Activity | None
+    ) -> tuple[float, float, float]:
+        """(P10, P50, P90) an activity is sampled from: its own, or with the spread's offsets around its P50
+        when DS-4 times it without a spread."""
+        p10, p50, p90 = e[P10_COL], e[P50_COL], e[P90_COL]
+        if m is None or self.spread is None or p10 != p90:
+            return p10, p50, p90
+        offsets = self.spread.offsets(self.process, m)
+        if offsets is None:
+            return p10, p50, p90
+        return max(0.0, p50 + offsets[0]), p50, max(p50, p50 + offsets[1])
 
     def _events(
         self, nodes: list[_Node], p50: list[float], p90: list[float], t: dt.datetime
@@ -454,11 +529,13 @@ class Predictor:
 
     def _graph(
         self, estimator: StateEstimator, t: dt.datetime, orderings: Sequence[Ordering]
-    ) -> tuple[list[_Node], list[tuple[int, int, float, float, float]]]:
-        """The event-activity graph of every train in the horizon under ``orderings``."""
+    ) -> tuple[list[_Node], list[tuple[int, int, float, float, float]], list[_Activity | None]]:
+        """The event-activity graph of every train in the horizon under ``orderings``, with what each
+        activity is (None for an ordering), for the Monte Carlo spread (issue #232)."""
         snap = estimator.snapshot(t)
         nodes: list[_Node] = []
         edges: list[tuple[int, int, float, float, float]] = []  # u, v, P50 s, P90 s, P10 s
+        meta: list[_Activity | None] = []
         index: dict[tuple[str, str, str], int] = {}
 
         def node(run_id: str, station: str, kind: str, release: tuple[float, float], stale: bool) -> int:
@@ -533,12 +610,14 @@ class Predictor:
                     pax = self._pax(st.run_id, here, "ARR", t, clock, prev_speed)
                     q = self._activity(st.run_id, here, "", "dwell", pax=pax)
                     standing = q.p50 > 0
+                    activity = _Activity(st.run_id, here, "", "dwell", pax)
                     nxt = node(st.run_id, here, "DEP", (0.0, 0.0), st.stale)
                 else:
                     when = t + dt.timedelta(seconds=clock)
                     ctx = self._context(st.run_id, here, path[i + 1], when, standing, occ)
                     pax = self._pax(st.run_id, here, "DEP", t, clock, prev_speed)
                     q = self._activity(st.run_id, here, path[i + 1], "run", ctx, pax)
+                    activity = _Activity(st.run_id, here, path[i + 1], "run", pax)
                     if pax is not None and q.p50 > 0:
                         booked_run = self.process.passenger_run(st.run_id, here, path[i + 1]).p50
                         prev_speed = booked_run / q.p50
@@ -546,6 +625,7 @@ class Predictor:
                     here = path[i]
                     nxt = node(st.run_id, here, "ARR", (0.0, 0.0), st.stale)
                 edges.append((prev, nxt, q.p50, q.p90, q.p10))
+                meta.append(activity)
                 clock += q.p50
                 prev, kind = nxt, nodes[nxt].kind
         for o in orderings:
@@ -556,7 +636,8 @@ class Predictor:
             enter_block = index.get((token(o.second), ends[0], "DEP"))
             if left_block is not None and enter_block is not None:
                 edges.append((left_block, enter_block, 0.0, 0.0, 0.0))
-        return nodes, edges
+                meta.append(None)
+        return nodes, edges, meta
 
 
 class DegradedPredictor(Predictor):
