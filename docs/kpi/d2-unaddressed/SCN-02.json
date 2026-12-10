@@ -2,11 +2,11 @@
  "schema_version": 1,
  "run": {
   "network_version": "KTV-PSA-2025-08-r2",
-  "register_version": "2026.11.1+905d75005023",
+  "register_version": "2026.11.1+38c771191071",
   "scenario_set": "SCN-02",
   "seed": 0,
-  "generated_by": "python -m raildss_orchestrator evaluate SCN-02 SCN-03 --arm BL-2 --span-min 30 --seeds 1 --out-dir /home/gous/d2-out",
-  "generated_on": "2026-12-08",
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-02 SCN-03 SCN-04 SCN-05 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir /home/gous/ev225/off",
+  "generated_on": "2026-12-10",
   "sample": false,
   "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min. Seeds 0 (seed k: the scenario's seed + k, the twin's default seed + k); KPIs are means over the seeds, with their spread and per-seed values; counts in the notes are sums.",
   "seeds": [
@@ -18,7 +18,7 @@
   {
    "scenario": "SCN-02",
    "title": "Premium train running late into the section among freight",
-   "arm": "BL-2",
+   "arm": "BL-0",
    "kpis": {
     "A2_section_punctuality_pct": 80.0,
     "A2_lop_count": 17.0,
@@ -33,26 +33,14 @@
     "C1_freight_speed_kmh": 19.84,
     "C2_freight_detention_h": 237.04,
     "F1_unplanned_stops": 389.0,
-    "D1_median_conflict_lead_min": 46.6,
-    "D2_resolved_before_occurrence_pct": 75.56,
-    "H1_alerts_per_controller_hour": 6.0,
-    "H2_flood_events": 0.0
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
    },
-   "plans_verified": {
-    "verified": 35,
-    "built": 35
-   },
-   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 14.98-15.48 h; executed 0 head-on, 0 deadlocks; 6 recommendations accepted, 6 orders issued.",
-   "d2_unaddressed": {
-    "not_targeted": 1,
-    "no_change_guard": 3,
-    "no_verified_option": 0,
-    "too_late": 4,
-    "order_not_executed": 3,
-    "other": 0,
-    "addressed": 0,
-    "occurred": 11
-   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support.",
+   "d2_unaddressed": null,
    "seeds": 1,
    "spread": {
     "A2_section_punctuality_pct": [
@@ -106,22 +94,6 @@
     "F1_unplanned_stops": [
      389.0,
      389.0
-    ],
-    "D1_median_conflict_lead_min": [
-     46.6,
-     46.6
-    ],
-    "D2_resolved_before_occurrence_pct": [
-     75.56,
-     75.56
-    ],
-    "H1_alerts_per_controller_hour": [
-     6.0,
-     6.0
-    ],
-    "H2_flood_events": [
-     0.0,
-     0.0
     ]
    },
    "per_seed": [
@@ -141,8 +113,145 @@
       "C1_freight_speed_kmh": 19.84,
       "C2_freight_detention_h": 237.04,
       "F1_unplanned_stops": 389.0,
-      "D1_median_conflict_lead_min": 46.6,
-      "D2_resolved_before_occurrence_pct": 75.56,
+      "D1_median_conflict_lead_min": null,
+      "D2_resolved_before_occurrence_pct": null,
+      "H1_alerts_per_controller_hour": null,
+      "H2_flood_events": null
+     }
+    }
+   ]
+  },
+  {
+   "scenario": "SCN-02",
+   "title": "Premium train running late into the section among freight",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 82.35,
+    "A2_lop_count": 15.0,
+    "A4_mean_arrival_delay_min": 9.66,
+    "A4_max_arrival_delay_min": 127.19,
+    "A5_weighted_delay_train_min": 18320.97,
+    "A6_mean_exit_delay_min": 7.44,
+    "A6_median_exit_delay_min": 1.67,
+    "A6_p90_exit_delay_min": 29.38,
+    "A9_mean_time_lost_min": 8.72,
+    "B1_trains_exited": 182.0,
+    "C1_freight_speed_kmh": 19.92,
+    "C2_freight_detention_h": 235.56,
+    "F1_unplanned_stops": 382.0,
+    "D1_median_conflict_lead_min": 44.7,
+    "D2_resolved_before_occurrence_pct": 76.74,
+    "H1_alerts_per_controller_hour": 6.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 35,
+    "built": 35
+   },
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 14.98-15.48 h; executed 0 head-on, 0 deadlocks; 8 recommendations accepted, 25 orders issued.",
+   "d2_unaddressed": {
+    "not_targeted": 0,
+    "no_change_guard": 5,
+    "no_verified_option": 0,
+    "too_late": 4,
+    "order_not_executed": 1,
+    "other": 0,
+    "addressed": 0,
+    "occurred": 10,
+    "late_in_progress_at_start": 0,
+    "late_recurring_pair": 0,
+    "late_short_notice": 4
+   },
+   "seeds": 1,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     82.35,
+     82.35
+    ],
+    "A2_lop_count": [
+     15.0,
+     15.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     9.66,
+     9.66
+    ],
+    "A4_max_arrival_delay_min": [
+     127.19,
+     127.19
+    ],
+    "A5_weighted_delay_train_min": [
+     18320.97,
+     18320.97
+    ],
+    "A6_mean_exit_delay_min": [
+     7.44,
+     7.44
+    ],
+    "A6_median_exit_delay_min": [
+     1.67,
+     1.67
+    ],
+    "A6_p90_exit_delay_min": [
+     29.38,
+     29.38
+    ],
+    "A9_mean_time_lost_min": [
+     8.72,
+     8.72
+    ],
+    "B1_trains_exited": [
+     182.0,
+     182.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.92,
+     19.92
+    ],
+    "C2_freight_detention_h": [
+     235.56,
+     235.56
+    ],
+    "F1_unplanned_stops": [
+     382.0,
+     382.0
+    ],
+    "D1_median_conflict_lead_min": [
+     44.7,
+     44.7
+    ],
+    "D2_resolved_before_occurrence_pct": [
+     76.74,
+     76.74
+    ],
+    "H1_alerts_per_controller_hour": [
+     6.0,
+     6.0
+    ],
+    "H2_flood_events": [
+     0.0,
+     0.0
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 82.35,
+      "A2_lop_count": 15.0,
+      "A4_mean_arrival_delay_min": 9.66,
+      "A4_max_arrival_delay_min": 127.19,
+      "A5_weighted_delay_train_min": 18320.97,
+      "A6_mean_exit_delay_min": 7.44,
+      "A6_median_exit_delay_min": 1.67,
+      "A6_p90_exit_delay_min": 29.38,
+      "A9_mean_time_lost_min": 8.72,
+      "B1_trains_exited": 182.0,
+      "C1_freight_speed_kmh": 19.92,
+      "C2_freight_detention_h": 235.56,
+      "F1_unplanned_stops": 382.0,
+      "D1_median_conflict_lead_min": 44.7,
+      "D2_resolved_before_occurrence_pct": 76.74,
       "H1_alerts_per_controller_hour": 6.0,
       "H2_flood_events": 0.0
      }

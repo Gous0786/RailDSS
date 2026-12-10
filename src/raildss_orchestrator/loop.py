@@ -30,7 +30,7 @@ from __future__ import annotations
 import math
 import time
 from collections.abc import Callable, Hashable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
@@ -60,8 +60,8 @@ from .model import (
     PlanWindow,
     judge_horizon,
     order_of,
+    plan_window_actions,
     rank_delta,
-    window_actions,
 )
 
 SECONDS_PER_MIN = 60
@@ -296,7 +296,9 @@ class Orchestrator:
         # FV-05 (issue #161): an option making a train of its decision more than this later than BL-0 is
         # ranked after the ones that do not; offered anyway, it carries the reason
         self.cap_min = float(self.register.value("opt.per_train_later_cap_min"))
-        self.plan_orders_max = int(self.register.value("opt.plan_orders")["max_orders"])  # issue #222
+        plan_orders = self.register.value("opt.plan_orders")
+        self.plan_orders_max = int(plan_orders["max_orders"])  # issue #222
+        self.decided_lookahead_s = float(plan_orders["decided_lookahead_min"]) * SECONDS_PER_MIN  # #225
         self.min_gain_min = float(self.register.value("opt.release_min_gain_min"))
         # issue #223: options are ranked by the window's trains' A5 once they have left, or by the window's
         self.rank_kpi, _ = judge_horizon(self.register)
@@ -839,20 +841,26 @@ class Orchestrator:
         if cand is None or self.plan_orders_max <= 0:
             return
         taken = {(a.run_id, a.station) for o in out for a in self.executor.options[o.rec_id].actions}
-        window = PlanWindow((), self.now_s, self.now_s + self.cadence.freeze_s, tuple(sorted(taken)))
+        # issue #225: the trains of the decisions ordered meet again further along the line; their plan
+        # decisions go on to opt.plan_orders.decided_lookahead_min, so they are sequenced when they do
+        decided = tuple(sorted({a.run_id for o in issued for a in self.executor.options[o.rec_id].actions}))
+        window = PlanWindow(
+            (),
+            self.now_s,
+            self.now_s + self.cadence.freeze_s,
+            tuple(sorted(taken)),
+            decided if self.decided_lookahead_s > 0 else (),
+            self.now_s + self.decided_lookahead_s if self.decided_lookahead_s > 0 else None,
+        )
         holds, lines = self.commitments()
         actions = [
             a
-            for a in window_actions(
-                cand.decisions, cand.holds, cand.terminations, window.from_s, window.to_s, window.exclude
-            )
+            for a in plan_window_actions(cand.decisions, cand.holds, cand.terminations, window)
             if not self._in_orders(a, holds, lines, self._tolerance_s)
         ][: self.plan_orders_max]
         if not actions:
             return
-        window = PlanWindow(
-            tuple(sorted({a.run_id for a in actions})), window.from_s, window.to_s, window.exclude
-        )
+        window = replace(window, trains=tuple(sorted({a.run_id for a in actions})))
         option = Option(
             option_id=f"{cand.plan_id}:{cand.name}:window", actions=actions, authored_by=_author(cand)
         )
