@@ -516,6 +516,7 @@ def unaddressed_report(out_dir: Path, generated_by: str) -> str:
                 f"**Largest cause ({arm}): {d2_causes.LABELS[top]}**, {total[top]} of the "
                 f"{total['occurred']} conflicts that occurred ({share:.0f} %).",
             ]
+        out += _too_late_table(arm_rows)
     families = list(load().value("eval.dsc")["disruption_families"])
     done = {r["scenario"] for r in rows}
     pending = [f for f in families if f not in done]
@@ -525,6 +526,35 @@ def unaddressed_report(out_dir: Path, generated_by: str) -> str:
         + (f" **Pending (not run yet):** {', '.join(pending)}." if pending else ""),
     ]
     return NL.join(out) + NL
+
+
+def _too_late_table(rows: list[dict[str, Any]]) -> list[str]:
+    """Why the too-late conflicts came so late (issue #225), for the rows that carry the split."""
+    have = [r for r in rows if all(k in r["d2_unaddressed"] for k in d2_causes.LATE_DETAIL)]
+    if not have:
+        return []
+    keys = d2_causes.LATE_DETAIL
+    out = [
+        "",
+        "Too late, by why (issue #225):",
+        "",
+        "| Scenario | Too late | " + " | ".join(d2_causes.LATE_LABELS[k] for k in keys) + " |",
+        "|---|---:|" + "---:|" * len(keys),
+    ]
+    total = dict.fromkeys((d2_causes.TOO_LATE, *keys), 0)
+    for r in have:
+        k = r["d2_unaddressed"]
+        for key in total:
+            total[key] += k[key]
+        out.append(
+            f"| {r['scenario']} | {k[d2_causes.TOO_LATE]} | " + " | ".join(str(k[x]) for x in keys) + " |"
+        )
+    out.append(
+        f"| **All {len(have)}** | {total[d2_causes.TOO_LATE]} | "
+        + " | ".join(str(total[x]) for x in keys)
+        + " |"
+    )
+    return out
 
 
 def merge(out_dir: Path, world: run.World, *, generated_by: str) -> dict[str, Any]:

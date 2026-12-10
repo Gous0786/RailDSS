@@ -30,7 +30,7 @@ from .auditing import (
     holds_of,
 )
 from .loop import Orchestrator, order_tolerance_s
-from .model import Candidate, actions_for, window_actions
+from .model import Candidate, PlanWindow, actions_for, plan_window_actions
 from .twin import TwinPlanner
 
 
@@ -118,10 +118,10 @@ def replay_recommendation(
         result.differences.append(f"candidate {rec['candidate']} was not reproduced")
         return result
     conflict = rec["conflict"]
-    if conflict["type"] == "plan_window":  # the plan's decisions in the freeze window (issue #222)
-        w = conflict["window"]  # a candidate's decisions and holds leave out the trains it ends already
-        exclude = [(str(x[0]), str(x[1])) for x in w["exclude"]]
-        every = window_actions(decisions_of(cand), holds_of(cand), (), w["from_s"], w["to_s"], exclude)
+    if conflict["type"] == "plan_window":  # the plan's decisions in the freeze window (#222, #225)
+        # a candidate's decisions and holds leave out the trains it ends already
+        window = PlanWindow.of_record(conflict["window"])
+        every = plan_window_actions(decisions_of(cand), holds_of(cand), (), window)
     else:
         every = actions_for(decisions_of(cand), holds_of(cand), conflict["trains"], conflict["resource"])
     orders = [

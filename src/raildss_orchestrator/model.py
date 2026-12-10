@@ -206,6 +206,10 @@ class PlanWindow:
     from_s: float
     to_s: float
     exclude: tuple[tuple[str, str], ...] = ()  # (train, station) the cycle's other options already command
+    # issue #225: the trains of the cycle's decisions ordered, whose plan decisions are carried on to
+    # ``decided_to_s``: when they meet again further along the line, they are sequenced already
+    decided: tuple[str, ...] = ()
+    decided_to_s: float | None = None
     type: str = "plan_window"
 
     @property
@@ -213,7 +217,44 @@ class PlanWindow:
         return f"window {round(self.from_s)}-{round(self.to_s)}"
 
     def record(self) -> dict[str, Any]:
-        return {"from_s": self.from_s, "to_s": self.to_s, "exclude": [list(x) for x in self.exclude]}
+        out: dict[str, Any] = {
+            "from_s": self.from_s,
+            "to_s": self.to_s,
+            "exclude": [list(x) for x in self.exclude],
+        }
+        if self.decided and self.decided_to_s is not None:
+            out |= {"decided": list(self.decided), "decided_to_s": self.decided_to_s}
+        return out
+
+    @classmethod
+    def of_record(cls, w: Mapping[str, Any]) -> PlanWindow:
+        """The window of a recommendation record (its trains are not needed to replay it)."""
+        return cls(
+            (),
+            float(w["from_s"]),
+            float(w["to_s"]),
+            tuple((str(x[0]), str(x[1])) for x in w["exclude"]),
+            tuple(str(t) for t in w.get("decided", ())),
+            None if w.get("decided_to_s") is None else float(w["decided_to_s"]),
+        )
+
+
+def plan_window_actions(
+    decisions: Sequence[Decision], holds: Sequence[Hold], ended: Iterable[str], window: PlanWindow
+) -> list[PlanAction]:
+    """The orders of a plan window (issues #222, #225): the plan's decisions in the freeze window for every
+    train, then, for the trains of the cycle's decisions, their decisions on to ``decided_to_s``; in time
+    order. The loop, the DSC-12 replay and the settle horizon's run (#223) all derive them here."""
+    gone = list(ended)
+    out = window_actions(decisions, holds, gone, window.from_s, window.to_s, window.exclude)
+    if window.decided and window.decided_to_s is not None and window.decided_to_s > window.to_s:
+        mine = set(window.decided)
+        out += [
+            a
+            for a in window_actions(decisions, holds, gone, window.to_s, window.decided_to_s, window.exclude)
+            if a.run_id in mine
+        ]
+    return out
 
 
 def window_actions(
