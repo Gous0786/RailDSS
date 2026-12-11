@@ -1219,6 +1219,14 @@ parameters:
     owner: dss
     valid_from: 2026-12-02
     notes: "Targets of the M2 demo success criteria read by raildss_orchestrator.dsc (docs/kpi/dsc-m2.md). The other criteria read their own keys: DSC-06/07 opt.latency_budget_s and opt.time_to_quality, DSC-09 alert.steady_state_budget_per_h and alert.flood, DSC-10 runtime.calibration, DSC-23 pred.dsc23."
+  - key: eval.dsc_m3
+    value: {seeds: 5, seeds_other: 2, seeds_bl3: 1, dsc16_precision: 0.8, sc2_differ: 15, sc2_spearman: 0.5, sc3_greedy_verified: 0.95}
+    unit: "seeds and sc2_differ in count; dsc16_precision, sc3_greedy_verified fractions; sc2_spearman a correlation"
+    source: "spec §12.5 DSC-16, M3-SC-2, M3-SC-3, M3-SC-4 (issue #245)"
+    status: SA
+    owner: dss
+    valid_from: 2026-12-11
+    notes: "Targets of the M3 success criteria read by raildss_orchestrator.dsc_m3 (docs/kpi/dsc-m3.md), besides eval.dsc's carried from M2: seeds per scenario (M3-SC-4; the spec's 5, which the M3 evaluation budget gives the disruption families, the single-line-working scenarios and SCN-11; seeds_other elsewhere and seeds_bl3 for BL-3, a recorded deviation decided by the orchestrator on 2026-12-11, #245), DSC-16's P(conflict) alert precision, M3-SC-2's loop scenarios where BL-2's A5 differs from BL-1's and its Spearman correlation between G3-predicted and realised gain, M3-SC-3's share of cycles whose greedy plan passes G0-G3. DSC-19 reads opt.latency_budget_s.disruption."
   - key: eval.cpsat
     value: {deterministic_time_per_s: 2.0, workers: 8, wall_cap_factor: 20}
     unit: "deterministic_time_per_s: CP-SAT deterministic time per s of opt.time_limit_s; workers in count; wall_cap_factor: multiple of opt.time_limit_s"

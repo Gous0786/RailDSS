@@ -91,7 +91,9 @@
           "description": "Candidate plans that passed gates G0-G3 and plans built in the loop; null for an arm without a loop (BL-0, BL-5).",
           "properties": {
             "verified": { "type": "integer", "minimum": 0 },
-            "built": { "type": "integer", "minimum": 0 }
+            "built": { "type": "integer", "minimum": 0 },
+            "greedy_verified": { "type": "integer", "minimum": 0, "description": "Issue #245 (M3-SC-3): cycles whose greedy plan passed G0-G3." },
+            "greedy_cycles": { "type": "integer", "minimum": 0, "description": "Issue #245 (M3-SC-3): cycles that built a greedy plan." }
           }
         },
         "d2_unaddressed": {
