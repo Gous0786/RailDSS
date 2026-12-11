@@ -64,6 +64,13 @@ DEMO_A5 = re.compile(r"\| A5_weighted_delay_train_min \| (?P<dss>[\d.]+) \| (?P<
 ACCEPTED = re.compile(r"\| Status \| \*\*Accepted")
 LOOP_ARMS = (GREEDY, DSS)
 ALL_ARMS = ("BL-0", "BL-1", "BL-2", "BL-3", "BL-5")
+SEED_DEVIATION = (
+    "Seeds: the spec asks for at least 5 per scenario. The M3 evaluation budget (orchestrator's decision, "
+    "2026-12-11, issue #245: about a day of evidence on WSL and the student-pack codespaces) gives 5 seeds "
+    "where the M3 criteria are decided (the 11 disruption families, the single-line-working scenarios, "
+    "SCN-11), 2 elsewhere, BL-3 1, and the gain attribution (M3-SC-2) seed 0 only (`eval.dsc_m3`). This is "
+    "a recorded deviation from §12.5, not the target."
+)
 SHOW_IDS = 5  # scenarios named in a cell before "and N more"
 SPECIAL = "SCN-11"  # the inserted special train: evaluated under every arm (M3-SC-4)
 
@@ -295,24 +302,35 @@ def sc3(ev: M3Evidence, m3: Mapping[str, Any]) -> Criterion:
     )
 
 
-def sc4(ev: M3Evidence, m3: Mapping[str, Any]) -> Criterion:
+def planned_seeds(sc: str, arm: str, cfg: Mapping[str, Any], m3: Mapping[str, Any]) -> int:
+    """The seeds the M3 evaluation budget gives a scenario's arm (the orchestrator's decision on #245,
+    :data:`SEED_DEVIATION`): ``seeds`` where the M3 criteria are decided (the disruption families, the
+    single-line-working scenarios and SCN-11), ``seeds_other`` elsewhere, BL-3 ``seeds_bl3``."""
+    if arm == "BL-3":
+        return int(m3["seeds_bl3"])
+    decided = {*cfg["disruption_families"], *cfg["slw_scenarios"], SPECIAL}
+    return int(m3["seeds"]) if sc in decided else int(m3["seeds_other"])
+
+
+def sc4(ev: M3Evidence, cfg: Mapping[str, Any], m3: Mapping[str, Any]) -> Criterion:
     want = int(m3["seeds"])
-    looped = {s: arms for s, arms in ev.base.evaluation.items() if s in ev.base.library}
-    seeds = [int(r.get("seeds", 1)) for arms in looped.values() for r in arms.values() if r["arm"] != "BL-5"]
-    few = sorted(
-        {
-            s
-            for s, arms in looped.items()
-            for r in arms.values()
-            if r["arm"] != "BL-5" and int(r.get("seeds", 1)) < want
-        }
-    )
+    rows = [
+        (s, r)
+        for s, arms in ev.base.evaluation.items()
+        if s in ev.base.library
+        for r in arms.values()
+        if r["arm"] != "BL-5"  # the freight log: no seeds
+    ]
+    seeds = [int(r.get("seeds", 1)) for _, r in rows]
+    short = sorted({s for s, r in rows if int(r.get("seeds", 1)) < want})
+    under = sorted({s for s, r in rows if int(r.get("seeds", 1)) < planned_seeds(s, r["arm"], cfg, m3)})
     commits = sorted({str(c) for c, _ in ev.base.planners.values()})
     special = sorted(ev.base.evaluation.get(SPECIAL, {}))
     det = ev.determinism
     same = det is not None and all(a["equal"] for a in det["arms"].values())
     parts = [
-        f"min {min(seeds, default=0)} seeds per row" + (f" (fewer: {_some(few)})" if few else ""),
+        f"{min(seeds, default=0)}-{max(seeds, default=0)} seeds per row"
+        + (f"; under the M3 budget: {_some(under)}" if under else "; the M3 budget met"),
         f"planner {', '.join(commits) or '-'}",
         f"{SPECIAL} under {', '.join(special) or 'no arm'}",
         "determinism "
@@ -322,20 +340,25 @@ def sc4(ev: M3Evidence, m3: Mapping[str, Any]) -> Criterion:
             else "not checked"
         ),
     ]
-    ok = (
-        None
-        if not seeds or det is None
-        else not few and len(commits) == 1 and set(ALL_ARMS) <= set(special) and same
-    )
+    rest = len(commits) == 1 and set(ALL_ARMS) <= set(special) and same
+    if not seeds or det is None:
+        status = PENDING
+    elif not short and rest:
+        status = MET
+    elif not under and rest:
+        status = dsc.PARTLY  # the seeds of the M3 budget, a recorded deviation from the spec's
+    else:
+        status = NOT_MET
     return Criterion(
         "M3-SC-4",
         "Evaluation robustness: seeds, determinism, freshness",
         f"≥ {want} seeds per scenario; a scenario and seed reproduce every arm's KPIs; one planner for "
         f"every scenario; {SPECIAL} under every arm",
         "; ".join(parts),
-        _status(ok),
+        status,
         "[evaluation](evaluation/), [determinism](evaluation-determinism.json)",
         f"{CMD_EVALUATE}; {CMD_DETERMINISM}",
+        [SEED_DEVIATION] if short else [],
     )
 
 
@@ -369,7 +392,7 @@ def criteria(ev: M3Evidence, reg: Register | None = None) -> list[Criterion]:
         sc1(ev, cfg),
         sc2(ev, m3),
         sc3(ev, m3),
-        sc4(ev, m3),
+        sc4(ev, cfg, m3),
         sc5(ev, reg),
     ]
 
@@ -436,6 +459,7 @@ def render(ev: M3Evidence, reg: Register | None = None) -> str:
         notes = [f"- **{k}.** {n}" for k in ids if k in by for n in by[k].notes if n]
         if notes:
             out += ["", *notes]
+    out += ["", "## Deviations", "", f"- **M3-SC-4.** {SEED_DEVIATION}"]
     out += ["", "## The M2 criteria (M3-SC-5)", ""]
     out += dsc._table(
         M2_HEAD,
