@@ -126,12 +126,35 @@ def _dsc_report(args: argparse.Namespace) -> int:
             f"note: evaluated with another planner than this tree's ({now}): {', '.join(stale)}",
             file=sys.stderr,
         )
+    if args.m3:  # spec §12.5 (issue #245)
+        from raildss_orchestrator import dsc_m3
+
+        if args.write:
+            dsc_m3.write()
+            print(f"wrote {dsc_m3.REPORT}")
+        else:
+            sys.stdout.write(dsc_m3.render(dsc_m3.M3Evidence.load()))
+        return 0
     if args.write:
         dsc.write()
         print(f"wrote {dsc.REPORT}")
     else:
         sys.stdout.write(dsc.render(dsc.Evidence.load()))
     return 0
+
+
+def _eval_determinism(args: argparse.Namespace) -> int:
+    """M3-SC-4 (issue #245): a re-run's per-seed exports against the committed ones, arm by arm."""
+    from raildss_orchestrator import evaluate
+
+    doc = evaluate.compare_seeds(args.rerun, args.reference)
+    text = json.dumps(doc, indent=1) + NEWLINE
+    if args.write:
+        args.out.write_text(text, encoding="utf-8", newline=NEWLINE)
+        print(f"wrote {args.out}")
+    else:
+        sys.stdout.write(text)
+    return 0 if doc["arms"] and all(a["equal"] for a in doc["arms"].values()) else 1
 
 
 def _whatif(args: argparse.Namespace) -> int:
@@ -527,6 +550,12 @@ def main(argv: list[str] | None = None) -> int:
     wf.add_argument("--out", type=Path, default=Path("web/public/data"), help="directory of the web data")
     dr = sub.add_parser("dsc-report", help="the M2 demo success criteria from the committed evidence (#170)")
     dr.add_argument("--write", action="store_true", help="write docs/kpi/dsc-m2.md (default: print it)")
+    dr.add_argument("--m3", action="store_true", help="the M3 success criteria, docs/kpi/dsc-m3.md (#245)")
+    ed = sub.add_parser("eval-determinism", help="a re-run's per-seed exports against the committed (#245)")
+    ed.add_argument("rerun", type=Path, help="--out-dir of the re-run (evaluate SCN --seeds 1)")
+    ed.add_argument("--reference", type=Path, default=Path("docs/kpi/evaluation"), help="committed out-dir")
+    ed.add_argument("--out", type=Path, default=Path("docs/kpi/evaluation-determinism.json"))
+    ed.add_argument("--write", action="store_true", help="write --out (default: print it)")
     al = sub.add_parser("alert-load", help="alert load (H1, H2) of the DSS chain on the nominal days (#163)")
     al.add_argument("ids", nargs="*", help="scenario ids (default SCN-01 SCN-22)")
     al.add_argument("--tick-s", type=float, default=60.0, help="clock step over the day")
@@ -600,6 +629,8 @@ def main(argv: list[str] | None = None) -> int:
         return _alert_load(args)
     if args.cmd == "dsc-report":
         return _dsc_report(args)
+    if args.cmd == "eval-determinism":
+        return _eval_determinism(args)
     if args.cmd == "scenarios":
         return _scenarios(args)
     if args.cmd == "audit-replay":

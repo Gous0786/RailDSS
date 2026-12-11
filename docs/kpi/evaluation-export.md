@@ -80,7 +80,7 @@ One row per scenario and arm; a `(scenario, arm)` pair appears once (the tests c
 | `title` | no | A readable name (given once per scenario, on any of its rows). |
 | `arm` | yes | `BL-0` no action; `BL-1` greedy (controller practice); `BL-2` and `DSS` the DSS with auto-accept (`DSS` is the name the loop reports use, the view treats both alike); `BL-3` the DSS with a degraded predictor (`pred.degraded`); `BL-5` the historical reference (K1, freight only). |
 | `kpis` | yes | KPI name to number, or `null` when the arm cannot measure it (BL-0 and BL-5 have no conflict log or alerts). At least one KPI. |
-| `plans_verified` | no | `{verified, built}`: candidate plans that passed G0-G3 and plans built in the loop; `null` for an arm without a loop. |
+| `plans_verified` | no | `{verified, built, greedy_verified, greedy_cycles}`: candidate plans that passed G0-G3 and plans built in the loop; the cycles whose greedy plan passed G0-G3 and the cycles that built one (M3-SC-3, #245; absent in older exports). Summed over seeds. `null` for an arm without a loop. |
 | `notes` | no | Free text. In an aggregate over seeds, the counts it quotes (executed head-on and deadlocks, recommendations accepted, orders issued) are sums. |
 | `seeds` | no | How many seeds `kpis` is the mean of (issue #220). |
 | `spread` | no | KPI name to `[min, max]` over the seeds. |
