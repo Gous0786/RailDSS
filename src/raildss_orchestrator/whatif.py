@@ -12,7 +12,9 @@ comparison table. The mimic shows the baseline run only.
 
 from __future__ import annotations
 
+import datetime as dt
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -153,6 +155,65 @@ def _targeted(summary: RunSummary) -> list[str]:
     return []
 
 
+MAX_CONFLICTS = 40  # DS-5 conflicts listed with their P(conflict)
+ROBUSTNESS = ("p_hard", "p_deadlock", "weighted_p10", "weighted_p90", "weighted_mean", "n")
+
+
+def robustness(summary: RunSummary) -> dict[str, Any] | None:
+    """The Monte Carlo robustness of an arm's plan for the card (issue #234, ``ver.mc_g3``): for each cycle,
+    the figures of the candidate its best released option came from; the worst cycle's P(hard violation)
+    and P(deadlock), and the widest weighted-delay P10-P90 spread (A5's measure, train-min). None when no
+    released option was replayed under noise."""
+    found: list[dict[str, float]] = []
+    for cycle in summary.cycles:
+        if not cycle.released:
+            continue
+        mc = next((c.mc for c in cycle.candidates if c.name == cycle.released[0].candidate and c.mc), None)
+        if mc:
+            found.append(mc)
+    if not found:
+        return None
+    widest = max(found, key=lambda m: m["weighted_p90"] - m["weighted_p10"])
+    return {
+        "cycles": len(found),
+        "n": int(min(m["n"] for m in found)),
+        "p_hard": max(m["p_hard"] for m in found),
+        "p_deadlock": max(m["p_deadlock"] for m in found),
+        "weighted_p10": widest["weighted_p10"],
+        "weighted_p90": widest["weighted_p90"],
+        "weighted_mean": widest["weighted_mean"],
+    }
+
+
+def conflict_alerts(world: run.World, tracks: Sequence[Any], day: dt.date) -> list[dict[str, Any]]:
+    """The DS-5 conflicts of an arm's loop window with their highest Monte Carlo P(conflict), as alerts of the
+    list (issue #234), the most likely first. Only conflicts that were sampled are listed."""
+    out: list[dict[str, Any]] = []
+    for t in sorted((t for t in tracks if t.p_max is not None), key=lambda t: (-t.p_max, t.predicted_s)):
+        station = t.resource.split("~")[0]
+        km = world.layout.km(station) if station in world.layout.ops else 0.0
+        out.append(
+            {
+                "id": f"DS5-{len(out) + 1}",
+                "priority": t.priority or "P2",
+                "type": "conflict",
+                "trains": list(t.trains),
+                "location": t.resource,
+                "km": round(km, chart.KM_DIGITS),
+                "time_s": round(t.predicted_s),
+                "lead_min": round(max(0.0, t.lead_s) / SECONDS_PER_MIN),
+                "recommendation": None,
+                "state": "open",
+                "raised_by": "DS-5 conflict detector (Monte Carlo P(conflict), issue #232)",
+                "detail": f"{' / '.join(t.trains)} at {t.resource}: P(conflict) {round(100 * t.p_max)} %",
+                "p_conflict": round(t.p_max, 3),
+            }
+        )
+        if len(out) >= MAX_CONFLICTS:
+            break
+    return out
+
+
 def variant(
     world: run.World,
     sc: Scenario,
@@ -212,6 +273,7 @@ def variant(
                 for r in world.register.value("policy.hard_rules")
             ],
         },
+        "robustness": robustness(summary),  # Monte Carlo G3 of the plan (issue #234); None: not replayed
         "confidence": None,
         "assumptions": [
             "Twin ground truth: no prediction uncertainty is modelled in the replay.",
@@ -228,7 +290,7 @@ def build(
     ran: dict[str, tuple[RunSummary, dict[str, Any], dict[str, Any]]] = {}
     for arm in arms:
         sims: dict[str, Any] = {}
-        summary, comparison = with_loop(world, sc, arm, span_s, sims_out=sims)
+        summary, comparison = with_loop(world, sc, arm, span_s, sims_out=sims, mc_tier="all")
         ran[arm] = (summary, comparison, sims)
     first = ran[arms[0]]
     base_sim = first[2]["BL-0"]
@@ -244,6 +306,8 @@ def build(
         for arm, (summary, comparison, sims) in ran.items()
     ]
     doc = chart.document(world, day, plans, base_sim, report)
+    listed = ran.get("DSS") or first  # the DSS arm's conflicts carry the Monte Carlo P(conflict)
+    doc["alerts"] = [*doc["alerts"], *conflict_alerts(world, listed[1].get("conflict_tracks", []), day)]
     return {
         **doc,
         "scenario": {

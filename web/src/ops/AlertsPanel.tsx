@@ -3,6 +3,7 @@
 import type { Alert, Priority } from "../types";
 import { hhmm } from "../chart/geometry";
 import { type AlertGroup, leadMin } from "./alerts";
+import { pConflictText } from "./card";
 
 interface Props {
   groups: AlertGroup[];
@@ -49,6 +50,7 @@ export function AlertsPanel({ groups, covered = 0, now, acked, cursor, minPriori
                 <span className="muted">
                   {" "}
                   · {hhmm(a.time_s)} · {a.type}
+                  {pConflictText(a) ? ` · ${pConflictText(a)}` : ""}
                   {g.children.length > 0 ? ` · +${g.children.length} grouped` : ""}
                   {a.time_s > now ? ` · in ${Math.round(leadMin(a, now))} min` : ""}
                 </span>

@@ -74,6 +74,9 @@ class Track:
     predicted_s: float  # predicted occurrence at the last tick it was reported
     ended_s: float | None = None  # first tick it was not reported any more
     p_max: float | None = None  # highest Monte Carlo P(conflict) while reported (#232; None: unsampled)
+    priority: str | None = (
+        None  # the most urgent priority (P1 first) while reported (issue #234; None: unknown)
+    )
 
 
 @dataclass(frozen=True)
@@ -138,6 +141,9 @@ class ConflictLog:
             p = getattr(c, "p_conflict", None)
             if p is not None:
                 track.p_max = p if track.p_max is None else max(track.p_max, p)
+            prio = getattr(c, "priority", None)
+            if prio is not None:
+                track.priority = prio if track.priority is None else min(track.priority, prio)
         for key in [k for k in self._live if k not in seen]:
             self._live.pop(key).ended_s = now_s
 

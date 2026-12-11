@@ -9,6 +9,7 @@ import {
   expiresIn,
   groupOrders,
   orderSummary,
+  robustnessLine,
   signedH,
   signedMin,
   topAffected,
@@ -148,6 +149,11 @@ export function CardPanel({ data, option, optionIdx, phase, now, preview, drawer
             )}
             <h4>Actions · {orderSummary(opt, groupOrders(opt, p.decision?.trains))}</h4>
             <OrderList option={opt} targeted={p.decision?.trains} />
+            {robustnessLine(opt) && (
+              <p className="robustness" data-testid="robustness">
+                {robustnessLine(opt)}
+              </p>
+            )}
             <h4>The {top.length} most affected trains</h4>
             <Bars option={{ ...opt, impacts: top }} limit={top.length} />
             <p className="muted">

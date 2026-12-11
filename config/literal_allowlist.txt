@@ -251,3 +251,6 @@ src/raildss_dss/passenger_model.py: 2  # the two equal tails of a two-sided inte
 src/raildss_dss/passenger_model.py: 100  # fraction to percent (display), not a rule value
 src/raildss_dss/__main__.py: 100  # fraction to percent (display), not a rule value
 src/raildss_dss/conflict_kpi.py: 3  # decimals kept of a P(conflict) in the export (display), not a rule value
+src/raildss_orchestrator/whatif.py: 40  # conflicts listed in the export (a display cap), not a rule value
+src/raildss_orchestrator/whatif.py: 3  # decimals of the exported P(conflict)
+src/raildss_orchestrator/whatif.py: 100  # percent (display), not a rule value
