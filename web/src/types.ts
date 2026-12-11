@@ -44,6 +44,18 @@ export interface Alert {
   state: string;
   raised_by: string;
   detail: string;
+  p_conflict?: number; // Monte Carlo P(conflict) of a DS-5 conflict, 0-1 (issue #234)
+}
+
+/** The Monte Carlo G3 figures of a plan (issue #234): how often it breaks safety, and how wide A5 spreads. */
+export interface Robustness {
+  n: number; // replays per option
+  cycles?: number; // planning cycles measured
+  p_hard: number; // P(hard violation)
+  p_deadlock: number; // P(deadlock)
+  weighted_p10: number; // A5 (priority-weighted delay, train-min) P10
+  weighted_p90: number;
+  weighted_mean: number;
 }
 
 export interface Impact {
@@ -117,6 +129,7 @@ export interface Option {
   title: string;
   orders: string[];
   order_groups?: OrderGroup[]; // `orders` grouped by train (issue #226); older exports have none
+  robustness?: Robustness | null; // Monte Carlo G3 of the plan (issue #234); null/absent: not replayed
   trains: Record<string, Point[]>; // proposed lines of the trains the option changes
   impacts: Impact[]; // per changed train against the baseline, most affected first
   weighted_delay_delta_min: number;

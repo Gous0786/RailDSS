@@ -471,6 +471,7 @@ def judge(
     net: network.Network,
     register: Register,
     settle_how: Settle | None = None,
+    g4: bool = True,
 ) -> G3Result:
     """G3 of a plan replayed in ``sim`` (``report``) against the baseline: the rule catalogue on the
     executed trace in the window, the deadlocks and stuck trains, the window KPIs and the departures. With
@@ -505,7 +506,7 @@ def judge(
         register=reg,
         plan_id=plan.plan_id,
         context=context,
-        g4=True,  # G4 after G2 on the candidate's replay (issue #235; ver.g4.enabled)
+        g4=g4,  # G4 after G2 on the candidate's replay (issue #235; ver.g4.enabled); off for Monte Carlo
     )
     violations: list[G3Violation] = []
     warnings = 0

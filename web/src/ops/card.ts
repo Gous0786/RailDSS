@@ -1,6 +1,6 @@
 // Recommendation card (FR-UI-09, FR-HITL-12, FR-HITL-13, OD-04): what the card shows and when Accept is enabled.
 
-import type { OrderGroup, Option, PlanOrder } from "../types";
+import type { OrderGroup, Option, PlanOrder, Robustness } from "../types";
 
 export const TOP_AFFECTED = 3; // FR-HITL-13
 
@@ -104,6 +104,28 @@ export function orderSummary(option: Option, groups: readonly OrderGroup[] = gro
   const listed = groups.reduce((n, g) => n + g.orders.length, 0);
   const noun = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
   return `${noun(total, "order")} for ${noun(groups.length, "train")}${listed < total ? ` (${listed} listed)` : ""}`;
+}
+
+/** `83 %` for a probability (0-1); `< 1 %` for a non-zero one that rounds to nothing. */
+export function pct(p: number): string {
+  const v = Math.round(p * 100);
+  return v === 0 && p > 0 ? "< 1 %" : `${v} %`;
+}
+
+/**
+ * The robustness line of an option (issue #234): P(hard violation), P(deadlock) and the A5 spread (P10-P90,
+ * train-min) over the Monte Carlo replays; null when the plan was not replayed under noise.
+ */
+export function robustnessLine(option: Option): string | null {
+  const r: Robustness | null | undefined = option.robustness;
+  if (!r) return null;
+  const range = `${Math.round(r.weighted_p10)}-${Math.round(r.weighted_p90)}`;
+  return `Monte Carlo (${r.n} replays): P(hard violation) ${pct(r.p_hard)} · P(deadlock) ${pct(r.p_deadlock)} · A5 spread P10-P90 ${range} train-min`;
+}
+
+/** P(conflict) of an alert as shown in the list, e.g. `P(conflict) 83 %`; null for an alert without one. */
+export function pConflictText(a: { p_conflict?: number }): string | null {
+  return a.p_conflict === undefined ? null : `P(conflict) ${pct(a.p_conflict)}`;
 }
 
 /** Signed minutes for an impact, e.g. `+15.5 min`. */

@@ -1,0 +1,399 @@
+{
+ "scenario": "SCN-07",
+ "from_s": 33300,
+ "to_s": 34500.0,
+ "run_wall_s": 346.3,
+ "cycles": [
+  {
+   "now_s": 33300.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 7.29,
+   "mc_s": null,
+   "first_released_s": 7.29,
+   "wall_s": 26.09,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:12840@2025-08-11",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 33420.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 5.16,
+   "mc_s": 14.51,
+   "first_released_s": 19.67,
+   "wall_s": 44.09,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:MGPVUCLT12082025020936",
+     "verified": true,
+     "fail": [],
+     "mc": {
+      "n": 50.0,
+      "p_hard": 0.0,
+      "p_deadlock": 0.0,
+      "p_refused": 0.0,
+      "p_noise": 0.96,
+      "weighted_mean": 3301.9,
+      "weighted_p10": 3275.1,
+      "weighted_p90": 3340.0
+     }
+    },
+    {
+     "name": "contrast:STDVTLHR11082025203257",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": [
+    "contrast:MGPVUCLT12082025020936"
+   ]
+  },
+  {
+   "now_s": 33540.0,
+   "triggers": [
+    "controller_action",
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 7.05,
+   "mc_s": null,
+   "first_released_s": 7.05,
+   "wall_s": 26.58,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:SBCTMGPV10082025173258",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:SBCTMGPV10082025173258",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 33660.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 4.78,
+   "mc_s": null,
+   "first_released_s": 4.78,
+   "wall_s": 24.14,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:SBCTMGPV10082025173258",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:67289@2025-08-12",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 33780.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 4.94,
+   "mc_s": null,
+   "first_released_s": 4.94,
+   "wall_s": 23.49,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:SBCTMGPV10082025173258",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:67289@2025-08-12",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 33900.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 5.77,
+   "mc_s": null,
+   "first_released_s": 5.77,
+   "wall_s": 26.21,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:BCMTPSNH10082025141530",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 34020.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 6.64,
+   "mc_s": null,
+   "first_released_s": 6.64,
+   "wall_s": 24.97,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:BCMTPSNH10082025141530",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 34140.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 7.1,
+   "mc_s": null,
+   "first_released_s": 7.1,
+   "wall_s": 28.61,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 34260.0,
+   "triggers": [
+    "disruption",
+    "new_conflict"
+   ],
+   "disruption": true,
+   "first_plan_s": 9.57,
+   "mc_s": null,
+   "first_released_s": 9.57,
+   "wall_s": 32.51,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "short-term",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:STDVTLHR11082025203257",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:SBCTMGPV10082025173258",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 34380.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 11.59,
+   "mc_s": null,
+   "first_released_s": 11.59,
+   "wall_s": 31.92,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 34500.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 7.96,
+   "mc_s": null,
+   "first_released_s": 7.96,
+   "wall_s": 28.18,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:22856@2025-08-11",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  }
+ ],
+ "report": [
+  "option short-term: 1 of 1 verified, 0 recommendations decided",
+  "contingent ETR plans: 2 of 2 verified; if not restored by 11:15, switch to the plan for ETR 11:45 (contingent-etr+30, verified); if not restored by 11:45, switch to the plan for ETR 12:15 (contingent-etr+60, verified)",
+  "disruption first plan: P95 9.6 s over 1 disruption cycles (max 9.6 s; DSC-06 budget 60 s)",
+  "Monte Carlo G3: 1 options replayed, 0 not verified; released 1, max P(hard) 0.00, max P(deadlock) 0.00"
+ ],
+ "released": 7,
+ "accepted": 7
+}

@@ -1,0 +1,348 @@
+{
+ "scenario": "SCN-10",
+ "from_s": 26100,
+ "to_s": 27300.0,
+ "run_wall_s": 404.3,
+ "cycles": [
+  {
+   "now_s": 26100.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 6.54,
+   "mc_s": 12.21,
+   "first_released_s": 18.75,
+   "wall_s": 46.65,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:22606@2025-08-16",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:58538@2025-08-17",
+     "verified": true,
+     "fail": [],
+     "mc": {
+      "n": 50.0,
+      "p_hard": 0.0,
+      "p_deadlock": 0.0,
+      "p_refused": 0.0,
+      "p_noise": 0.06,
+      "weighted_mean": 2253.1,
+      "weighted_p10": 2221.1,
+      "weighted_p90": 2286.0
+     }
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": [
+    "contrast:58538@2025-08-17"
+   ]
+  },
+  {
+   "now_s": 26220.0,
+   "triggers": [
+    "controller_action",
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 6.58,
+   "mc_s": null,
+   "first_released_s": 6.58,
+   "wall_s": 25.41,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 26460.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 3.37,
+   "mc_s": null,
+   "first_released_s": 3.37,
+   "wall_s": 23.78,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 26580.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 4.34,
+   "mc_s": null,
+   "first_released_s": 4.34,
+   "wall_s": 26.94,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": false,
+     "fail": [
+      "VER-FRZ-01"
+     ],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 26700.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 3.29,
+   "mc_s": null,
+   "first_released_s": 3.29,
+   "wall_s": 26.86,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 26820.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 3.17,
+   "mc_s": 17.99,
+   "first_released_s": 21.16,
+   "wall_s": 47.57,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": {
+      "n": 50.0,
+      "p_hard": 0.0,
+      "p_deadlock": 0.0,
+      "p_refused": 0.02,
+      "p_noise": 1.0,
+      "weighted_mean": 2282.4,
+      "weighted_p10": 2248.6,
+      "weighted_p90": 2322.5
+     }
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": {
+      "n": 50.0,
+      "p_hard": 0.0,
+      "p_deadlock": 0.0,
+      "p_refused": 0.02,
+      "p_noise": 1.0,
+      "weighted_mean": 2217.9,
+      "weighted_p10": 2184.1,
+      "weighted_p90": 2258.4
+     }
+    }
+   ],
+   "released": [
+    "cpsat",
+    "greedy"
+   ]
+  },
+  {
+   "now_s": 26940.0,
+   "triggers": [
+    "controller_action",
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 11.4,
+   "mc_s": null,
+   "first_released_s": 11.4,
+   "wall_s": 37.72,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 27060.0,
+   "triggers": [
+    "disruption",
+    "new_conflict"
+   ],
+   "disruption": true,
+   "first_plan_s": 15.15,
+   "mc_s": 11.19,
+   "first_released_s": 26.34,
+   "wall_s": 100.25,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:LMGBSTDV14082025201108",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:DPMTPICP13082025203621",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": {
+      "n": 50.0,
+      "p_hard": 0.0,
+      "p_deadlock": 0.0,
+      "p_refused": 0.0,
+      "p_noise": 0.06,
+      "weighted_mean": 2268.7,
+      "weighted_p10": 2242.7,
+      "weighted_p90": 2302.0
+     }
+    }
+   ],
+   "released": [
+    "cpsat"
+   ]
+  },
+  {
+   "now_s": 27180.0,
+   "triggers": [
+    "controller_action",
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 5.97,
+   "mc_s": null,
+   "first_released_s": 5.97,
+   "wall_s": 24.03,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 27300.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 2.92,
+   "mc_s": null,
+   "first_released_s": 2.92,
+   "wall_s": 22.19,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  }
+ ],
+ "report": [
+  "contingent ETR plans: 2 of 2 verified; if not restored by 09:38, switch to the plan for ETR 10:08 (contingent-etr+30, verified); if not restored by 10:08, switch to the plan for ETR 10:38 (contingent-etr+60, verified)",
+  "disruption first plan: P95 26.3 s over 1 disruption cycles (max 26.3 s; DSC-06 budget 60 s)",
+  "Monte Carlo G3: 4 options replayed, 0 not verified; released 4, max P(hard) 0.00, max P(deadlock) 0.00"
+ ],
+ "released": 15,
+ "accepted": 14
+}

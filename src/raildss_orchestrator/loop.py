@@ -102,6 +102,7 @@ class CandidateRecord(BaseModel):
     kpi_delta: dict[str, float]
     solver: dict[str, Any] = Field(default_factory=dict)
     decisions: int = 0  # the plan's decisions (departures and lines of the trains it sequences; issue #221)
+    mc: dict[str, float] | None = None  # Monte Carlo G3 (issue #233): p_hard, p_deadlock, the delay's spread
 
 
 class ContingentRecord(BaseModel):
@@ -156,9 +157,17 @@ class CycleRecord(BaseModel):
     planner: str = "greedy"  # the plan that carried the rolling state (issue #152)
     churn: int | None = None  # decisions of the previous plan this one changed
     first_plan_s: float | None = None  # wall time to the first verified option (DSC-06, issue #156)
+    mc_s: float | None = None  # wall time of Monte Carlo G3 on the options to be released (issue #233)
     decisions: list[DecisionRecord] = Field(default_factory=list)  # options per decision (issue #154)
     contrasts: list[ContrastRecord] = Field(default_factory=list)  # the other precedence (issue #154)
     contingent: list[ContingentRecord] = Field(default_factory=list)  # ETR scenarios (issue #156)
+
+    @property
+    def first_released_s(self) -> float | None:
+        """The wall time to the first option that can be released: the first verified option, plus Monte
+        Carlo G3 on the options to be released when it ran (issue #233, DSC-19)."""
+        first, mc = self.first_plan_s, self.mc_s
+        return round(first + mc, 2) if first is not None and mc is not None else first
 
 
 class RunSummary(BaseModel):
@@ -300,6 +309,10 @@ class Orchestrator:
         self.plan_orders_max = int(plan_orders["max_orders"])  # issue #222
         self.decided_lookahead_s = float(plan_orders["decided_lookahead_min"]) * SECONDS_PER_MIN  # #225
         self.min_gain_min = float(self.register.value("opt.release_min_gain_min"))
+        mc_cfg = self.register.value("ver.mc_g3")  # issue #233
+        self.mc_tier = str(mc_cfg["tier"])
+        self.mc_limits = (float(mc_cfg["max_p_hard"]), float(mc_cfg["max_p_deadlock"]))
+        self._mc_s: float | None = None  # this cycle's Monte Carlo G3 wall time
         # issue #223: options are ranked by the window's trains' A5 once they have left, or by the window's
         self.rank_kpi, _ = judge_horizon(self.register)
         self.later_reasons: dict[str, str] = {}
@@ -587,6 +600,7 @@ class Orchestrator:
             self._run_id = self.audit.plan_run(ctx, view, planned.candidates)
         self.cadence.mark(now)
         self._last_plan = planned.decisions
+        self._mc_s = None
         released = self._release(targets, planned, view, closures) if targets else []
         record = CycleRecord(
             cycle=len(self.cycles),
@@ -605,6 +619,7 @@ class Orchestrator:
                     kpi_delta=c.delta,
                     solver=c.solver,
                     decisions=len(c.decisions),
+                    mc=c.mc,
                 )
                 for c in planned.candidates
             ],
@@ -616,6 +631,7 @@ class Orchestrator:
             planner=planned.planner,
             churn=planned.churn,
             first_plan_s=planned.first_plan_s,
+            mc_s=self._mc_s,
             decisions=self._decision_records,
             contrasts=[
                 ContrastRecord(
@@ -722,6 +738,23 @@ class Orchestrator:
             self._commit()
         return out
 
+    def _monte_carlo(self, ranked: list[Candidate]) -> list[Candidate]:
+        """Monte Carlo G3 (issue #233, ``ver.mc_g3``) on the options about to be released, in the cycles of
+        its tier (a disruption trigger, or every cycle): an option whose replays show a hard violation or
+        too many deadlocks is no longer verified and is not released."""
+        mc = getattr(self.planner, "monte_carlo", None)
+        ctx = self._last_ctx
+        if mc is None or ctx is None or not ranked or self.mc_tier == "off":
+            return ranked
+        if self.mc_tier == "disruption" and "disruption" not in ctx.triggers:
+            return ranked
+        for c in ranked:
+            c.mc_limits = self.mc_limits
+        t0 = time.perf_counter()
+        mc(ctx, ranked)
+        self._mc_s = round(time.perf_counter() - t0, 2)
+        return [c for c in ranked if c.verified]
+
     def _beats_no_change(self, cand: Candidate) -> bool:
         gain = rank_delta(cand.delta, self.rank_kpi)
         return gain is not None and gain < -self.min_gain_min
@@ -746,6 +779,7 @@ class Orchestrator:
             (c for c in planned.candidates if c.verified and self._beats_no_change(c)),
             key=lambda c: (rank_delta(c.delta, self.rank_kpi) or 0.0, c.name),
         )
+        ranked = self._monte_carlo(ranked)  # issue #233: Monte Carlo G3 on what would be released
         names = [self._closure_name(c) for c in closures]
         holds, lines = self.commitments()
         out: list[OptionRecord] = []

@@ -109,11 +109,13 @@ def loop_for(
     span_s: float = SPAN_S,
     start_s: float | None = None,
     deterministic: bool = False,
+    mc_tier: str | None = None,
 ) -> tuple[Orchestrator, float, float, dict[str, Any]]:
     """The decision loop of a scenario with the arm's planner, and its window (from, to): around the first
     disruption, or from the busiest hour (a scenario without one). The last item is what the day's KPI arms
     need: closures, closed exits, incidents and late entries. ``deterministic``: CP-SAT with a deterministic
-    time limit (evaluation, issue #220)."""
+    time limit (evaluation, issue #220). ``mc_tier``: where Monte Carlo G3 runs (``ver.mc_g3.tier``: the
+    register's when None; the what-if export asks for every cycle, issue #234)."""
     # issue #239: an unplanned special train is in the world (the ground truth, the planners' runs, the KPI
     # arms) from the start; the DSS learns its path once announced (TwinDss, dss.special_train_notice_min)
     special = scenario.special_plans(world, sc)
@@ -159,6 +161,8 @@ def loop_for(
         entry_delays=delays,
         exit_windows=exits,
     )
+    if mc_tier is not None:
+        loop.mc_tier = mc_tier
     known = {
         "closures": closures,
         "exits": exits,
@@ -180,6 +184,7 @@ def with_loop(
     sims_out: dict[str, Any] | None = None,
     deterministic: bool = False,
     attribution: bool = False,
+    mc_tier: str | None = None,
 ) -> tuple[RunSummary, dict[str, Any]]:
     """The decision loop around the scenario's first disruption with the arm's planner, and the day's KPIs
     against BL-0 under the same disruptions. ``start_s`` fixes the start of the loop window (multi-day
@@ -188,7 +193,7 @@ def with_loop(
     gain
     of every cycle (issue #221), under ``comparison["attribution"]``; it replays the day once per cycle that
     adds orders."""
-    loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s, deterministic)
+    loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s, deterministic, mc_tier)
     world = known["world"]  # the scenario's world: its special trains in every run (issue #239)
     closures, exits, incidents, delays = (
         known["closures"],
@@ -227,6 +232,7 @@ def with_loop(
             occurred, to_s=to_s, p_threshold=threshold, from_s=from_s, required_lead_s=lead_s
         ).as_dict()
         comparison["d16_tracks"] = d16_pairs(loop.conflict_log, occurred, to_s)  # the threshold sweep
+        comparison["conflict_tracks"] = loop.conflict_log.tracks  # the conflict list of the export (#234)
         comparison["d2_unaddressed"] = d2_causes.breakdown(  # why the occurred ones were not answered (#224)
             loop.conflict_log.outcomes(occurred, to_s=to_s)[1],
             loop.funnel.traces,
@@ -352,7 +358,7 @@ def option_lines(summary: RunSummary) -> list[str]:
             + "; ".join(sorted({c.rule for c in rules}))
         )
     first = sorted(
-        s for cy in summary.cycles if "disruption" in cy.triggers and (s := cy.first_plan_s) is not None
+        s for cy in summary.cycles if "disruption" in cy.triggers and (s := cy.first_released_s) is not None
     )
     if first:
         cuts = statistics.quantiles(first, n=PERCENTILES, method="inclusive") if len(first) > 1 else []
@@ -360,6 +366,15 @@ def option_lines(summary: RunSummary) -> list[str]:
         out.append(
             f"disruption first plan: P95 {p95:.1f} s over {len(first)} disruption cycles "
             f"(max {first[-1]:.1f} s; DSC-06 budget 60 s)"
+        )
+    mc = [(cy.now_s, c) for cy in summary.cycles for c in cy.candidates if c.mc is not None]
+    if mc:
+        released = {(cy.now_s, o.candidate) for cy in summary.cycles for o in cy.released}
+        shown = [m for t, c in mc if (t, c.name) in released and (m := c.mc) is not None]
+        out.append(
+            f"Monte Carlo G3: {len(mc)} options replayed, {sum(not c.verified for _, c in mc)} not verified; "
+            f"released {len(shown)}, max P(hard) {max((m['p_hard'] for m in shown), default=0.0):.2f}, "
+            f"max P(deadlock) {max((m['p_deadlock'] for m in shown), default=0.0):.2f}"
         )
     return out
 

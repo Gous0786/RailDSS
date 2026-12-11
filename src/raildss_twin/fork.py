@@ -190,13 +190,21 @@ class Runs:
         scenario_id: str,
         digest: Callable[[RunReport, Sim], T],
         stop: tuple[Callable[[Sim], bool], float, float] | None = None,
+        prepare: Callable[[Sim], object] | None = None,
+        exact: bool = True,
     ) -> Future[T]:
         """Run under ``directives`` to ``until_s`` (None: the end of the day) as ``scenario_id`` and return
         ``digest(report, sim)``. ``stop`` = (done, step, from_s): the run ends at the first multiple of
         ``step`` after ``from_s`` at which ``done(sim)`` holds, if before ``until_s`` - the same whether
-        forked or not."""
+        forked or not. ``prepare`` sets the run up before it goes on (issue #233: Monte Carlo G3's
+        perturbations from the fork); from midnight it is the run's ``setup``. ``exact=False`` (Monte Carlo
+        G3, #233) forks from the template whenever it holds the run's time, even when ``directives``
+        would have changed what it did before: a hold already under way keeps its release time. The
+        replays are stochastic from the fork on; what matters is that they start from the cycle's state."""
         tmpl = self.templates.get(family) if self.enabled or self._in_child else None
         why = "no template" if tmpl is None else divergence(tmpl.sim, tmpl.sim.directives, directives)
+        if not exact and tmpl is not None and why is not None and not why.endswith("differ"):
+            why = None  # only a held or chosen decision differs: the replay may fork (#233)
         if why is None and tmpl is not None and (until_s is None or until_s not in tmpl.sim.grid_s):
             why = "the run's end is not a stop time"
         self.stats["forked" if why is None else "from midnight"] += 1
@@ -224,6 +232,7 @@ class Runs:
                     keep_events=True,
                     directives=directives,
                     scenario_id=scenario_id,
+                    setup=prepare,
                 )
             else:
                 sim, _ = run.build_sim(
@@ -234,6 +243,7 @@ class Runs:
                     keep_events=True,
                     directives=directives,
                     scenario_id=scenario_id,
+                    setup=prepare,
                 )
                 sim.grid_s = self.grid
                 report = finish(sim)
@@ -246,7 +256,10 @@ class Runs:
             t0 = time.perf_counter()
             sim = tmpl.sim
             sim.directives = directives
-            sim.rescope(scenario_id)
+            if exact:  # a Monte Carlo replay (#233) needs no trace hash of its own: no O(day) re-hash
+                sim.rescope(scenario_id)
+            if prepare is not None:
+                prepare(sim)
             report = finish(sim)
             self.templates.pop(family, None)  # a child uses its copy of a template once
             report.wall_s = round(time.perf_counter() - t0, 2)
