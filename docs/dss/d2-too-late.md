@@ -1,5 +1,7 @@
 # D2: why conflicts come too late, and the decided trains' lookahead (#225, M3-A5)
 
+> The breakdown was re-published by #262 ([short-range conflicts](short-range-conflicts.md)): the conflicts in progress at the loop's first tick are now counted apart and left out of D2. The numbers below are #225's.
+
 D2 (DSC-04) is the share of the conflicts the detector reports that are over before they occur. Its target is 90 %.
 
 [#224's breakdown](../kpi/d2-unaddressed.md) says where the loop lost each conflict that occurred. This issue re-runs that breakdown on top of #222 (plan-window orders) and #223 (the settle horizon), splits its largest cause, and acts on the part the loop can reach.

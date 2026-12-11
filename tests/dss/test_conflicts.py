@@ -304,6 +304,18 @@ def test_no_conflict_when_lines_keep_trains_apart(detector: Detector) -> None:
     assert detector.detect(occs, T0) == []
 
 
+def test_every_follower_on_automatic_block_is_held_to_the_headway_behind_its_leader(
+    detector: Detector,
+) -> None:
+    """Issue #262: a third train closer than the line-clear time behind the second is reported while the first
+    two are still in the segment, not only once they have left it (it was reported as it began)."""
+    occs = [occ("X", AUTO, 10, 20), occ("Y", AUTO, 10.5, 20.5), occ("Z", AUTO, 11.5, 21.5)]
+    conflicts = detector.detect(occs, T0)
+    assert found(conflicts, FOLLOWING, ("X", "Y")).time == at(10.5)
+    assert found(conflicts, FOLLOWING, ("Y", "Z")).time == at(11.5)
+    assert not [c for c in conflicts if c.trains == ("X", "Z")]  # each follower against the train ahead
+
+
 def test_head_on_with_both_trains_committed_has_no_feasible_resolution(detector: Detector) -> None:
     occs = [occ("X", SINGLE, 0, 20, committed=True), occ("Y", SINGLE, 0, 25, way="UP", committed=True)]
     c = found(detector.detect(occs, T0), HEAD_ON, ("X", "Y"))

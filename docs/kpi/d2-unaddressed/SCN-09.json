@@ -2,11 +2,11 @@
  "schema_version": 1,
  "run": {
   "network_version": "KTV-PSA-2025-08-r2",
-  "register_version": "2026.11.1+38c771191071",
+  "register_version": "2026.11.1+2a9aa74b5404",
   "scenario_set": "SCN-09",
   "seed": 0,
-  "generated_by": "python -m raildss_orchestrator evaluate SCN-07 SCN-09 SCN-10 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir /home/gous/ev225/off",
-  "generated_on": "2026-12-10",
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-10 SCN-09 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir /home/gous/ev262/after",
+  "generated_on": "2026-12-11",
   "sample": false,
   "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min. Seeds 0 (seed k: the scenario's seed + k, the twin's default seed + k); KPIs are means over the seeds, with their spread and per-seed values; counts in the notes are sums.",
   "seeds": [
@@ -35,12 +35,16 @@
     "F1_unplanned_stops": 474.0,
     "D1_median_conflict_lead_min": null,
     "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
     "H1_alerts_per_controller_hour": null,
     "H2_flood_events": null
    },
    "plans_verified": null,
    "notes": "The twin with the scripted disruptions, first come first served, no decision support.",
    "d2_unaddressed": null,
+   "d16_tracks": null,
    "seeds": 1,
    "spread": {
     "A2_section_punctuality_pct": [
@@ -115,6 +119,9 @@
       "F1_unplanned_stops": 474.0,
       "D1_median_conflict_lead_min": null,
       "D2_resolved_before_occurrence_pct": null,
+      "D16_alerted": null,
+      "D16_precision_pct": null,
+      "D16_recall_pct": null,
       "H1_alerts_per_controller_hour": null,
       "H2_flood_events": null
      }
@@ -130,38 +137,192 @@
     "A2_lop_count": 21.0,
     "A4_mean_arrival_delay_min": 13.29,
     "A4_max_arrival_delay_min": 204.49,
-    "A5_weighted_delay_train_min": 21938.47,
+    "A5_weighted_delay_train_min": 21875.85,
     "A6_mean_exit_delay_min": 13.49,
     "A6_median_exit_delay_min": 1.45,
     "A6_p90_exit_delay_min": 34.05,
     "A9_mean_time_lost_min": 15.13,
     "B1_trains_exited": 180.0,
-    "C1_freight_speed_kmh": 19.23,
-    "C2_freight_detention_h": 260.27,
-    "F1_unplanned_stops": 444.0,
-    "D1_median_conflict_lead_min": 21.5,
-    "D2_resolved_before_occurrence_pct": 35.14,
+    "C1_freight_speed_kmh": 19.28,
+    "C2_freight_detention_h": 259.23,
+    "F1_unplanned_stops": 442.0,
+    "D1_median_conflict_lead_min": 26.3,
+    "D2_resolved_before_occurrence_pct": 43.33,
+    "D2_in_progress_at_start": 7.0,
+    "D16_alerted": 23.0,
+    "D16_precision_pct": 95.65,
+    "D16_recall_pct": 91.67,
     "H1_alerts_per_controller_hour": 10.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 38,
-    "built": 44
+    "verified": 40,
+    "built": 43
    },
-   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 13.75-14.25 h; executed 0 head-on, 0 deadlocks; 27 recommendations accepted, 46 orders issued.",
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 13.75-14.25 h; executed 0 head-on, 0 deadlocks; 25 recommendations accepted, 43 orders issued.",
    "d2_unaddressed": {
-    "not_targeted": 4,
+    "not_targeted": 5,
     "no_change_guard": 4,
     "no_verified_option": 0,
-    "too_late": 13,
+    "too_late": 5,
     "order_not_executed": 1,
     "other": 2,
     "addressed": 0,
-    "occurred": 24,
-    "late_in_progress_at_start": 6,
+    "in_progress_at_start": 7,
+    "occurred": 17,
     "late_recurring_pair": 1,
-    "late_short_notice": 6
+    "late_short_notice": 4
    },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ]
+   ],
    "seeds": 1,
    "spread": {
     "A2_section_punctuality_pct": [
@@ -181,8 +342,8 @@
      204.49
     ],
     "A5_weighted_delay_train_min": [
-     21938.47,
-     21938.47
+     21875.85,
+     21875.85
     ],
     "A6_mean_exit_delay_min": [
      13.49,
@@ -205,24 +366,40 @@
      180.0
     ],
     "C1_freight_speed_kmh": [
-     19.23,
-     19.23
+     19.28,
+     19.28
     ],
     "C2_freight_detention_h": [
-     260.27,
-     260.27
+     259.23,
+     259.23
     ],
     "F1_unplanned_stops": [
-     444.0,
-     444.0
+     442.0,
+     442.0
     ],
     "D1_median_conflict_lead_min": [
-     21.5,
-     21.5
+     26.3,
+     26.3
     ],
     "D2_resolved_before_occurrence_pct": [
-     35.14,
-     35.14
+     43.33,
+     43.33
+    ],
+    "D2_in_progress_at_start": [
+     7.0,
+     7.0
+    ],
+    "D16_alerted": [
+     23.0,
+     23.0
+    ],
+    "D16_precision_pct": [
+     95.65,
+     95.65
+    ],
+    "D16_recall_pct": [
+     91.67,
+     91.67
     ],
     "H1_alerts_per_controller_hour": [
      10.0,
@@ -241,17 +418,21 @@
       "A2_lop_count": 21.0,
       "A4_mean_arrival_delay_min": 13.29,
       "A4_max_arrival_delay_min": 204.49,
-      "A5_weighted_delay_train_min": 21938.47,
+      "A5_weighted_delay_train_min": 21875.85,
       "A6_mean_exit_delay_min": 13.49,
       "A6_median_exit_delay_min": 1.45,
       "A6_p90_exit_delay_min": 34.05,
       "A9_mean_time_lost_min": 15.13,
       "B1_trains_exited": 180.0,
-      "C1_freight_speed_kmh": 19.23,
-      "C2_freight_detention_h": 260.27,
-      "F1_unplanned_stops": 444.0,
-      "D1_median_conflict_lead_min": 21.5,
-      "D2_resolved_before_occurrence_pct": 35.14,
+      "C1_freight_speed_kmh": 19.28,
+      "C2_freight_detention_h": 259.23,
+      "F1_unplanned_stops": 442.0,
+      "D1_median_conflict_lead_min": 26.3,
+      "D2_resolved_before_occurrence_pct": 43.33,
+      "D2_in_progress_at_start": 7.0,
+      "D16_alerted": 23.0,
+      "D16_precision_pct": 95.65,
+      "D16_recall_pct": 91.67,
       "H1_alerts_per_controller_hour": 10.0,
       "H2_flood_events": 0.0
      }
