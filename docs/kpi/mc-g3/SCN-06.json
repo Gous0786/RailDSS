@@ -1,0 +1,334 @@
+{
+ "scenario": "SCN-06",
+ "from_s": 27900,
+ "to_s": 29100.0,
+ "run_wall_s": 335.2,
+ "cycles": [
+  {
+   "now_s": 27900.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 6.3,
+   "mc_s": null,
+   "first_released_s": 6.3,
+   "wall_s": 27.83,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:BOCBMSPC06082025011454",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:TSLJKTIG06082025153405",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 28020.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 9.46,
+   "mc_s": 8.3,
+   "first_released_s": 17.76,
+   "wall_s": 40.32,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:TSLJTISR07082025045507",
+     "verified": false,
+     "fail": [
+      "G3MC:P_DEADLOCK"
+     ],
+     "mc": {
+      "n": 50.0,
+      "p_hard": 0.0,
+      "p_deadlock": 0.02,
+      "p_refused": 0.02,
+      "p_noise": 0.88,
+      "weighted_mean": 3373.2,
+      "weighted_p10": 3343.6,
+      "weighted_p90": 3436.1
+     }
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 28380.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 3.42,
+   "mc_s": null,
+   "first_released_s": 3.42,
+   "wall_s": 24.61,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 28500.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 3.03,
+   "mc_s": null,
+   "first_released_s": 3.03,
+   "wall_s": 26.85,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:TSLJKTIG06082025153405",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 28620.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 2.73,
+   "mc_s": null,
+   "first_released_s": 2.73,
+   "wall_s": 26.29,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:TSLJKTIG06082025153405",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 28740.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 5.49,
+   "mc_s": null,
+   "first_released_s": 5.49,
+   "wall_s": 25.75,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 28860.0,
+   "triggers": [
+    "disruption",
+    "new_conflict"
+   ],
+   "disruption": true,
+   "first_plan_s": 12.8,
+   "mc_s": 11.15,
+   "first_released_s": 23.95,
+   "wall_s": 89.48,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "short-term",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "contrast:MGPVJSLK07082025231332",
+     "verified": false,
+     "fail": [
+      "G3MC:P_DEADLOCK"
+     ],
+     "mc": {
+      "n": 50.0,
+      "p_hard": 0.0,
+      "p_deadlock": 0.02,
+      "p_refused": 0.1,
+      "p_noise": 0.12,
+      "weighted_mean": 3591.3,
+      "weighted_p10": 3539.8,
+      "weighted_p90": 3683.3
+     }
+    },
+    {
+     "name": "contrast:TSLJKTIG06082025153405",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 28980.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 3.47,
+   "mc_s": null,
+   "first_released_s": 3.47,
+   "wall_s": 25.37,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "recross",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  },
+  {
+   "now_s": 29100.0,
+   "triggers": [
+    "new_conflict"
+   ],
+   "disruption": false,
+   "first_plan_s": 4.37,
+   "mc_s": null,
+   "first_released_s": 4.37,
+   "wall_s": 28.05,
+   "candidates": [
+    {
+     "name": "greedy",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "recross",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    },
+    {
+     "name": "cpsat",
+     "verified": true,
+     "fail": [],
+     "mc": null
+    }
+   ],
+   "released": []
+  }
+ ],
+ "report": [
+  "option recross: 2 of 2 verified, 0 recommendations decided",
+  "option short-term: 1 of 1 verified, 0 recommendations decided",
+  "contingent ETR plans: 2 of 2 verified; if not restored by 09:47, switch to the plan for ETR 10:17 (contingent-etr+30, verified); if not restored by 10:17, switch to the plan for ETR 10:47 (contingent-etr+60, verified)",
+  "disruption first plan: P95 23.9 s over 1 disruption cycles (max 23.9 s; DSC-06 budget 60 s)",
+  "Monte Carlo G3: 2 options replayed, 2 not verified; released 0, max P(hard) 0.00, max P(deadlock) 0.00"
+ ],
+ "released": 0,
+ "accepted": 0
+}

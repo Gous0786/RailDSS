@@ -77,12 +77,18 @@ HINT_END_S = 36 * 3600  # the hint run goes to the end of the day: DISPLIB paths
 MIN_HOLD_S = 1.0  # a CP-SAT departure later than booked by more than this is a hold
 
 
-def mc_summary(outcomes: Sequence[tuple[bool, bool, bool, bool, float]]) -> dict[str, float]:
+McOutcome = tuple[bool, bool, bool, bool, float, tuple[str, ...]]
+
+
+def mc_summary(outcomes: Sequence[McOutcome]) -> dict[str, float]:
     """Monte Carlo G3's figures (issue #233): the share of replays with a hard violation, with a deadlock or
     stuck train and with a planned step the twin refused, and the weighted delay's mean, P10 and P90
-    (robustness: how often the plan cannot be followed as it is, and how wide the outcome spreads)."""
+    (robustness: how often the plan cannot be followed as it is, and how wide the outcome spreads). Each
+    rule broken in a replay's executed trace has its share too (``rule:<id>``, the noise rules' included):
+    what the replays fail on."""
     n = len(outcomes)
-    delays = sorted(d for *_, d in outcomes)
+    delays = sorted(d for _, _, _, _, d, _ in outcomes)
+    rules = sorted({r for *_, broken in outcomes for r in broken})
 
     def share(flags: Iterable[bool]) -> float:
         return sum(flags) / n if n else 0.0
@@ -95,11 +101,11 @@ def mc_summary(outcomes: Sequence[tuple[bool, bool, bool, bool, float]]) -> dict
         "p_hard": share(hard for hard, *_ in outcomes),
         "p_deadlock": share(dead for _, dead, *_ in outcomes),
         "p_refused": share(refused for _, _, refused, *_ in outcomes),
-        "p_noise": share(noisy for *_, noisy, _ in outcomes),  # a noise-only rule broken (not gated)
+        "p_noise": share(noisy for _, _, _, noisy, *_ in outcomes),  # a noise-only rule broken (not gated)
         "weighted_mean": round(sum(delays) / n, 1) if n else 0.0,
         "weighted_p10": round(q(P10), 1),
         "weighted_p90": round(q(P90), 1),
-    }
+    } | {f"rule:{r}": share(r in broken for *_, broken in outcomes) for r in rules}
 
 
 class _Settled(Future[sandbox.G3Result]):
@@ -1034,10 +1040,9 @@ class TwinPlanner:
             sandbox.references(sim, p)
         self._warm = True
 
-    def _mc_f(
-        self, ctx: PlanContext, cand: Candidate, standing: Directives, k: int
-    ) -> Future[tuple[bool, bool, bool, bool, float]]:
-        """One stochastic replay of a candidate: (hard violation, deadlock or stuck train, weighted delay)."""
+    def _mc_f(self, ctx: PlanContext, cand: Candidate, standing: Directives, k: int) -> Future[McOutcome]:
+        """One stochastic replay of a candidate: (hard violation, deadlock or stuck train, refused step,
+        noise-only rule broken, weighted delay, every rule broken on the executed trace)."""
         plan = self._sandbox(
             ctx, f"{ctx.plan_id}-{cand.name}-mc{k}", cand.decisions, cand.holds, cand.terminations
         )
@@ -1049,7 +1054,7 @@ class TwinPlanner:
             sim.pert = Perturbations(reg, seed)
             sim.pert_from_s = start
 
-        def digest(report: RunReport, sim: Sim) -> tuple[bool, bool, bool, bool, float]:
+        def digest(report: RunReport, sim: Sim) -> McOutcome:
             g3 = sandbox.judge(
                 self.day,
                 start,
@@ -1068,11 +1073,12 @@ class TwinPlanner:
             # rule the twin's noise alone breaks (ver.mc_g3.noise_rules: a leg run faster than the line speed
             # under a factor below 1) is not the plan's
             executed = [v for v in g3.violations if v.source == "replay"]
-            hard = any(v.rule_id not in noise for v in executed)
+            broken = tuple(sorted({v.rule_id for v in executed}))
+            hard = any(r not in noise for r in broken)
             noisy = any(v.rule_id in noise for v in executed)
             dead = any(v.source in ("deadlock", "stuck") for v in g3.violations)
             refused = any(v.source == "plan_step" for v in g3.violations)
-            return hard, dead, refused, noisy, float(g3.kpis["plan"][sandbox.WEIGHTED])
+            return hard, dead, refused, noisy, float(g3.kpis["plan"][sandbox.WEIGHTED]), broken
 
         return self.runs.submit(
             "g3", directives, end, f"{self.inst}-g3mc-{plan.plan_id}", digest, prepare=prepare, exact=False

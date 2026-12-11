@@ -18,25 +18,29 @@ from .test_loop import NOW0, FakeConflict, candidate, make
 
 
 def test_the_summary_is_the_share_of_replays_and_the_delays_spread() -> None:
-    outcomes = [(False, False, True, False, float(d)) for d in range(10, 20)]
-    outcomes[3] = (True, False, False, False, 15.0)
-    outcomes[7] = (False, True, False, True, 30.0)
+    outcomes = [(False, False, True, False, float(d), ()) for d in range(10, 20)]
+    outcomes[3] = (True, False, False, False, 15.0, ("VER-X",))
+    outcomes[7] = (False, True, False, True, 30.0, ())
     s = mc_summary(outcomes)
     assert s["n"] == 10 and s["p_hard"] == 0.1 and s["p_deadlock"] == 0.1
     assert s["p_refused"] == 0.8 and s["p_noise"] == 0.1
     assert s["weighted_p10"] <= s["weighted_mean"] <= s["weighted_p90"]
-    assert mc_summary([])["p_hard"] == 0.0
+    assert s["rule:VER-X"] == 0.1 and mc_summary([])["p_hard"] == 0.0
 
 
 def test_an_option_with_a_hard_violation_in_a_replay_or_too_many_deadlocks_is_not_verified() -> None:
     cand = candidate("greedy", -5.0, hold_until=NOW0 + 600)
     assert cand.verified
     cand.mc_limits = (0.0, 0.01)
-    cand.mc = mc_summary([(False, False, False, False, 1.0)] * 50)
+    cand.mc = mc_summary([(False, False, False, False, 1.0, ())] * 50)
     assert cand.verified
-    cand.mc = mc_summary([(False, False, False, False, 1.0)] * 49 + [(True, False, False, False, 1.0)])
+    cand.mc = mc_summary(
+        [(False, False, False, False, 1.0, ())] * 49 + [(True, False, False, False, 1.0, ("VER-X",))]
+    )
     assert MC_HARD in cand.fail_rules and not cand.verified
-    cand.mc = mc_summary([(False, False, False, False, 1.0)] * 99 + [(False, True, False, False, 1.0)])
+    cand.mc = mc_summary(
+        [(False, False, False, False, 1.0, ())] * 99 + [(False, True, False, False, 1.0, ())]
+    )
     assert MC_DEADLOCK in cand.fail_rules  # 0.01 is not under 0.01
 
 
@@ -49,7 +53,7 @@ class McPlanner:
     def monte_carlo(self, ctx: PlanContext, candidates: list[Candidate]) -> None:
         self.calls += 1
         for c in candidates:
-            c.mc = mc_summary([(self.hard, False, False, False, 1.0)] * 4)
+            c.mc = mc_summary([(self.hard, False, False, False, 1.0, ("VER-X",) if self.hard else ())] * 4)
 
 
 @pytest.mark.parametrize(("hard", "released"), [(False, True), (True, False)])
