@@ -2,16 +2,17 @@
  "schema_version": 1,
  "run": {
   "network_version": "KTV-PSA-2025-08-r2",
-  "register_version": "2026.11.1+38c771191071",
+  "register_version": "2026.11.1+92fb0ee2e46d",
   "scenario_set": "SCN-05",
   "seed": 0,
-  "generated_by": "python -m raildss_orchestrator evaluate SCN-03 SCN-04 SCN-05 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir /home/gous/ev225/off",
-  "generated_on": "2026-12-10",
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-05 SCN-07 --arm BL-0 --arm BL-2 --span-min 30 --seeds 1 --out-dir /home/codespace/ev262/after",
+  "generated_on": "2026-12-11",
   "sample": false,
   "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min. Seeds 0 (seed k: the scenario's seed + k, the twin's default seed + k); KPIs are means over the seeds, with their spread and per-seed values; counts in the notes are sums.",
   "seeds": [
    0
   ],
+  "planner_commit": "e78e4c1-dirty",
   "deterministic": true
  },
  "rows": [
@@ -35,12 +36,16 @@
     "F1_unplanned_stops": 422.0,
     "D1_median_conflict_lead_min": null,
     "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
     "H1_alerts_per_controller_hour": null,
     "H2_flood_events": null
    },
    "plans_verified": null,
    "notes": "The twin with the scripted disruptions, first come first served, no decision support.",
    "d2_unaddressed": null,
+   "d16_tracks": null,
    "seeds": 1,
    "spread": {
     "A2_section_punctuality_pct": [
@@ -115,6 +120,9 @@
       "F1_unplanned_stops": 422.0,
       "D1_median_conflict_lead_min": null,
       "D2_resolved_before_occurrence_pct": null,
+      "D16_alerted": null,
+      "D16_precision_pct": null,
+      "D16_recall_pct": null,
       "H1_alerts_per_controller_hour": null,
       "H2_flood_events": null
      }
@@ -139,29 +147,443 @@
     "C1_freight_speed_kmh": 18.74,
     "C2_freight_detention_h": 241.72,
     "F1_unplanned_stops": 422.0,
-    "D1_median_conflict_lead_min": 41.3,
-    "D2_resolved_before_occurrence_pct": 66.33,
-    "H1_alerts_per_controller_hour": 12.0,
+    "D1_median_conflict_lead_min": 41.1,
+    "D2_resolved_before_occurrence_pct": 70.83,
+    "D2_in_progress_at_start": 6.0,
+    "D16_alerted": 29.0,
+    "D16_precision_pct": 82.76,
+    "D16_recall_pct": 70.59,
+    "H1_alerts_per_controller_hour": 8.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 53,
-    "built": 53
+    "verified": 52,
+    "built": 52
    },
    "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 9.75-10.25 h; executed 0 head-on, 0 deadlocks; 0 recommendations accepted, 0 orders issued.",
    "d2_unaddressed": {
-    "not_targeted": 13,
+    "not_targeted": 14,
     "no_change_guard": 10,
     "no_verified_option": 0,
-    "too_late": 10,
+    "too_late": 4,
     "order_not_executed": 0,
     "other": 0,
     "addressed": 0,
-    "occurred": 33,
-    "late_in_progress_at_start": 5,
+    "in_progress_at_start": 6,
+    "occurred": 28,
     "late_recurring_pair": 0,
-    "late_short_notice": 5
+    "late_short_notice": 4
    },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.55,
+     1.0
+    ],
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.8,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.4,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.45,
+     1.0
+    ],
+    [
+     0.6,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.6,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.75,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.55,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.55,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ]
+   ],
    "seeds": 1,
    "spread": {
     "A2_section_punctuality_pct": [
@@ -217,16 +639,32 @@
      422.0
     ],
     "D1_median_conflict_lead_min": [
-     41.3,
-     41.3
+     41.1,
+     41.1
     ],
     "D2_resolved_before_occurrence_pct": [
-     66.33,
-     66.33
+     70.83,
+     70.83
+    ],
+    "D2_in_progress_at_start": [
+     6.0,
+     6.0
+    ],
+    "D16_alerted": [
+     29.0,
+     29.0
+    ],
+    "D16_precision_pct": [
+     82.76,
+     82.76
+    ],
+    "D16_recall_pct": [
+     70.59,
+     70.59
     ],
     "H1_alerts_per_controller_hour": [
-     12.0,
-     12.0
+     8.0,
+     8.0
     ],
     "H2_flood_events": [
      0.0,
@@ -250,9 +688,13 @@
       "C1_freight_speed_kmh": 18.74,
       "C2_freight_detention_h": 241.72,
       "F1_unplanned_stops": 422.0,
-      "D1_median_conflict_lead_min": 41.3,
-      "D2_resolved_before_occurrence_pct": 66.33,
-      "H1_alerts_per_controller_hour": 12.0,
+      "D1_median_conflict_lead_min": 41.1,
+      "D2_resolved_before_occurrence_pct": 70.83,
+      "D2_in_progress_at_start": 6.0,
+      "D16_alerted": 29.0,
+      "D16_precision_pct": 82.76,
+      "D16_recall_pct": 70.59,
+      "H1_alerts_per_controller_hour": 8.0,
       "H2_flood_events": 0.0
      }
     }

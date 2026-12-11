@@ -227,7 +227,10 @@ def with_loop(
     if loop.conflict_log is not None:  # D1 and D2: the DS-5 log against the ground truth
         occurred = gt_occurrence(gt, dss.origin, world.register)
         threshold = float(world.register.value("cd.p_conflict_threshold"))  # DSC-16 (issue #232)
-        comparison["conflicts"] = loop.conflict_log.kpis(occurred, to_s=to_s, p_threshold=threshold).as_dict()
+        lead_s = loop.funnel.required_lead_s  # the conflicts in progress at the first tick apart (#262)
+        comparison["conflicts"] = loop.conflict_log.kpis(
+            occurred, to_s=to_s, p_threshold=threshold, from_s=from_s, required_lead_s=lead_s
+        ).as_dict()
         comparison["d16_tracks"] = d16_pairs(loop.conflict_log, occurred, to_s)  # the threshold sweep
         comparison["conflict_tracks"] = loop.conflict_log.tracks  # the conflict list of the export (#234)
         comparison["d2_unaddressed"] = d2_causes.breakdown(  # why the occurred ones were not answered (#224)
@@ -235,6 +238,7 @@ def with_loop(
             loop.funnel.traces,
             loop.conflict_log.tracks,  # and why the too-late ones were (issue #225)
             from_s,
+            lead_s,
         )
     comparison["alerts"] = loop.alert_log.kpis(from_s, to_s).as_dict()  # H1, H2 (DSC-09)
     if attribution:

@@ -107,9 +107,10 @@ def test_the_required_lead_is_the_mean_acknowledgement_latency() -> None:
     assert d2.required_lead_s(load()) == 60.0  # hitl.sm_ack_latency_s 30..90 s
 
 
-def test_too_late_is_split_by_why_the_conflict_came_so_late() -> None:
-    """Issue #225: in progress at the loop's first tick, the same trains again after a decision at another
-    resource, or short notice. The detector dates an overlap that has begun at the current tick."""
+def test_too_late_is_split_by_why_and_the_conflicts_in_progress_at_the_first_tick_are_apart() -> None:
+    """Issue #225: the same trains again after a decision at another resource, or short notice. Issue #262:
+    a conflict in progress at the loop's first tick is no cause: counted apart, out of ``occurred``. The
+    detector dates an overlap that has begun at the current tick."""
     start = 0.0
     ongoing = C("ongoing", start, trains=("A", "B"), resource="ALM~KUK")  # under way at the first tick
     decided = C("decided", 20 * MIN, trains=("C", "D"), resource="KUK~VZM")  # the loop released an option
@@ -125,11 +126,25 @@ def test_too_late_is_split_by_why_the_conflict_came_so_late() -> None:
     f.seen(again.key, 0.0)
     f.seen(sudden.key, 0.0)
     _, occurred, _ = log.outcomes()
-    counts = d2.breakdown(occurred, f.traces, log.tracks, start)
-    assert counts[d2.TOO_LATE] == 3 and counts[d2.OTHER] == 1
-    assert {k: counts[k] for k in d2.LATE_DETAIL} == {
-        d2.LATE_AT_START: 1,
-        d2.LATE_RECURRING: 1,
-        d2.LATE_SHORT: 1,
-    }
-    assert d2.LATE_AT_START not in d2.breakdown(occurred, f.traces)  # the split needs the tracks
+    counts = d2.breakdown(occurred, f.traces, log.tracks, start, REQUIRED)
+    assert counts[d2.TOO_LATE] == 2 and counts[d2.OTHER] == 1
+    assert counts[d2.AT_START] == 1 and counts["occurred"] == 3
+    assert {k: counts[k] for k in d2.LATE_DETAIL} == {d2.LATE_RECURRING: 1, d2.LATE_SHORT: 1}
+    plain = d2.breakdown(occurred, f.traces)  # without the tracks and the first tick: no split
+    assert d2.AT_START not in plain and plain[d2.TOO_LATE] == 3 and plain["occurred"] == 4
+
+
+def test_d1_and_d2_leave_out_the_conflicts_in_progress_at_the_first_tick() -> None:
+    """Issue #262: the window's first tick finds a conflict already under way; it is counted apart."""
+    start = 10 * MIN
+    ongoing = C("ongoing", start, trains=("A", "B"))  # lead 0 at the first tick
+    soon = C("soon", start + 30.0, trains=("G", "H"), resource="KPL~KTV")  # under the required lead
+    ahead = C("ahead", start + 20 * MIN, trains=("C", "D"), resource="KUK~VZM")  # in time: kept
+    log = ConflictLog(ORIGIN)
+    log.record(start, [ongoing, soon, ahead])
+    log.record(start + 5 * MIN, [ongoing])  # ahead resolved
+    plain = log.kpis(to_s=start + 5 * MIN)
+    k = log.kpis(to_s=start + 5 * MIN, from_s=start, required_lead_s=REQUIRED)
+    assert plain.occurred == 2 and plain.resolved == 1 and plain.d1_median_lead_min == 0.5
+    assert k.at_start == 2 and k.occurred == 0 and k.resolved == 1 and k.d2_resolved_share_pct == 100.0
+    assert k.d1_median_lead_min == 20.0 and k.as_dict()["D2_in_progress_at_start"] == 2

@@ -379,15 +379,19 @@ class Detector:
                 else:  # the shortfall is in one direction: its trains follow too closely
                     same = dn if not self._fits(lines, len(dn), 0) else up
                     report(self._conflict(FOLLOWING, tuple(same[:2]), seg, at, now, "more trains than lines"))
-            # automatic block: a follower closer than the line-clear time
+            # automatic block: a follower closer than the line-clear time behind the train ahead of it. Every
+            # follower, not the first two only: a third train's headway is reported while the first two are
+            # still in the segment (issue #262)
             for d in (dn, up):
                 if len(d) > 1 and not all(ln.absolute for ln in lines):
-                    first, second = sorted(d, key=lambda o: span(o)[0])[:2]
-                    gap = (span(second)[0] - span(first)[0]).total_seconds()
-                    if 0 <= gap < self.clearance_s:
-                        report(
-                            self._conflict(FOLLOWING, (first, second), seg, span(second)[0], now, "headway")
-                        )
+                    for first, second in itertools.pairwise(sorted(d, key=lambda o: span(o)[0])):
+                        gap = (span(second)[0] - span(first)[0]).total_seconds()
+                        if 0 <= gap < self.clearance_s:
+                            report(
+                                self._conflict(
+                                    FOLLOWING, (first, second), seg, span(second)[0], now, "headway"
+                                )
+                            )
 
     @staticmethod
     def _fits(lines: Sequence[Line], n_dn: int, n_up: int) -> bool:

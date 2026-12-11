@@ -76,6 +76,7 @@
             "F1_unplanned_stops": { "$ref": "#/$defs/number_or_null" },
             "D1_median_conflict_lead_min": { "$ref": "#/$defs/number_or_null", "description": "Median conflict lead time, min (DSC-05, at least 15)." },
             "D2_resolved_before_occurrence_pct": { "$ref": "#/$defs/number_or_null", "description": "Conflicts resolved before occurrence, % (DSC-04, at least 90)." },
+            "D2_in_progress_at_start": { "$ref": "#/$defs/number_or_null", "description": "Conflicts in progress at the loop's first tick (first reported at it with less than the required lead), left out of D1 and D2 (issue #262)." },
             "D16_alerted": { "$ref": "#/$defs/number_or_null", "description": "Conflicts whose Monte Carlo P(conflict) reached cd.p_conflict_threshold, of those that resolved or occurred (issue #232)." },
             "D16_precision_pct": { "$ref": "#/$defs/number_or_null", "description": "Share of those that occurred in the ground truth, % (DSC-16, at least 80)." },
             "D16_recall_pct": { "$ref": "#/$defs/number_or_null", "description": "Share of the conflicts that occurred that reached the threshold, % (DSC-16, reported)." },
