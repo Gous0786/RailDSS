@@ -415,6 +415,7 @@ def _multiday(args: argparse.Namespace) -> int:
             from_h=args.from_h,
             span_h=args.span_h,
             deterministic=not args.wall_clock,
+            seed=args.seed,
         )
         path = multiday.write_result(args.out_dir, result)
         print(f"{args.day} {args.arm}: {result['plans']} plans, {result['wall_s']} s -> {path}")
@@ -512,6 +513,7 @@ def main(argv: list[str] | None = None) -> int:
     md.add_argument("--arm", choices=["BL-1", "BL-2"], help="run: the arm")
     md.add_argument("--from-h", type=float, default=6.0, help="run: start of the loop window (h)")
     md.add_argument("--span-h", type=float, default=6.0, help="run: length of the loop window (h)")
+    md.add_argument("--seed", type=int, default=0, help="run: the seed offset (issue #242; 0: as before)")
     md.add_argument("--wall-clock", action="store_true", help="run: CP-SAT on its wall-clock budget (#220)")
     md.add_argument("--out-dir", type=Path, default=Path("docs/kpi/multi-day"), help="the run files")
     md.add_argument(
