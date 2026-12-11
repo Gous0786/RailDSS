@@ -44,6 +44,7 @@ def rank_delta(delta: Mapping[str, float], kpi: str) -> float | None:
 
 
 FROZEN_RULE = "VER-FRZ-01"  # frozen decisions are unchanged
+MC_HARD, MC_DEADLOCK = "G3MC:P_HARD", "G3MC:P_DEADLOCK"  # Monte Carlo G3's gate (issue #233)
 
 
 class ConflictLike(Protocol):
@@ -131,6 +132,10 @@ class Candidate:
     # issue #161 (FV-05): run id -> how much later than BL-0 (the day with no orders) the plan makes the train
     # leave a station in the window, worst case, min; trains no later are left out
     later_min: dict[str, float] = field(default_factory=dict)
+    # issue #233: Monte Carlo G3's figures (mc_summary: p_hard, p_deadlock, the weighted delay's spread) and
+    # the limits the release gate holds them to (None: not replayed)
+    mc: dict[str, float] | None = None
+    mc_limits: tuple[float, float] = (0.0, 1.0)  # (max P(hard violation), max P(deadlock), exclusive)
 
     def over_cap(self, trains: Sequence[str], cap_min: float) -> dict[str, float]:
         """The trains of ``trains`` the plan makes more than ``cap_min`` later than BL-0, and by how much."""
@@ -142,6 +147,11 @@ class Candidate:
         if self.g2 is not None:
             out += [r.rule_id for r in self.g2.results if r.status in (Status.FAIL, Status.ERROR)]
         out += [v.rule_id for v in self.g3.violations]
+        if self.mc is not None:  # issue #233: release only if P(hard) <= max and P(deadlock) < max
+            if self.mc["p_hard"] > self.mc_limits[0]:
+                out.append(MC_HARD)
+            if self.mc["p_deadlock"] >= self.mc_limits[1]:
+                out.append(MC_DEADLOCK)
         return sorted(set(out))
 
     @property

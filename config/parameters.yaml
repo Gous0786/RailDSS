@@ -843,6 +843,14 @@ parameters:
     owner: dss
     valid_from: 2026-12-10
     notes: "A P2 or P3 conflict alerts only once its Monte Carlo P(conflict) (cd.monte_carlo) reaches this; P1 conflicts always alert (issue #232). DSC-16 precision and recall are measured at it. 0.6 is the lowest threshold with DSC-16 precision >= 80 % on the calibration scenarios (83.2 %, recall 80.1 %); on the held-out scenarios it gives 85.4 % precision, 85.8 % recall (BL-2, #220 deterministic setting)."
+  - key: ver.mc_g3
+    value: {samples: 50, seed: 0, max_p_hard: 0.0, max_p_deadlock: 0.01, tier: disruption, noise_rules: [VER-LSP-01]}
+    unit: "count; probabilities; tier: disruption | all | off"
+    source: "spec FR-VER-05, FR-TWIN-16, NFR-PERF-04, DSC-19 (issue #233): Monte Carlo G3"
+    status: SA
+    owner: verifier
+    valid_from: 2026-12-11
+    notes: "Each option about to be released is replayed samples times from the cycle's state with the twin's run-time and dwell noise (FR-TWIN-11) from the fork on, replay k seeded seed + k; it is released only if its share of replays with a hard violation is at most max_p_hard and with a deadlock or stuck train under max_p_deadlock. A hard violation is a FAIL-level rule broken on the executed trace; a planned step the twin refused is reported (p_refused), not gated; noise_rules are rules the twin's noise alone breaks (VER-LSP-01: a leg run faster than the line speed under a run-time factor below 1), reported (p_noise), not gated. tier: in cycles a disruption triggers (the refined / disruption tier, NFR-PERF-04), in every cycle, or off. The deterministic G3 stays the Tier 1 path."
   - key: cd.monte_carlo
     value: {samples: 20, seed: 0}
     unit: count

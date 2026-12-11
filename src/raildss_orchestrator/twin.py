@@ -29,14 +29,14 @@ import itertools
 import logging
 import math
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
 from raildss_common.envelope import EventEnvelope, EventType
 from raildss_dss.conflicts import Detector, occupations, p_conflict
 from raildss_dss.ingest import Ingestor
-from raildss_dss.predict import DegradedPredictor, Predictor, ProcessTimes, Spread
+from raildss_dss.predict import P10, P90, DegradedPredictor, Predictor, ProcessTimes, Spread
 from raildss_dss.state import PlanDirectory, StateEstimator
 from raildss_optimiser import cpsat
 from raildss_optimiser.greedy import Decision, GreedyDispatcher, GreedyPlan, Hold
@@ -47,6 +47,7 @@ from raildss_twin.displib_check import schedule_from_trace
 from raildss_twin.fork import Future, Runs, divergence, stop_grid
 from raildss_twin.kpi_eval import run_arm
 from raildss_twin.observe import Observer
+from raildss_twin.perturb import Perturbations
 from raildss_twin.plans import day_start
 from raildss_twin.sim import Closure, Directives, RunReport, Sim, token
 from raildss_verifier import gates
@@ -74,6 +75,31 @@ GONE = ("done", "stuck")  # a train that has left the section, or never will
 LOG = logging.getLogger(__name__)
 HINT_END_S = 36 * 3600  # the hint run goes to the end of the day: DISPLIB paths run to the exit
 MIN_HOLD_S = 1.0  # a CP-SAT departure later than booked by more than this is a hold
+
+
+def mc_summary(outcomes: Sequence[tuple[bool, bool, bool, bool, float]]) -> dict[str, float]:
+    """Monte Carlo G3's figures (issue #233): the share of replays with a hard violation, with a deadlock or
+    stuck train and with a planned step the twin refused, and the weighted delay's mean, P10 and P90
+    (robustness: how often the plan cannot be followed as it is, and how wide the outcome spreads)."""
+    n = len(outcomes)
+    delays = sorted(d for *_, d in outcomes)
+
+    def share(flags: Iterable[bool]) -> float:
+        return sum(flags) / n if n else 0.0
+
+    def q(p: float) -> float:
+        return float(delays[min(n - 1, int(p * n))]) if n else 0.0
+
+    return {
+        "n": float(n),
+        "p_hard": share(hard for hard, *_ in outcomes),
+        "p_deadlock": share(dead for _, dead, *_ in outcomes),
+        "p_refused": share(refused for _, _, refused, *_ in outcomes),
+        "p_noise": share(noisy for *_, noisy, _ in outcomes),  # a noise-only rule broken (not gated)
+        "weighted_mean": round(sum(delays) / n, 1) if n else 0.0,
+        "weighted_p10": round(q(P10), 1),
+        "weighted_p90": round(q(P90), 1),
+    }
 
 
 class _Settled(Future[sandbox.G3Result]):
@@ -561,6 +587,11 @@ class TwinPlanner:
         self.horizon_s = float(self.reg.value("cd.horizon_min")) * SECONDS_PER_MIN  # G3's (sandbox.replay)
         # issue #223: what options are ranked by, and how far G3 and its baseline run on past the window
         self.rank_kpi, self.settle = judge_horizon(self.reg)
+        mc = self.reg.value("ver.mc_g3")  # issue #233: Monte Carlo G3
+        self.mc_samples, self.mc_seed = int(mc["samples"]), int(mc["seed"])
+        self.mc_noise_rules = frozenset(str(r) for r in mc["noise_rules"])
+        self._mc_standing: tuple[float, Directives] | None = None  # the cycle's world, for its replays
+        self._warm = False  # the running-time caches warmed for the forked replays
         self.freeze_s = float(self.reg.value("opt.freeze_window_min")) * SECONDS_PER_MIN
         plan_orders = self.reg.value("opt.plan_orders")
         self.plan_orders_max = int(plan_orders["max_orders"])
@@ -632,9 +663,12 @@ class TwinPlanner:
         self.runs.prepare("greedy", self._greedy_directives(ctx, imposed)[0], ctx.now_s)
 
     def warm(self, ctx: PlanContext) -> None:
-        """Build the templates before the first cycle (a planner that runs all day has them)."""
+        """Build the templates before the first cycle (a planner that runs all day has them); with Monte Carlo
+        G3, warm the running-time caches its forked replays inherit (issue #233)."""
         imposed, _ = self._frozen_of(ctx, impose=self.planner == "cpsat")
         self._prepare(ctx, imposed)
+        if self.mc_samples > 0:
+            self._warm_caches()
 
     def _replan(
         self,
@@ -750,6 +784,7 @@ class TwinPlanner:
             return out
         end_s = ctx.now_s + self.dispatcher.horizon_s
         standing, baseline_f = self._world_f(ctx)
+        self._mc_standing = (ctx.now_s, standing)  # Monte Carlo G3 replays the cycle's options in it (#233)
         reference_f = self._reference_f(ctx)
         gp = gp_f.result()
         baseline = baseline_f.result()
@@ -972,6 +1007,76 @@ class TwinPlanner:
         if self.settle is None:
             return g3_f
         return _Settled(g3_f, self._settle_f(ctx, plan_id, decisions, holds, standing, terminations))
+
+    # ------------------------------------------------------------------ Monte Carlo G3 (issue #233)
+    def monte_carlo(self, ctx: PlanContext, candidates: Sequence[Candidate]) -> None:
+        """Monte Carlo G3 (FR-VER-05, DSC-19): each candidate's plan replayed ``ver.mc_g3.samples`` times from
+        the cycle's state with the twin's run-time and dwell noise (FR-TWIN-11) from the fork on, each replay
+        seeded; ``cand.mc`` gets P(hard violation), P(deadlock) and the weighted delay's distribution. The
+        replays of every candidate start together (forked, in parallel); a candidate judged before is not
+        replayed again."""
+        if self.mc_samples <= 0 or self._mc_standing is None or self._mc_standing[0] != ctx.now_s:
+            return
+        standing = self._mc_standing[1]
+        self._warm_caches()
+        todo = [c for c in candidates if c.mc is None]
+        jobs = [(c, [self._mc_f(ctx, c, standing, k) for k in range(self.mc_samples)]) for c in todo]
+        for cand, futures in jobs:
+            cand.mc = mc_summary([f.result() for f in futures])
+
+    def _warm_caches(self) -> None:
+        """Once: the day under BL-0 in this process, and every plan's reference times, so the running-time and
+        reference caches the forked replays inherit are warm (a cold cache cost a replay about 4 s, #233)."""
+        if self._warm:
+            return
+        _, sim = run.run_day(self.world, self.day, plans=self.runs.plans)
+        for p in self.runs.plans:
+            sandbox.references(sim, p)
+        self._warm = True
+
+    def _mc_f(
+        self, ctx: PlanContext, cand: Candidate, standing: Directives, k: int
+    ) -> Future[tuple[bool, bool, bool, bool, float]]:
+        """One stochastic replay of a candidate: (hard violation, deadlock or stuck train, weighted delay)."""
+        plan = self._sandbox(
+            ctx, f"{ctx.plan_id}-{cand.name}-mc{k}", cand.decisions, cand.holds, cand.terminations
+        )
+        directives = sandbox.replay_directives(self.runs.plans, ctx.now_s, plan, standing)
+        start, end, seed, reg = ctx.now_s, ctx.now_s + self.horizon_s, self.mc_seed + k, self.reg
+        noise = self.mc_noise_rules
+
+        def prepare(sim: Sim) -> None:
+            sim.pert = Perturbations(reg, seed)
+            sim.pert_from_s = start
+
+        def digest(report: RunReport, sim: Sim) -> tuple[bool, bool, bool, bool, float]:
+            g3 = sandbox.judge(
+                self.day,
+                start,
+                end,
+                plan,
+                report,
+                sim,
+                None,
+                snapshot=None,
+                net=self.dispatcher.net,
+                register=reg,
+                g4=False,
+            )
+            # a hard violation is a FAIL-level rule broken on the executed trace; a planned step the twin
+            # refused (another train where the plan put this one) did not happen: robustness, not safety. A
+            # rule the twin's noise alone breaks (ver.mc_g3.noise_rules: a leg run faster than the line speed
+            # under a factor below 1) is not the plan's
+            executed = [v for v in g3.violations if v.source == "replay"]
+            hard = any(v.rule_id not in noise for v in executed)
+            noisy = any(v.rule_id in noise for v in executed)
+            dead = any(v.source in ("deadlock", "stuck") for v in g3.violations)
+            refused = any(v.source == "plan_step" for v in g3.violations)
+            return hard, dead, refused, noisy, float(g3.kpis["plan"][sandbox.WEIGHTED])
+
+        return self.runs.submit(
+            "g3", directives, end, f"{self.inst}-g3mc-{plan.plan_id}", digest, prepare=prepare, exact=False
+        )
 
     def _issued(
         self,
