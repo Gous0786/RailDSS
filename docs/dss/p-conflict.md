@@ -96,3 +96,9 @@ All 23 scenarios, every threshold:
 - **DSC-09 (≤ 6 alerts per controller-hour)** is not met: H1 was 10 in most scenarios at the first threshold, as before #232.
   - A higher threshold holds back more P2/P3 alerts, so H1 at 0.6 is at most these figures.
   - These runs did not measure it at 0.6. The library evaluation (#245) will.
+
+## On the card (#234)
+
+- **The alert list** shows `P(conflict) NN %` next to each DS-5 conflict that was sampled. The what-if export lists the loop window's conflicts (at most 40, the most likely first) as alerts of type `conflict` with `p_conflict`, the most urgent priority each had, and the km of its resource's first station.
+- **The card** shows, for the chosen option, the Monte Carlo G3 line of its plan (#233): **P(hard violation)**, **P(deadlock)** and the **A5 spread** (P10-P90 of the priority-weighted delay over the replays, train-min). An option's `robustness` is the worst cycle of the candidates its best released options came from (highest P(hard) and P(deadlock), widest spread); it is null when no released option was replayed under noise.
+- **Export:** `python -m raildss_orchestrator whatif SCN-xx` replays every released option in every cycle (`mc_tier` "all", whatever `ver.mc_g3.tier` says), so the figures are there to show. `web/public/data/SCN-10.json` is the committed example (DSS arm, 20 min); `2025-08-20.json` is the twin's demo card and has no loop, hence no Monte Carlo figures.

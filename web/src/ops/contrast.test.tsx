@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import raw from "../../public/data/2025-08-20.json?raw";
 import type { ChartData, Impact, Option, Preview, WhyNot } from "../types";
 import { CardPanel } from "./CardPanel";
-import { groupOrders, orderCount, orderSummary } from "./card";
+import { pConflictText, pct, robustnessLine, groupOrders, orderCount, orderSummary } from "./card";
+import { AlertsPanel } from "./AlertsPanel";
 import {
   MAX_OPTIONS,
   contrastNote,
@@ -250,5 +251,56 @@ describe("the committed 2025-08-20 data", () => {
     expect(o.orders_total).toBe(o.order_groups?.reduce((n, g) => n + g.orders.length, 0));
     expect(o.order_groups?.[0].targeted).toBe(true);
     expect(o.order_groups?.[0].orders[0].station).toBeTruthy();
+  });
+});
+
+// P(conflict) in the alert list and the plan's Monte Carlo robustness on the card (issue #234).
+describe("P(conflict) and the Monte Carlo robustness", () => {
+  const MC = { n: 50, cycles: 3, p_hard: 0.04, p_deadlock: 0, weighted_p10: 812.4, weighted_p90: 1034.6, weighted_mean: 900 };
+
+  it("formats a probability and the robustness line", () => {
+    expect([pct(0.834), pct(1), pct(0), pct(0.004)]).toEqual(["83 %", "100 %", "0 %", "< 1 %"]);
+    expect(robustnessLine({ ...A, robustness: MC })).toBe(
+      "Monte Carlo (50 replays): P(hard violation) 4 % · P(deadlock) 0 % · A5 spread P10-P90 812-1035 train-min",
+    );
+    expect(robustnessLine(A)).toBeNull();
+    expect(robustnessLine({ ...A, robustness: null })).toBeNull();
+    expect(pConflictText({ p_conflict: 0.9 })).toBe("P(conflict) 90 %");
+    expect(pConflictText({})).toBeNull();
+  });
+
+  it("shows the robustness on the card of the chosen option, and nothing without it", () => {
+    const withMc = exportOf([{ ...A, robustness: MC }, B]);
+    expect(card(withMc, { optionIdx: 0 })).toContain('data-testid="robustness"');
+    expect(card(withMc, { optionIdx: 0 })).toContain("P(deadlock) 0 %");
+    expect(card(withMc, { optionIdx: 1 })).not.toContain("robustness");
+  });
+
+  it("shows P(conflict) next to a conflict in the alert list", () => {
+    const base = (JSON.parse(raw) as ChartData).alerts[0];
+    const alert = { ...base, id: "DS5-1", type: "conflict", p_conflict: 0.83, detail: "A / B at KBM~NWP" };
+    const group = { parent: alert, children: [], open: 1 };
+    const noop = () => undefined;
+    const html = renderToString(
+      <AlertsPanel groups={[group]} now={0} acked={new Set()} cursor={0} minPriority="P3" onMinPriority={noop} onFocus={noop} onAck={noop} onCursor={noop} />,
+    );
+    expect(html).toContain("P(conflict) 83 %");
+    const plain = renderToString(
+      <AlertsPanel groups={[{ ...group, parent: base }]} now={0} acked={new Set()} cursor={0} minPriority="P3" onMinPriority={noop} onFocus={noop} onAck={noop} onCursor={noop} />,
+    );
+    expect(plain).not.toContain("P(conflict)");
+  });
+});
+
+describe("the committed SCN-10 what-if export (issue #234)", () => {
+  it("carries P(conflict) on its conflict alerts and the plan's Monte Carlo robustness", async () => {
+    const scn10 = JSON.parse((await import("../../public/data/SCN-10.json?raw")).default) as ChartData;
+    const conflicts = scn10.alerts.filter((a) => a.type === "conflict");
+    expect(conflicts.length).toBeGreaterThan(0);
+    for (const a of conflicts) expect(a.p_conflict).toBeGreaterThanOrEqual(0);
+    const [opt] = scn10.preview.options;
+    expect(opt.robustness).toMatchObject({ n: 50, p_hard: 0, p_deadlock: 0 });
+    expect(robustnessLine(opt)).toContain("P(hard violation) 0 %");
+    expect(card(scn10, {})).toContain("P(deadlock) 0 %");
   });
 });

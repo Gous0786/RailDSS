@@ -109,11 +109,13 @@ def loop_for(
     span_s: float = SPAN_S,
     start_s: float | None = None,
     deterministic: bool = False,
+    mc_tier: str | None = None,
 ) -> tuple[Orchestrator, float, float, dict[str, Any]]:
     """The decision loop of a scenario with the arm's planner, and its window (from, to): around the first
     disruption, or from the busiest hour (a scenario without one). The last item is what the day's KPI arms
     need: closures, closed exits, incidents and late entries. ``deterministic``: CP-SAT with a deterministic
-    time limit (evaluation, issue #220)."""
+    time limit (evaluation, issue #220). ``mc_tier``: where Monte Carlo G3 runs (``ver.mc_g3.tier``: the
+    register's when None; the what-if export asks for every cycle, issue #234)."""
     # issue #239: an unplanned special train is in the world (the ground truth, the planners' runs, the KPI
     # arms) from the start; the DSS learns its path once announced (TwinDss, dss.special_train_notice_min)
     special = scenario.special_plans(world, sc)
@@ -159,6 +161,8 @@ def loop_for(
         entry_delays=delays,
         exit_windows=exits,
     )
+    if mc_tier is not None:
+        loop.mc_tier = mc_tier
     known = {
         "closures": closures,
         "exits": exits,
@@ -180,6 +184,7 @@ def with_loop(
     sims_out: dict[str, Any] | None = None,
     deterministic: bool = False,
     attribution: bool = False,
+    mc_tier: str | None = None,
 ) -> tuple[RunSummary, dict[str, Any]]:
     """The decision loop around the scenario's first disruption with the arm's planner, and the day's KPIs
     against BL-0 under the same disruptions. ``start_s`` fixes the start of the loop window (multi-day
@@ -188,7 +193,7 @@ def with_loop(
     gain
     of every cycle (issue #221), under ``comparison["attribution"]``; it replays the day once per cycle that
     adds orders."""
-    loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s, deterministic)
+    loop, from_s, to_s, known = loop_for(world, sc, arm, span_s, start_s, deterministic, mc_tier)
     world = known["world"]  # the scenario's world: its special trains in every run (issue #239)
     closures, exits, incidents, delays = (
         known["closures"],
@@ -224,6 +229,7 @@ def with_loop(
         threshold = float(world.register.value("cd.p_conflict_threshold"))  # DSC-16 (issue #232)
         comparison["conflicts"] = loop.conflict_log.kpis(occurred, to_s=to_s, p_threshold=threshold).as_dict()
         comparison["d16_tracks"] = d16_pairs(loop.conflict_log, occurred, to_s)  # the threshold sweep
+        comparison["conflict_tracks"] = loop.conflict_log.tracks  # the conflict list of the export (#234)
         comparison["d2_unaddressed"] = d2_causes.breakdown(  # why the occurred ones were not answered (#224)
             loop.conflict_log.outcomes(occurred, to_s=to_s)[1],
             loop.funnel.traces,
