@@ -75,6 +75,8 @@ lists its goals, critical path and exit criteria.
   predicted against realised gain on both horizons, the release-guard sweep and the latency A/B.
 - [D2: why conflicts come too late](dss/d2-too-late.md) (#225, M3-A5): the breakdown on top of #222/#223, the
   too-late split, and the decided trains' lookahead before and after; [the breakdown](kpi/d2-unaddressed.md).
+- [D2's short-notice misses and the first-tick rule](dss/short-range-conflicts.md) (#262, M3-A6): why short-range conflicts
+  are reported late, the headway fix, the first-tick rule, and D2 before and after.
 - [Monte Carlo P(conflict) and the alert threshold](dss/p-conflict.md) (#232, M3-D2, DSC-16): the threshold
   calibrated on 10 scenarios and checked on 13 held out.
 - [Monte Carlo G3](verifier/mc-g3.md) (#233, M3-D3, DSC-19): each option to be released replayed 50 times under the
