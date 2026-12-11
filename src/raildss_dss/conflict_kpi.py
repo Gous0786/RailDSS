@@ -17,6 +17,12 @@ trains, resource), from the first tick it is reported to the last. It ends one o
 * **open**: still reported at the end of the run with a predicted time after it. Open conflicts are left out
   of D2 (they are neither) and counted, so a short window does not inflate the share.
 
+**In progress at the first tick** (issue #262). A run that starts mid-day (the evaluation's loop window) finds
+conflicts already under way, or due in less than the required lead (an order's acknowledgement,
+``hitl.sm_ack_latency_s``): no loop could have acted on them. Given the run's first tick, D1 and D2 leave out
+the conflicts first reported at it with less than the required lead (:func:`in_progress_at_start`), and count
+them apart (``D2_in_progress_at_start``).
+
 Hand-made logs test the rules (``tests/dss/test_conflict_kpi.py``); the replay and scenario reports show
 both KPIs.
 """
@@ -85,6 +91,7 @@ class ConflictKpis:
     open: int
     d2_resolved_share_pct: float | None  # None: nothing resolved or occurred yet
     near: int
+    at_start: int = 0  # in progress at the run's first tick: left out of D1 and D2 (issue #262)
     # DSC-16 (issue #232): of the conflicts that resolved or occurred, those whose P(conflict) reached the
     # alert threshold; precision = the share of them that occurred, recall = the occurred ones' share alerted
     d16_alerted: int | None = None
@@ -100,6 +107,7 @@ class ConflictKpis:
             "occurred": self.occurred,
             "open": self.open,
             "near": self.near,
+            "D2_in_progress_at_start": self.at_start,
             "D16_alerted": self.d16_alerted,
             "D16_precision_pct": self.d16_precision_pct,
             "D16_recall_pct": self.d16_recall_pct,
@@ -167,12 +175,23 @@ class ConflictLog:
         *,
         to_s: float | None = None,
         p_threshold: float | None = None,
+        from_s: float | None = None,
+        required_lead_s: float = 0.0,
     ) -> ConflictKpis:
         """D1 and D2 of the run so far. ``occurred`` is the ground-truth check (None: log only). With
-        ``p_threshold`` and sampled P(conflict), DSC-16's precision and recall at that threshold."""
+        ``p_threshold`` and sampled P(conflict), DSC-16's precision and recall at that threshold. With the
+        run's first tick ``from_s``, the conflicts in progress at it (:func:`in_progress_at_start`) are left
+        out of D1 and D2 and counted apart (issue #262)."""
         res, occ_t, open_t = self.outcomes(occurred, to_s=to_s)
-        resolved, occ, open_ = len(res), len(occ_t), len(open_t)
-        leads = [max(0.0, t.lead_s) for t in self.tracks]  # already in progress: lead 0
+        at_start = (
+            [t for t in self.tracks if in_progress_at_start(t, from_s, required_lead_s)]
+            if from_s is not None
+            else []
+        )
+        res_d, occ_d, open_d = ([t for t in ts if t not in at_start] for ts in (res, occ_t, open_t))
+        resolved, occ, open_ = len(res_d), len(occ_d), len(open_d)
+        # already in progress: lead 0
+        leads = [max(0.0, t.lead_s) for t in self.tracks if t not in at_start]
         decided = resolved + occ
         d16: dict[str, Any] = {}
         sampled = [t for t in res + occ_t if t.p_max is not None]
@@ -195,8 +214,15 @@ class ConflictLog:
             open=open_,
             d2_resolved_share_pct=round(100 * resolved / decided, 2) if decided else None,
             near=sum(t.near for t in self.tracks),
+            at_start=len(at_start),
             **d16,
         )
+
+
+def in_progress_at_start(track: Track, from_s: float, required_lead_s: float) -> bool:
+    """Whether a conflict was in progress at the run's first tick ``from_s`` (issue #262): first reported at
+    it with less than the required lead left, so no loop starting then could have acted on it."""
+    return track.first_s <= from_s and track.lead_s < required_lead_s
 
 
 def d16_pairs(
