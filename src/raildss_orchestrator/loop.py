@@ -157,9 +157,17 @@ class CycleRecord(BaseModel):
     planner: str = "greedy"  # the plan that carried the rolling state (issue #152)
     churn: int | None = None  # decisions of the previous plan this one changed
     first_plan_s: float | None = None  # wall time to the first verified option (DSC-06, issue #156)
+    mc_s: float | None = None  # wall time of Monte Carlo G3 on the options to be released (issue #233)
     decisions: list[DecisionRecord] = Field(default_factory=list)  # options per decision (issue #154)
     contrasts: list[ContrastRecord] = Field(default_factory=list)  # the other precedence (issue #154)
     contingent: list[ContingentRecord] = Field(default_factory=list)  # ETR scenarios (issue #156)
+
+    @property
+    def first_released_s(self) -> float | None:
+        """The wall time to the first option that can be released: the first verified option, plus Monte
+        Carlo G3 on the options to be released when it ran (issue #233, DSC-19)."""
+        first, mc = self.first_plan_s, self.mc_s
+        return round(first + mc, 2) if first is not None and mc is not None else first
 
 
 class RunSummary(BaseModel):
@@ -304,6 +312,7 @@ class Orchestrator:
         mc_cfg = self.register.value("ver.mc_g3")  # issue #233
         self.mc_tier = str(mc_cfg["tier"])
         self.mc_limits = (float(mc_cfg["max_p_hard"]), float(mc_cfg["max_p_deadlock"]))
+        self._mc_s: float | None = None  # this cycle's Monte Carlo G3 wall time
         # issue #223: options are ranked by the window's trains' A5 once they have left, or by the window's
         self.rank_kpi, _ = judge_horizon(self.register)
         self.later_reasons: dict[str, str] = {}
@@ -591,6 +600,7 @@ class Orchestrator:
             self._run_id = self.audit.plan_run(ctx, view, planned.candidates)
         self.cadence.mark(now)
         self._last_plan = planned.decisions
+        self._mc_s = None
         released = self._release(targets, planned, view, closures) if targets else []
         record = CycleRecord(
             cycle=len(self.cycles),
@@ -621,6 +631,7 @@ class Orchestrator:
             planner=planned.planner,
             churn=planned.churn,
             first_plan_s=planned.first_plan_s,
+            mc_s=self._mc_s,
             decisions=self._decision_records,
             contrasts=[
                 ContrastRecord(
@@ -739,7 +750,9 @@ class Orchestrator:
             return ranked
         for c in ranked:
             c.mc_limits = self.mc_limits
+        t0 = time.perf_counter()
         mc(ctx, ranked)
+        self._mc_s = round(time.perf_counter() - t0, 2)
         return [c for c in ranked if c.verified]
 
     def _beats_no_change(self, cand: Candidate) -> bool:

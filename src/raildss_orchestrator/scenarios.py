@@ -348,7 +348,7 @@ def option_lines(summary: RunSummary) -> list[str]:
             + "; ".join(sorted({c.rule for c in rules}))
         )
     first = sorted(
-        s for cy in summary.cycles if "disruption" in cy.triggers and (s := cy.first_plan_s) is not None
+        s for cy in summary.cycles if "disruption" in cy.triggers and (s := cy.first_released_s) is not None
     )
     if first:
         cuts = statistics.quantiles(first, n=PERCENTILES, method="inclusive") if len(first) > 1 else []
@@ -356,6 +356,15 @@ def option_lines(summary: RunSummary) -> list[str]:
         out.append(
             f"disruption first plan: P95 {p95:.1f} s over {len(first)} disruption cycles "
             f"(max {first[-1]:.1f} s; DSC-06 budget 60 s)"
+        )
+    mc = [(cy.now_s, c) for cy in summary.cycles for c in cy.candidates if c.mc is not None]
+    if mc:
+        released = {(cy.now_s, o.candidate) for cy in summary.cycles for o in cy.released}
+        shown = [m for t, c in mc if (t, c.name) in released and (m := c.mc) is not None]
+        out.append(
+            f"Monte Carlo G3: {len(mc)} options replayed, {sum(not c.verified for _, c in mc)} not verified; "
+            f"released {len(shown)}, max P(hard) {max((m['p_hard'] for m in shown), default=0.0):.2f}, "
+            f"max P(deadlock) {max((m['p_deadlock'] for m in shown), default=0.0):.2f}"
         )
     return out
 

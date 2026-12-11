@@ -62,8 +62,7 @@ def test_the_loop_replays_in_a_disruption_cycle_and_releases_only_what_passes(
     dss.script = {NOW0: [FakeConflict(2, ("A", "B"), "S1~S2")]}
     assert orch.mc_tier == "disruption"
     cycle = orch.tick(NOW0)  # a new conflict, no disruption: not replayed
-    assert cycle is not None and mc.calls == 0 and cycle.released
-    orch.mc_tier = "all"
+    assert cycle is not None and mc.calls == 0 and cycle.released and cycle.mc_s is None
     orch2, dss2, planner2 = make([candidate("greedy", -5.0, hold_until=NOW0 + 600)])
     planner2.monte_carlo = mc.monte_carlo  # type: ignore[attr-defined]
     orch2.mc_tier = "all"
@@ -71,7 +70,10 @@ def test_the_loop_replays_in_a_disruption_cycle_and_releases_only_what_passes(
     cycle2 = orch2.tick(NOW0)
     assert cycle2 is not None and mc.calls == 1
     assert bool(cycle2.released) is released
-    assert cycle2.candidates[0].mc is not None
+    assert cycle2.candidates[0].mc is not None and cycle2.mc_s is not None
+    # the first option released waits for its replays (DSC-19)
+    if cycle2.first_plan_s is not None:
+        assert cycle2.first_released_s == round(cycle2.first_plan_s + cycle2.mc_s, 2)
 
 
 @pytest.fixture(scope="module")
