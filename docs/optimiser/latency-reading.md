@@ -17,7 +17,39 @@ hour. Every cycle that builds options is timed, as it runs:
 All 22 executable scenarios are measured (205 option cycles): SCN-01 to SCN-08 in #213, SCN-09 to SCN-24 in
 #170 (`benchmark latency SCN-09 ...` in two batches, each inside 2 h, then `benchmark curves`).
 
-## Result
+## M3 re-measurement (#244, 2026-12-11)
+
+After #222 (the plan's orders), #223 (G3's settle horizon), #228 (greedy plans that verify) and #233 (Monte Carlo
+G3), `benchmark latency` ran on **all 24 executable scenarios** (219 option cycles) in WSL, then `curves` on the 48
+captured instances. Every cycle is timed as it runs; the disruption first plan includes Monte Carlo G3
+(`first_released_s`, DSC-19).
+
+| Measure (P95) | M2 (#170, 22 scenarios) | M3 (#244, 24 scenarios) | Budget | Met |
+|---|---:|---:|---:|---|
+| Tier 1: first verified option | 26.9 s | **26.1 s** (P50 6.2 s, 197 cycles) | 10 s | no |
+| Tier 2: optimised options | 29.6 s | **48.2 s** (P50 27.3 s, max 84.6 s, 206 cycles) | 30 s | no |
+| Disruption first plan, Monte Carlo included | 74.6 s | **61.0 s** (P50 15.7 s, max 61.0 s, 13 cycles) | 60 s | no, by 1.0 s |
+
+- **Disruption first plan (DSC-19).** Of the 13 disruption cycles, 4 replayed an option under Monte Carlo G3
+  (`ver.mc_g3.tier` is `disruption`; in the other 9 no option beat the no-change guard, so nothing was replayed).
+  Their first plan with Monte Carlo: SCN-06 22.9 s (Monte Carlo 10.6 s), SCN-10 23.2 s (15.2 s), SCN-08 35.9 s
+  (27.7 s) and **SCN-17 61.0 s (42.8 s)**. The other 9 cycles give a first plan in 7.0-22.4 s. The only cycle over
+  60 s is SCN-17's: five TSRs at once and the slowest Monte Carlo (42.8 s for the replays of its options).
+  Without it the P95 is 35.9 s. Against M2 (74.6 s) the disruption first plan is faster, since the greedy plan
+  verifies more often (#228) and 50 replays take 10-43 s on a loaded machine.
+- **Tier 1 is unchanged (26.1 s)** and **Tier 2 is 18.6 s over its M2 figure.** Routine cycles run no Monte Carlo
+  (`tier` disruption), so Tier 2's growth is the optimiser's and the machine's: the cycle also builds the plan's
+  window orders (#222) and keeps G3's longer settle (#223).
+- **The machine was not quiet.** The latency batches ran while WSL also ran the multi-day replay and the other
+  lane's evaluation runs (load average 9-17 on 6 CPUs), so every figure here is an upper bound and the
+  contention is part of the Tier 2 and Tier 1 misses. A re-measurement on an idle machine is **pending**; the
+  same command gives it (`benchmark latency` in three batches of 8 scenarios, about 65 minutes each).
+- **DSC-07 at 15 s** is 34 of 40 (no worse than greedy), against 38 of 38 in M2: SCN-02-0, SCN-02-1, SCN-05-0,
+  SCN-16-0, SCN-16-1 and SCN-24-0 are still 0.2-9.5 % above greedy's objective at 15 s and below it by 60 s
+  (40 of 40 better at 60 s). The curves were re-solved while the multi-day replay used the other cores, so these
+  six are suspect for the same reason.
+
+## Result (M2, #170; superseded by the table above)
 
 | Measure (P95) | #158: every run from midnight (8 scenarios) | #213: forked (SCN-01..08) | #170: forked, all 22 | Budget |
 |---|---:|---:|---:|---:|
