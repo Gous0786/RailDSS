@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import statistics
 from collections import Counter, defaultdict
@@ -257,7 +258,14 @@ def trains_on_stretches(
 
 
 def ist(mapping: MappingSpec | None = None) -> dt.tzinfo:
-    return _tz((mapping or load_mapping()).timezone)
+    return _tz(mapping.timezone) if mapping is not None else _default_tz()
+
+
+@functools.cache
+def _default_tz() -> dt.tzinfo:
+    """The committed mapping's time zone, read once (``day_start`` asks for it on every call; reading the
+    mapping each time cost a Monte Carlo G3 replay 0.6 s, issue #233)."""
+    return _tz(load_mapping().timezone)
 
 
 def trains_per_block(

@@ -77,6 +77,8 @@ lists its goals, critical path and exit criteria.
   too-late split, and the decided trains' lookahead before and after; [the breakdown](kpi/d2-unaddressed.md).
 - [Monte Carlo P(conflict) and the alert threshold](dss/p-conflict.md) (#232, M3-D2, DSC-16): the threshold
   calibrated on 10 scenarios and checked on 13 held out.
+- [Monte Carlo G3](verifier/mc-g3.md) (#233, M3-D3, DSC-19): each option to be released replayed 50 times under the
+  twin's noise, P(hard) and P(deadlock) gating the release; speed and the disruption first plan.
 - [CP-SAT latency spike](optimiser/cpsat-latency-spike.md) on the full section (the evidence for DR-0004).
 - [Latency on the full section and time-to-quality curves](optimiser/time-to-quality.md) (DSC-06, DSC-07), with [its reading and the REC-02 condition](optimiser/latency-reading.md).
 

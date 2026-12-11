@@ -269,6 +269,9 @@ class Sim:
         self.origin, self.day, self.scenario_id, self.seed = origin, day, scenario_id, seed
         # FR-TWIN-11: seeded entry delays and run-time / dwell noise; off gives the nominal baseline.
         self.pert = Perturbations(register, seed) if perturb else None
+        # issue #233 (Monte Carlo G3): perturb only the legs and dwells that start from this time; entry
+        # delays stay as they were (a replay forked at a cycle's time and one from midnight agree)
+        self.pert_from_s = 0.0
         self.detention = Detention(register, seed)  # freight halts from the K1 dwell statistics (#145)
         self.sink = sink
         self.trains = [Train(p) for p in plans]
@@ -678,7 +681,7 @@ class Sim:
     def run_train(self, t: Train) -> Proc:
         plan, layout = t.plan, self.layout
         entry_delay = 0.0
-        if self.pert is not None and plan.timetabled and plan.entry_s >= 0:
+        if self.pert is not None and self.pert_from_s <= 0 and plan.timetabled and plan.entry_s >= 0:
             entry_delay = self.pert.entry_delay_s(plan.kind, plan.category, plan.run_id)
         entry_delay += self.directives.entry_delays.get(plan.run_id, 0.0)
         # running at the start of the run (booked to enter before it): decided before a late entry is waited
@@ -975,7 +978,7 @@ class Sim:
         """Calibrated running time. A booked train does not pass a point before its booked time: where the
         timetable is padded it runs to time (a stop is simply reached early and waits for its departure)."""
         span = self.timing.leg(t.plan, x.op, y.op, start_stopped, end_stopped, x.platform, y.platform)
-        if self.pert is not None:
+        if self.pert is not None and self.env.now >= self.pert_from_s:
             span *= self.pert.leg_factor(t.plan.kind, t.plan.run_id, x.op, y.op)
         if t.plan.timetabled and not y.stop:
             span = max(span, y.arr - self.env.now)
@@ -1095,7 +1098,9 @@ class Sim:
             self.emit("gt.signal", EventType.SIGNAL_ASPECT, t, {"signal_id": sid, "aspect": "DANGER"})
 
     def _dwell(self, t: Train, op: str, base_s: float) -> float:
-        return base_s if self.pert is None else self.pert.dwell_s(base_s, t.plan.run_id, op)
+        if self.pert is None or self.env.now < self.pert_from_s:
+            return base_s
+        return self.pert.dwell_s(base_s, t.plan.run_id, op)
 
     def _delay(self, t: Train, node: Node, kind: str, seconds: float) -> None:
         self.emit(
