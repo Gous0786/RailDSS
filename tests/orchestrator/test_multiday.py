@@ -111,7 +111,7 @@ def test_the_report_has_the_runs_the_days_and_the_spread() -> None:
     text = multiday.markdown(RESULTS, "cmd")
     assert text.startswith("# Multi-day replay")
     assert "3 real days (2025-08-12, 2025-08-20, 2025-08-22)" in text and "6-12 h" in text
-    assert "| 2025-08-12 | BL-1 | 10 (9 / 10) | 4 | 6 | 0 | 30 min |" in text
+    assert "| 2025-08-12 | BL-1 | 0 | 10 (9 / 10) | 4 | 6 | 0 | 30 min |" in text
     assert (
         "| 2025-08-12 | A5_weighted_delay_train_min | 1000 | 900 | 700 | -100.00 | -300.00 | -200.00 |"
         in text
@@ -198,3 +198,69 @@ def test_the_report_ends_with_the_findings() -> None:
     assert "## Reading the results" in text
     assert text.index("## Spread over the days") < text.index("## Reading the results")
     assert "- **BL-1 against BL-0:**" in text
+
+
+# ---------------------------------------------------------------------------------- seeds (issue #242)
+def _seeded(day: str, arm: str, a5: float, base_a5: float, seed: int, transit: float) -> dict[str, Any]:
+    r = _run(day, arm, a5, base_a5)
+    r["seed"] = seed
+    r["planner_commit"] = "abc1234"
+    r["freight"] = {
+        arm: {"transit_median_h": transit, "vzm_p90_min": 50.0},
+        "BL-0": {"transit_median_h": 9.0},
+    }
+    return r
+
+
+SEEDED = [
+    _seeded("2025-08-12", "BL-1", 900.0, 1000.0, 0, 8.0),
+    _seeded("2025-08-12", "BL-1", 950.0, 1040.0, 1, 8.4),
+    _seeded("2025-08-12", "BL-2", 700.0, 1000.0, 0, 7.0),
+    _seeded("2025-08-12", "BL-2", 800.0, 1040.0, 1, 7.2),
+]
+
+
+def test_the_seeds_of_a_day_and_arm_are_merged_into_means_and_sums() -> None:
+    merged = multiday.merge_seeds(SEEDED)
+    assert [(r["day"], r["arm"], r["seeds"]) for r in merged] == [
+        ("2025-08-12", "BL-1", [0, 1]),
+        ("2025-08-12", "BL-2", [0, 1]),
+    ]
+    bl1 = merged[0]
+    assert (
+        bl1["kpis"]["A5_weighted_delay_train_min"] == 925.0
+        and bl1["bl0"]["A5_weighted_delay_train_min"] == 1020.0
+    )
+    assert bl1["freight"]["BL-1"]["transit_median_h"] == pytest.approx(8.2)
+    assert (
+        bl1["orders"] == 12
+        and bl1["plans_verified"] == {"verified": 18, "built": 20}
+        and bl1["wall_s"] == 3600
+    )
+    assert [s["seed"] for s in bl1["per_seed"]] == [0, 1] and bl1["planner_commits"] == ["abc1234"]
+    one = multiday.merge_seeds(SEEDED[:1])[0]  # one seed: the run as it was
+    assert one["kpis"] == SEEDED[0]["kpis"] and one["seeds"] == [0]
+
+
+def test_a_result_without_a_seed_is_seed_0_and_the_file_name_keeps_the_old_form(tmp_path: Path) -> None:
+    assert multiday.result_path(tmp_path, "2025-08-12", "BL-1").name == "2025-08-12.BL-1.json"
+    assert multiday.result_path(tmp_path, "2025-08-12", "BL-1", 1).name == "2025-08-12.BL-1.seed1.json"
+    assert multiday.merge_seeds(RESULTS)[0]["seeds"] == [0]
+    for r in SEEDED:
+        multiday.write_result(tmp_path, r)
+    assert [(r["arm"], r["seed"]) for r in multiday.load_results(tmp_path)] == [
+        ("BL-1", 0),
+        ("BL-1", 1),
+        ("BL-2", 0),
+        ("BL-2", 1),
+    ]
+
+
+def test_the_report_shows_the_a5_difference_of_each_seed_and_the_planner() -> None:
+    text = multiday.markdown(SEEDED, "cmd")
+    assert "| 2025-08-12 | BL-1 | 0, 1 |" in text
+    assert "## Spread over the seeds" in text
+    assert "| 2025-08-12 | BL-2 - BL-1 | -200.00 | -150.00 |" in text
+    assert "| 2025-08-12 | BL-1 - BL-0 | -100.00 | -90.00 |" in text
+    assert "`abc1234`. Every run used the same planner." in text
+    assert "Spread over the seeds" not in multiday.markdown(RESULTS, "cmd")  # one seed: no section
