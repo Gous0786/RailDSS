@@ -74,20 +74,23 @@ def test_sc4_wants_the_seeds_one_planner_every_arm_of_scn11_and_a_reproduced_rer
     cfg, m3 = reg.value("eval.dsc"), reg.value("eval.dsc_m3")
     same = {"scenario": "SCN-07", "seed": 0, "arms": {"SCN-07 seed 0 BL-2": {"equal": True}}}
 
-    def ev(seeds: dict[str, int], other: int = 5, det: dict[str, Any] = same) -> dsc_m3.M3Evidence:
-        rows = [_row("SCN-11", a, a5=1.0) | {"seeds": seeds.get(a, 5)} for a in dsc_m3.ALL_ARMS]
+    def ev(
+        seeds: int, other: int, arms: tuple[str, ...] = dsc_m3.ALL_ARMS, det: dict[str, Any] = same
+    ) -> dsc_m3.M3Evidence:
+        rows = [_row("SCN-11", a, a5=1.0) | {"seeds": seeds} for a in arms]
         rows += [_row("SCN-12", a, a5=1.0) | {"seeds": other} for a in ("BL-0", "BL-1", "BL-2")]
         out = _m3(rows, determinism=det)
         out.base.planners = {"SCN-11": ("abc1234", "2026-12-12"), "SCN-12": ("abc1234", "2026-12-12")}
         return out
 
-    assert dsc_m3.sc4(ev({}), cfg, m3).status == dsc.MET
-    budget = dsc_m3.sc4(ev({"BL-3": 1}, other=2), cfg, m3)  # the M3 budget: a recorded deviation
+    cut = ("BL-0", "BL-1", "BL-2", "BL-5")  # the M3 budget: no BL-3
+    assert dsc_m3.sc4(ev(5, 5), cfg, m3).status == dsc.MET
+    budget = dsc_m3.sc4(ev(2, 1, cut), cfg, m3)  # the M3 budget: a recorded deviation
     assert budget.status == dsc.PARTLY and "M3 budget met" in budget.value and budget.notes
-    low = dsc_m3.sc4(ev({"BL-2": 2}, other=2), cfg, m3)  # SCN-11 is where the criteria are decided
+    low = dsc_m3.sc4(ev(1, 1, cut), cfg, m3)  # SCN-11 is where the criteria are decided
     assert low.status == dsc.NOT_MET and "under the M3 budget: SCN-11" in low.value
     differs = {**same, "arms": {"SCN-07 seed 0 BL-2": {"equal": False}}}
-    assert dsc_m3.sc4(ev({}, det=differs), cfg, m3).status == dsc.NOT_MET
+    assert dsc_m3.sc4(ev(5, 5, det=differs), cfg, m3).status == dsc.NOT_MET
 
 
 def test_m2s_latency_deviation_does_not_carry_into_m3(reg: Register) -> None:

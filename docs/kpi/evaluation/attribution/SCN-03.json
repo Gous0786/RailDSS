@@ -1,0 +1,114 @@
+{
+ "0": {
+  "BL-1": {
+   "a5_none": 27625.18,
+   "a5_all": 27083.44,
+   "replays": 3,
+   "spearman": -1.0,
+   "spearman_settled": 1.0,
+   "predicted_total": 174.4,
+   "predicted_settled_total": 536.0,
+   "realised_total": 541.7400000000016,
+   "rows": [
+    {
+     "cycle": 3,
+     "now_s": 31860.0,
+     "candidate": "greedy",
+     "predicted_min": 127.9,
+     "realised_min": 0.0,
+     "orders_issued": 25,
+     "orders_in_force": 13,
+     "decisions": 162,
+     "without_order": 137,
+     "predicted_settled_min": 95.3
+    },
+    {
+     "cycle": 13,
+     "now_s": 33060.0,
+     "candidate": "contrast:58506@2025-08-06",
+     "predicted_min": 46.5,
+     "realised_min": 541.7400000000016,
+     "orders_issued": 24,
+     "orders_in_force": 24,
+     "decisions": 158,
+     "without_order": 134,
+     "predicted_settled_min": 440.7
+    }
+   ],
+   "notes": []
+  },
+  "BL-2": {
+   "a5_none": 27625.18,
+   "a5_all": 26921.36,
+   "replays": 6,
+   "spearman": -0.33541019662496846,
+   "spearman_settled": 0.8944271909999159,
+   "predicted_total": 431.7,
+   "predicted_settled_total": 793.9,
+   "realised_total": 703.8199999999997,
+   "rows": [
+    {
+     "cycle": 2,
+     "now_s": 31740.0,
+     "candidate": "cpsat",
+     "predicted_min": 7.6,
+     "realised_min": 0.0,
+     "orders_issued": 28,
+     "orders_in_force": 14,
+     "decisions": 162,
+     "without_order": 134,
+     "predicted_settled_min": 31.9
+    },
+    {
+     "cycle": 3,
+     "now_s": 31860.0,
+     "candidate": "greedy",
+     "predicted_min": 136.5,
+     "realised_min": 0.0,
+     "orders_issued": 13,
+     "orders_in_force": 6,
+     "decisions": 162,
+     "without_order": 149,
+     "predicted_settled_min": 127.3
+    },
+    {
+     "cycle": 4,
+     "now_s": 31980.0,
+     "candidate": "greedy",
+     "predicted_min": 131.5,
+     "realised_min": 0.0,
+     "orders_issued": 7,
+     "orders_in_force": 1,
+     "decisions": 162,
+     "without_order": 155,
+     "predicted_settled_min": 32.0
+    },
+    {
+     "cycle": 13,
+     "now_s": 33060.0,
+     "candidate": "contrast:58506@2025-08-06",
+     "predicted_min": 46.5,
+     "realised_min": 541.7400000000016,
+     "orders_issued": 24,
+     "orders_in_force": 24,
+     "decisions": 158,
+     "without_order": 134,
+     "predicted_settled_min": 440.7
+    },
+    {
+     "cycle": 14,
+     "now_s": 33180.0,
+     "candidate": "cpsat",
+     "predicted_min": 109.6,
+     "realised_min": 162.0799999999981,
+     "orders_issued": 9,
+     "orders_in_force": 9,
+     "decisions": 161,
+     "without_order": 152,
+     "predicted_settled_min": 162.0
+    }
+   ],
+   "notes": []
+  }
+ }
+}

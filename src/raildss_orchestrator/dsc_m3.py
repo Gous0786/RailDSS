@@ -52,7 +52,10 @@ DEMO_MD = REPO / "docs" / "kpi" / "replay-ktv-psa-2025-08-20.md"
 DETERMINISM_JSON = REPO / "docs" / "kpi" / "evaluation-determinism.json"
 DR_0011 = REPO / "docs" / "decisions" / "0011-dsc11-sme-face-validity.md"
 COMMAND = "python -m raildss_orchestrator dsc-report --m3 --write"
-CMD_EVALUATE = "python -m raildss_orchestrator evaluate SCN-.. --seeds 5 --attribution (in batches)"
+CMD_EVALUATE = (
+    "python -m raildss_orchestrator evaluate SCN-.. --seeds 1 --attribution --arm BL-0 --arm BL-1 --arm BL-2 "
+    "--arm BL-5; the decisive ones also --first-seed 1 --seeds 1 (the M3 budget)"
+)
 CMD_MC = "MC_TIER=all: the DSS loop on each disruption family (docs/verifier/mc-g3.md)"
 CMD_PASSENGER = "python -m raildss_dss passenger-model --write"
 CMD_DEMO = "python -m raildss_orchestrator replay --date 2025-08-20 --from-h 8 --to-h 10"
@@ -65,11 +68,12 @@ ACCEPTED = re.compile(r"\| Status \| \*\*Accepted")
 LOOP_ARMS = (GREEDY, DSS)
 ALL_ARMS = ("BL-0", "BL-1", "BL-2", "BL-3", "BL-5")
 SEED_DEVIATION = (
-    "Seeds: the spec asks for at least 5 per scenario. The M3 evaluation budget (orchestrator's decision, "
-    "2026-12-11, issue #245: about a day of evidence on WSL and the student-pack codespaces) gives 5 seeds "
-    "where the M3 criteria are decided (the 11 disruption families, the single-line-working scenarios, "
-    "SCN-11), 2 elsewhere, BL-3 1, and the gain attribution (M3-SC-2) seed 0 only (`eval.dsc_m3`). This is "
-    "a recorded deviation from §12.5, not the target."
+    "Seeds: the spec asks for at least 5 per scenario and every arm. M3 is a prototype, and the user cut the "
+    "evaluation budget (2026-12-11, issue #245): 2 seeds where the M3 criteria are decided (the 11 "
+    "disruption families, the single-line-working scenarios, SCN-11), 1 seed elsewhere, BL-3 (the degraded "
+    "predictor) not evaluated, and the gain attribution (M3-SC-2) on seed 0 of the decisive scenarios only "
+    "(`eval.dsc_m3`). The ranges over seeds are therefore over 2 seeds at most. This is a recorded deviation "
+    "from §12.5, not the target."
 )
 SHOW_IDS = 5  # scenarios named in a cell before "and N more"
 SPECIAL = "SCN-11"  # the inserted special train: evaluated under every arm (M3-SC-4)
@@ -303,13 +307,14 @@ def sc3(ev: M3Evidence, m3: Mapping[str, Any]) -> Criterion:
 
 
 def planned_seeds(sc: str, arm: str, cfg: Mapping[str, Any], m3: Mapping[str, Any]) -> int:
-    """The seeds the M3 evaluation budget gives a scenario's arm (the orchestrator's decision on #245,
-    :data:`SEED_DEVIATION`): ``seeds`` where the M3 criteria are decided (the disruption families, the
-    single-line-working scenarios and SCN-11), ``seeds_other`` elsewhere, BL-3 ``seeds_bl3``."""
+    """The seeds the M3 evaluation budget gives a scenario's arm (the user's decision on #245,
+    :data:`SEED_DEVIATION`): ``seeds_decided`` where the M3 criteria are decided (the disruption families,
+    the single-line-working scenarios and SCN-11), ``seeds_other`` elsewhere, BL-3 ``seeds_bl3`` (0: not
+    evaluated)."""
     if arm == "BL-3":
         return int(m3["seeds_bl3"])
     decided = {*cfg["disruption_families"], *cfg["slw_scenarios"], SPECIAL}
-    return int(m3["seeds"]) if sc in decided else int(m3["seeds_other"])
+    return int(m3["seeds_decided"]) if sc in decided else int(m3["seeds_other"])
 
 
 def sc4(ev: M3Evidence, cfg: Mapping[str, Any], m3: Mapping[str, Any]) -> Criterion:
@@ -340,10 +345,12 @@ def sc4(ev: M3Evidence, cfg: Mapping[str, Any], m3: Mapping[str, Any]) -> Criter
             else "not checked"
         ),
     ]
-    rest = len(commits) == 1 and set(ALL_ARMS) <= set(special) and same
+    budget_arms = {a for a in ALL_ARMS if planned_seeds(SPECIAL, a, cfg, m3) > 0 or a == "BL-5"}
+    every_arm = set(ALL_ARMS) <= set(special)
+    rest = len(commits) == 1 and budget_arms <= set(special) and same
     if not seeds or det is None:
         status = PENDING
-    elif not short and rest:
+    elif not short and rest and every_arm:
         status = MET
     elif not under and rest:
         status = dsc.PARTLY  # the seeds of the M3 budget, a recorded deviation from the spec's
@@ -404,6 +411,10 @@ def _seed_range(ev: M3Evidence) -> str:
     return f"{lo}" if lo == hi else f"{lo}-{hi}"
 
 
+def _arms(ev: M3Evidence) -> list[str]:
+    return sorted({a for arms in ev.base.evaluation.values() for a in arms})
+
+
 def _some(ids: Sequence[str]) -> str:
     shown = ", ".join(ids[:SHOW_IDS])
     return shown + (f" and {len(ids) - SHOW_IDS} more" if len(ids) > SHOW_IDS else "")
@@ -439,7 +450,7 @@ def render(ev: M3Evidence, reg: Register | None = None) -> str:
         "",
         f"Section: **KTV-PSA**, the full section. Register {reg.version}. Library v1: "
         f"{len(ev.base.library)} executable scenarios, {len(ev.base.evaluation)} evaluated "
-        f"(BL-0, BL-1, BL-2, BL-3, BL-5), {_seed_range(ev)} seeds per scenario (target {m3['seeds']}) with "
+        f"({', '.join(_arms(ev))}), {_seed_range(ev)} seeds per scenario (target {m3['seeds']}) with "
         "the deterministic CP-SAT setting (#220); values are means over the seeds, with their range where "
         "there are several.",
         "",

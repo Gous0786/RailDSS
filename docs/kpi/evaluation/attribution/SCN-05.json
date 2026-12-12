@@ -1,0 +1,28 @@
+{
+ "0": {
+  "BL-1": {
+   "a5_none": 19714.06,
+   "a5_all": 19714.06,
+   "replays": 1,
+   "spearman": null,
+   "spearman_settled": null,
+   "predicted_total": 0,
+   "predicted_settled_total": 0,
+   "realised_total": 0.0,
+   "rows": [],
+   "notes": []
+  },
+  "BL-2": {
+   "a5_none": 19714.06,
+   "a5_all": 19714.06,
+   "replays": 1,
+   "spearman": null,
+   "spearman_settled": null,
+   "predicted_total": 0,
+   "predicted_settled_total": 0,
+   "realised_total": 0.0,
+   "rows": [],
+   "notes": []
+  }
+ }
+}
