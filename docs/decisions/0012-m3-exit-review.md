@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Spec references | §13 M3 exit criteria; §12.5 (DSC-01, 02, 04, 06, 11, 13, 16, 19, 21, 22, 24; M3-SC-1…5); §13.1 |
-| Issues | #246 (this review). M3 backlog #220-#245 and #262: 26 closed; open: #242 and the follow-up #266 |
+| Issues | #246 (this review). M3 backlog #220-#245 and #262: all 27 closed; open: the follow-up #266 |
 | Date | 2026-12-14 |
 | Status | **Proposed** (accepted when the PR that adds it is merged) |
 | Supersedes | n/a |
-| Evidence commit | `main` at `b5f478c` (after #245, PR #270, and #243, PR #273). Network `KTV-PSA-2025-08-r2`. The library v1 evaluation ran on planner `2008a48`; green CI on PR #270's head `5fd3616` |
+| Evidence commit | `main` at `217b703` (after #245 PR #270, #243 PR #273 and #242 PR #272). Network `KTV-PSA-2025-08-r2`. The library v1 evaluation ran on planner `2008a48`; green CI on PR #270's head `5fd3616` |
 
 ## Decision
 
@@ -83,7 +83,7 @@ this commit. Values are means over the seeds of the M3 budget (D1), with their r
 |---|---|---|
 | A, DSS benefit | Per-cycle gain attribution; the plan's decisions in the freeze / commit window issued as orders, with the decided trains' lookahead; options judged over the settle horizon, release guard calibrated; the D2 breakdown and its too-late split; the headway fix and the first-tick rule | #221, #222, #223, #224, #225, #226, #262 |
 | B, plans that verify; latency | Greedy's G2 / G3 failures traced; frozen decisions and Connections edges imposed in greedy; FV-08 fixed at source; the SCN-05 what-if export regenerated; DSC-06 re-measured | #227, #228, #229, #230, #244 |
-| C, evaluation robustness | Deterministic CP-SAT for evaluation and seeds with spreads; library v1 on the M3 budget; `dsc-m3.md`; the demo replay with the M3 planner (08-09 h and the contrast run) | #220, #245, #243 (#242 open: D2) |
+| C, evaluation robustness | Deterministic CP-SAT for evaluation and seeds with spreads; library v1 on the M3 budget; `dsc-m3.md`; the demo replay with the M3 planner (08-09 h and the contrast run); the multi-day replay on seeds (not re-run, D2) | #220, #245, #243, #242 |
 | D, uncertainty | Passenger quantile + conformal models; Monte Carlo P(conflict) and the alert gate; Monte Carlo G3 and its release gate; both on the card | #231, #232, #233, #234 |
 | E, verification and solver assurance | Z3 G4; infeasibility explanations; MILP cross-check; DISPLIB benchmark | #235, #236, #237, #238 |
 | F, disruption types and face validity | SCN-11's special train in every arm; SCN-17 and SCN-18 executable; the DSC-11 decision record | #239, #240, #241 |
@@ -93,7 +93,7 @@ this commit. Values are means over the seeds of the M3 budget (D1), with their r
 | ID | Deviation | Decision |
 |---|---|---|
 | D1 | **Seed budget (M3-SC-4).** §12.5 asks for ≥ 5 seeds per scenario under every arm. Library v1 ran on 2 seeds on the 13 decisive scenarios (the disruption families, SLW, SCN-11), 1 on the other 11, without BL-3; the gain attribution on seed 0 of the decisive scenarios | The user, 2026-12-11 (a prototype, not production; #245). Recorded in `eval.dsc_m3` and `dsc-m3.md` |
-| D2 | **Multi-day replay not re-run** (#242). DSC-20, 21 and 22 still read the M2 runs (#169, five real days, before #216 and every M3 change) | Orchestrator, within the user's budget cut (2026-12-14). #242 stays open |
+| D2 | **Multi-day replay not re-run** (#242). #242 made the multi-day replay run on seeds (`multiday run --seed K`) and states the deviation in [its report](../kpi/multi-day-replay.md#not-run-issue-242-a-stated-deviation); no day was re-run with the M3 planner. DSC-20, 21 and 22 still read the M2 runs (#169, five real days, before #216 and every M3 change) | Orchestrator, within the user's budget cut (2026-12-14). #242 closed with the deviation stated |
 | D3 | **The full 08-10 h demo replay not finished** (#243). #243 ran the M3 planner over 08-09 h (CP-SAT, +3.3 % against BL-0) and the contrast run over 08-08:30 h (-0.2 %); the 08-10 h closed-loop replay did not finish, so M3-SC-1's demo part reads M2's run | Same. #243 closed with the shorter windows |
 | D4 | **DSC-06 Tier 1 and Tier 2.** Not met on #244's run, measured on a loaded machine. The quiet-machine rerun is in the slot above | Accepted as an M3 deviation; latency carried to M4 |
 | D5 | **DSC-11.** No SME panel is available to the project | Recorded as an MVP deviation ([DR-0011](0011-dsc11-sme-face-validity.md), option b) |
@@ -125,7 +125,7 @@ this commit. Values are means over the seeds of the M3 budget (D1), with their r
 
 - The M4 carry-over is drafted in the PR for this record, each item with a problem, a scope and an acceptance
   criterion. GitHub issues are created by the project owner.
-- #242 and #266 stay open. When the quiet latency rerun merges, the slots above are filled and
+- #266 stays open. When the quiet latency rerun merges, the slots above are filled and
   `dsc-m3.md` is regenerated.
 - The spec's status (v2.0 §13) is updated by the project owner to "M3 done, with deviations".
 - The README, the [roadmap](../roadmap.md), the [documentation index](../README.md) and
