@@ -17,37 +17,31 @@ hour. Every cycle that builds options is timed, as it runs:
 All 22 executable scenarios are measured (205 option cycles): SCN-01 to SCN-08 in #213, SCN-09 to SCN-24 in
 #170 (`benchmark latency SCN-09 ...` in two batches, each inside 2 h, then `benchmark curves`).
 
-## M3 re-measurement (#244, 2026-12-11)
+## M3 re-measurement on a quiet machine (#244, 2026-12-14)
 
 After #222 (the plan's orders), #223 (G3's settle horizon), #228 (greedy plans that verify) and #233 (Monte Carlo
 G3), `benchmark latency` ran on **all 24 executable scenarios** (219 option cycles) in WSL, then `curves` on the 48
-captured instances. Every cycle is timed as it runs; the disruption first plan includes Monte Carlo G3
-(`first_released_s`, DSC-19).
+captured instances, **alone on the machine** (nothing else running on WSL; the first run, in #271, shared it with
+other evaluations at load 9-17 and was an upper bound). Every cycle is timed as it runs; the disruption first plan
+includes Monte Carlo G3 (`first_released_s`, DSC-19).
 
-| Measure (P95) | M2 (#170, 22 scenarios) | M3 (#244, 24 scenarios) | Budget | Met |
-|---|---:|---:|---:|---|
-| Tier 1: first verified option | 26.9 s | **26.1 s** (P50 6.2 s, 197 cycles) | 10 s | no |
-| Tier 2: optimised options | 29.6 s | **48.2 s** (P50 27.3 s, max 84.6 s, 206 cycles) | 30 s | no |
-| Disruption first plan, Monte Carlo included | 74.6 s | **61.0 s** (P50 15.7 s, max 61.0 s, 13 cycles) | 60 s | no, by 1.0 s |
+| Measure (P95) | M2 (#170) | M3, loaded (#271) | **M3, quiet (this run)** | Budget | Met |
+|---|---:|---:|---:|---:|---|
+| Tier 1: first verified option | 26.9 s | 26.1 s | **19.8 s** (P50 4.0 s, max 26.4 s, 198 cycles) | 10 s | no |
+| Tier 2: optimised options | 29.6 s | 48.2 s | **30.0 s** (P50 23.5 s, max 38.1 s, 206 cycles) | 30 s | yes, by 0.0 s |
+| Disruption first plan, Monte Carlo included | 74.6 s | 61.0 s | **25.3 s** (P50 10.0 s, 13 cycles) | 60 s | **yes** |
 
-- **Disruption first plan (DSC-19).** Of the 13 disruption cycles, 4 replayed an option under Monte Carlo G3
-  (`ver.mc_g3.tier` is `disruption`; in the other 9 no option beat the no-change guard, so nothing was replayed).
-  Their first plan with Monte Carlo: SCN-06 22.9 s (Monte Carlo 10.6 s), SCN-10 23.2 s (15.2 s), SCN-08 35.9 s
-  (27.7 s) and **SCN-17 61.0 s (42.8 s)**. The other 9 cycles give a first plan in 7.0-22.4 s. The only cycle over
-  60 s is SCN-17's: five TSRs at once and the slowest Monte Carlo (42.8 s for the replays of its options).
-  Without it the P95 is 35.9 s. Against M2 (74.6 s) the disruption first plan is faster, since the greedy plan
-  verifies more often (#228) and 50 replays take 10-43 s on a loaded machine.
-- **Tier 1 is unchanged (26.1 s)** and **Tier 2 is 18.6 s over its M2 figure.** Routine cycles run no Monte Carlo
-  (`tier` disruption), so Tier 2's growth is the optimiser's and the machine's: the cycle also builds the plan's
-  window orders (#222) and keeps G3's longer settle (#223).
-- **The machine was not quiet.** The latency batches ran while WSL also ran the multi-day replay and the other
-  lane's evaluation runs (load average 9-17 on 6 CPUs), so every figure here is an upper bound and the
-  contention is part of the Tier 2 and Tier 1 misses. A re-measurement on an idle machine is **pending**; the
-  same command gives it (`benchmark latency` in three batches of 8 scenarios, about 65 minutes each).
-- **DSC-07 at 15 s** is 34 of 40 (no worse than greedy), against 38 of 38 in M2: SCN-02-0, SCN-02-1, SCN-05-0,
-  SCN-16-0, SCN-16-1 and SCN-24-0 are still 0.2-9.5 % above greedy's objective at 15 s and below it by 60 s
-  (40 of 40 better at 60 s). The curves were re-solved while the multi-day replay used the other cores, so these
-  six are suspect for the same reason.
+- **Disruption first plan (DSC-19) is met with room:** 25.3 s at most. Four of the 13 disruption cycles replayed an
+  option under Monte Carlo G3 (the others had none beating the no-change guard): SCN-06 13.2 s (Monte Carlo
+  6.5 s), SCN-10 13.2 s (6.4 s), SCN-17 24.6 s (17.9 s) and SCN-08 25.3 s (18.5 s). The other 9 give a first plan in
+  6.9-13.6 s. The loaded run's 61.0 s (SCN-17) was the machine.
+- **Tier 2 is met, on the edge** (30.0 s against 30 s; the margin is the CP-SAT limit and 2 h of simulated time per
+  run, as in M2). The loaded run's 48.2 s was contention.
+- **Tier 1 is still missed (19.8 s against 10 s)**, as in M2, and for the same reason: routine cycles where the greedy
+  plan and the contrasts fail verification take CP-SAT's first verified option at the end of the cycle (within Tier 2's
+  budget). It is a plan-quality question, not a latency one, and the M2 deviation on Tier 1 stands.
+- **DSC-07 at 15 s is met again:** CP-SAT no worse than greedy on 40 of 40 and better on 40 of 40 (the six that were
+  above greedy at 15 s in the loaded run were contention).
 
 ## Result (M2, #170; superseded by the table above)
 
