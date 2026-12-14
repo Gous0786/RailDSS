@@ -32,7 +32,7 @@ closes with an exit review recorded as a decision record. Status as of 2026-12-1
 and 19 (passenger prediction, P(conflict) precision, Monte Carlo G3), Z3 G4 against G2 (12 of 22 scenarios),
 infeasibility explanations, the MILP cross-check and the DISPLIB benchmark. Not met: the DSS-against-greedy
 benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06, M3-SC-1, 2, 3 and 5. Accepted deviations: the seed budget (2 / 1
-seeds, no BL-3), the multi-day and demo replays not re-run (#242, #243), DSC-06, DSC-11. The goals below are
+seeds, no BL-3), the multi-day replay not re-run (#242), the full 08-10 h demo replay not finished (#243), DSC-06, DSC-11. The goals below are
 those M3 started with.
 
 M2 built the optimiser but did not show its benefit. CP-SAT beats greedy on its own objective on 38 of 38
@@ -47,7 +47,9 @@ first, then adds the uncertainty layers.
    §12.4 targets.
 2. **The DSS is never worse than doing nothing.** BL-2's A5 ≤ BL-0 on every disruption family and on the
    2025-08-20 demo replay. The latest demo run (WSL, 2026-12-04, 08-10 h) gave A5 33,359 against BL-0 30,513
-   (+9 %), though P90 exit delay fell 8.7 min and unplanned stops by 30; freight detention rose 22 h.
+   (+9 %), though P90 exit delay fell 8.7 min and unplanned stops by 30; freight detention rose 22 h. With the
+   M3 planner (#243, 2026-12-14) CP-SAT over 08-09 h is +3.3 % (31,516) and the contrast run over 08-08:30 h
+   -0.2 %; the 08-10 h run did not finish, so the target is not shown on the full demo window.
 3. **Evidence that holds up.** At least 5 seeds per scenario, a deterministic CP-SAT setting for evaluation,
    every value with its spread, and no scenario evaluated with an older planner than the report.
 4. **Latency met in full** (DSC-06): greedy plans that verify, so Tier 1 ≤ 10 s and the disruption first plan

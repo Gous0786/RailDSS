@@ -46,15 +46,17 @@ The requirements live in the **RailDSS Software Specification** (v2.0, a project
   - Met: DSC-13 (passenger prediction), DSC-16 (P(conflict) alerts), DSC-19 (Monte Carlo G3); Z3 G4,
     infeasibility explanations, the MILP cross-check and the DISPLIB benchmark.
   - Not met: the DSS-against-greedy benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06, M3-SC-1, 2, 3 and 5.
-  - Deviations accepted: a 2-seed / 1-seed evaluation budget, the multi-day and demo replays not re-run,
-    DSC-06, DSC-11.
+  - Deviations accepted: a 2-seed / 1-seed evaluation budget, the multi-day replay not re-run, the full
+    08-10 h demo replay not finished, DSC-06, DSC-11.
 - **Known limits** (DR-0012):
   - **The DSS does not yet beat greedy:** DSC-01, 02, 04, 21, 22 and 24 are not met (A5 0.5 % below greedy).
     Only the orders the loop issues reach the ground truth; the realised gain tracks the predicted one only
     weakly (Spearman 0.24), and the largest cause of unaddressed conflicts is that no plan decision targets
     them.
-  - **The DSS is no worse than doing nothing on every disruption family**, but the 2025-08-20 demo replay has
-    not been regenerated since M2 (the committed run: A5 32,457 against BL-0 30,513).
+  - **The DSS is no worse than doing nothing on every disruption family.** On the 2025-08-20 demo replay it is
+    still behind, by less: with the M3 planner (#243), CP-SAT over 08:00-09:00 gives A5 31,516 against BL-0
+    30,513 (+3.3 %), and the contrast run over 08:00-08:30 is level (30,449, -0.2 %). The 08:00-10:00 run
+    with the M3 planner did not finish, so M3-SC-1's demo part is not shown on the full window.
   - DSC-11 (SME face validity) is not run: there is no SME panel.
   - Passenger timing: 31.9 % of spans within 1 min of their own booked time (per-leg ceiling about 52 %,
     DR-0005), accepted as a documented limitation (DR-0009).
@@ -389,7 +391,12 @@ BL-0 on the day's A5 (32,457 against 30,513 train-min, +6.4 %), although its P90
 against 84.9 min). A run on 2026-12-04 in WSL with the current `main` gave the same picture: 108 of 121 plans
 verified, 55 accepted, 71 orders, A5 33,359 against 30,513 (+9 %), P90 exit delay -8.7 min, 30 fewer
 unplanned stops, freight detention +22 h. Making the DSS no worse than BL-0 here is an M3 exit criterion
-([roadmap](docs/roadmap.md)). Run it in WSL: on Windows it replays from midnight and is much slower. The
+([roadmap](docs/roadmap.md)). With the M3 planner (issue #243, WSL 2026-12-14; the committed variant reports),
+CP-SAT as the primary planner over 08:00-09:00 has 155 of 176 candidate plans verified, 65 orders and A5
+31,516 against 30,513 train-min (+3.3 %, [report](docs/kpi/replay-cpsat-ktv-psa-2025-08-20.md)); the greedy
+contrast run over 08:00-08:30 has 26 of 26 verified, 26 orders and A5 30,449 against 30,513 (-0.2 %,
+[report](docs/kpi/replay-contrast-ktv-psa-2025-08-20.md)). The 08:00-10:00 report above is the older
+greedy run. Run it in WSL: on Windows it replays from midnight and is much slower. The
 greedy plan is a pure function of the day and its directives, so an unchanged world reproduces the
 decisions of earlier plans. Frozen decisions (commit window, started, accepted orders) are therefore only
 checked (VER-FRZ-01). They are imposed as holds only when the world changes (a closure or a closed exit),
