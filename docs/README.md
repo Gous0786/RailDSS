@@ -25,6 +25,8 @@ lists its goals, critical path and exit criteria.
 
 ## KPIs and evaluation
 
+- [**M3 success criteria**](kpi/dsc-m3.md) (spec §12.5, #245): every §12.5 criterion (the carried DSCs, DSC-13/16/19,
+  M3-SC-1..5) with its spread over seeds, status and command (`dsc-report --m3 --write`).
 - [**M2 demo success criteria**](kpi/dsc-m2.md): every DSC value over library v1 against its target, with the
   command that produced it and the deviations the product owner accepted (#170). The M3 baseline.
 - [Evaluation of library v1](kpi/evaluation/), one report and JSON per scenario (BL-0/1/2/3/5; #168, #170, #216),

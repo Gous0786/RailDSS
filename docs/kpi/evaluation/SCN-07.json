@@ -2,13 +2,19 @@
  "schema_version": 1,
  "run": {
   "network_version": "KTV-PSA-2025-08-r2",
-  "register_version": "2026.11.1+d516d512111e",
+  "register_version": "2026.11.1+0d2be300a9cb",
   "scenario_set": "SCN-07",
   "seed": 0,
-  "generated_by": "python -m raildss_orchestrator evaluate SCN-07 --span-min 30 --out-dir docs/kpi/evaluation",
-  "generated_on": "2026-12-03",
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-07 --span-min 30 --seeds 1 --attribution --out-dir /home/codespace/ev245/a (gathered for #245: the budget's seeds, BL-3 not evaluated)",
+  "generated_on": "2026-12-12",
   "sample": false,
-  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min."
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min. Seeds 0, 1 (seed k: the scenario's seed + k, the twin's default seed + k); KPIs are means over the seeds, with their spread and per-seed values; counts in the notes are sums.",
+  "seeds": [
+   0,
+   1
+  ],
+  "planner_commit": "2008a48",
+  "deterministic": true
  },
  "rows": [
   {
@@ -16,113 +22,1872 @@
    "title": "Signal / block-instrument failure on an AB section: degraded working",
    "arm": "BL-0",
    "kpis": {
-    "A2_section_punctuality_pct": 78.41,
-    "A2_lop_count": 19.0,
-    "A4_mean_arrival_delay_min": 10.66,
-    "A4_max_arrival_delay_min": 146.03,
-    "A5_weighted_delay_train_min": 17989.99,
-    "A6_mean_exit_delay_min": 10.39,
-    "A6_median_exit_delay_min": 1.51,
-    "A6_p90_exit_delay_min": 39.79,
-    "A9_mean_time_lost_min": 12.05,
+    "A2_section_punctuality_pct": 77.275,
+    "A2_lop_count": 20.0,
+    "A4_mean_arrival_delay_min": 12.73,
+    "A4_max_arrival_delay_min": 158.785,
+    "A5_weighted_delay_train_min": 18697.690000000002,
+    "A6_mean_exit_delay_min": 12.705,
+    "A6_median_exit_delay_min": 1.7650000000000001,
+    "A6_p90_exit_delay_min": 48.894999999999996,
+    "A9_mean_time_lost_min": 14.365,
     "B1_trains_exited": 194.0,
-    "C1_freight_speed_kmh": 19.24,
-    "C2_freight_detention_h": 206.11,
-    "F1_unplanned_stops": 420.0,
+    "C1_freight_speed_kmh": 19.6,
+    "C2_freight_detention_h": 199.04000000000002,
+    "F1_unplanned_stops": 439.5,
     "D1_median_conflict_lead_min": null,
     "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
     "H1_alerts_per_controller_hour": null,
     "H2_flood_events": null
    },
    "plans_verified": null,
-   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support. Over seeds 0, 1: counts are sums.",
+   "d2_unaddressed": null,
+   "d16_tracks": null,
+   "seeds": 2,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     76.14,
+     78.41
+    ],
+    "A2_lop_count": [
+     19.0,
+     21.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     10.66,
+     14.8
+    ],
+    "A4_max_arrival_delay_min": [
+     146.03,
+     171.54
+    ],
+    "A5_weighted_delay_train_min": [
+     17989.99,
+     19405.39
+    ],
+    "A6_mean_exit_delay_min": [
+     10.39,
+     15.02
+    ],
+    "A6_median_exit_delay_min": [
+     1.51,
+     2.02
+    ],
+    "A6_p90_exit_delay_min": [
+     39.79,
+     58.0
+    ],
+    "A9_mean_time_lost_min": [
+     12.05,
+     16.68
+    ],
+    "B1_trains_exited": [
+     194.0,
+     194.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.24,
+     19.96
+    ],
+    "C2_freight_detention_h": [
+     191.97,
+     206.11
+    ],
+    "F1_unplanned_stops": [
+     420.0,
+     459.0
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 78.41,
+      "A2_lop_count": 19.0,
+      "A4_mean_arrival_delay_min": 10.66,
+      "A4_max_arrival_delay_min": 146.03,
+      "A5_weighted_delay_train_min": 17989.99,
+      "A6_mean_exit_delay_min": 10.39,
+      "A6_median_exit_delay_min": 1.51,
+      "A6_p90_exit_delay_min": 39.79,
+      "A9_mean_time_lost_min": 12.05,
+      "B1_trains_exited": 194.0,
+      "C1_freight_speed_kmh": 19.24,
+      "C2_freight_detention_h": 206.11,
+      "F1_unplanned_stops": 420.0,
+      "D1_median_conflict_lead_min": null,
+      "D2_resolved_before_occurrence_pct": null,
+      "D16_alerted": null,
+      "D16_precision_pct": null,
+      "D16_recall_pct": null,
+      "H1_alerts_per_controller_hour": null,
+      "H2_flood_events": null
+     }
+    },
+    {
+     "seed": 1,
+     "kpis": {
+      "A2_section_punctuality_pct": 76.14,
+      "A2_lop_count": 21.0,
+      "A4_mean_arrival_delay_min": 14.8,
+      "A4_max_arrival_delay_min": 171.54,
+      "A5_weighted_delay_train_min": 19405.39,
+      "A6_mean_exit_delay_min": 15.02,
+      "A6_median_exit_delay_min": 2.02,
+      "A6_p90_exit_delay_min": 58.0,
+      "A9_mean_time_lost_min": 16.68,
+      "B1_trains_exited": 194.0,
+      "C1_freight_speed_kmh": 19.96,
+      "C2_freight_detention_h": 191.97,
+      "F1_unplanned_stops": 459.0,
+      "D1_median_conflict_lead_min": null,
+      "D2_resolved_before_occurrence_pct": null,
+      "D16_alerted": null,
+      "D16_precision_pct": null,
+      "D16_recall_pct": null,
+      "H1_alerts_per_controller_hour": null,
+      "H2_flood_events": null
+     }
+    }
+   ]
   },
   {
    "scenario": "SCN-07",
    "title": "Signal / block-instrument failure on an AB section: degraded working",
    "arm": "BL-1",
    "kpis": {
-    "A2_section_punctuality_pct": 78.41,
-    "A2_lop_count": 19.0,
-    "A4_mean_arrival_delay_min": 10.47,
-    "A4_max_arrival_delay_min": 152.1,
-    "A5_weighted_delay_train_min": 18037.67,
-    "A6_mean_exit_delay_min": 10.29,
-    "A6_median_exit_delay_min": 1.46,
-    "A6_p90_exit_delay_min": 39.79,
-    "A9_mean_time_lost_min": 11.95,
+    "A2_section_punctuality_pct": 77.845,
+    "A2_lop_count": 19.5,
+    "A4_mean_arrival_delay_min": 12.305,
+    "A4_max_arrival_delay_min": 142.0,
+    "A5_weighted_delay_train_min": 18450.265,
+    "A6_mean_exit_delay_min": 12.125,
+    "A6_median_exit_delay_min": 1.74,
+    "A6_p90_exit_delay_min": 48.894999999999996,
+    "A9_mean_time_lost_min": 13.785,
     "B1_trains_exited": 194.0,
-    "C1_freight_speed_kmh": 19.16,
-    "C2_freight_detention_h": 207.55,
-    "F1_unplanned_stops": 418.0,
-    "D1_median_conflict_lead_min": 39.8,
-    "D2_resolved_before_occurrence_pct": 58.73,
-    "H1_alerts_per_controller_hour": 10.0,
+    "C1_freight_speed_kmh": 19.61,
+    "C2_freight_detention_h": 198.86,
+    "F1_unplanned_stops": 428.5,
+    "D1_median_conflict_lead_min": 39.45,
+    "D2_resolved_before_occurrence_pct": 60.65,
+    "D2_in_progress_at_start": 3.5,
+    "D16_alerted": 31.5,
+    "D16_precision_pct": 75.75999999999999,
+    "D16_recall_pct": 69.05000000000001,
+    "H1_alerts_per_controller_hour": 8.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 29,
-    "built": 30
+    "verified": 67,
+    "built": 74,
+    "greedy_verified": 27,
+    "greedy_cycles": 32
    },
-   "notes": "The decision loop with the greedy planner (controller practice). Window 9.25-9.75 h; executed 0 head-on, 0 deadlocks; 12 recommendations accepted, 16 orders issued."
+   "notes": "The decision loop with the greedy planner (controller practice). Window 9.25-9.75 h; executed 0 head-on, 0 deadlocks; 53 recommendations accepted, 153 orders issued. Over seeds 0, 1: counts are sums.",
+   "d2_unaddressed": {
+    "not_targeted": 22,
+    "no_change_guard": 2,
+    "no_verified_option": 3,
+    "too_late": 15,
+    "order_not_executed": 20,
+    "other": 1,
+    "addressed": 0,
+    "in_progress_at_start": 7,
+    "occurred": 63,
+    "late_recurring_pair": 4,
+    "late_short_notice": 11
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     0.55,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.55,
+     1.0
+    ],
+    [
+     0.0,
+     1.0
+    ],
+    [
+     0.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     0.0
+    ],
+    [
+     0.85,
+     0.0
+    ],
+    [
+     0.8,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.95,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.85,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.85,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.6,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.6,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.6,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.45,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.75,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.95,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.8,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.85,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ]
+   ],
+   "seeds": 2,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     76.14,
+     79.55
+    ],
+    "A2_lop_count": [
+     18.0,
+     21.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     9.85,
+     14.76
+    ],
+    "A4_max_arrival_delay_min": [
+     112.46,
+     171.54
+    ],
+    "A5_weighted_delay_train_min": [
+     17507.07,
+     19393.46
+    ],
+    "A6_mean_exit_delay_min": [
+     9.23,
+     15.02
+    ],
+    "A6_median_exit_delay_min": [
+     1.46,
+     2.02
+    ],
+    "A6_p90_exit_delay_min": [
+     39.79,
+     58.0
+    ],
+    "A9_mean_time_lost_min": [
+     10.89,
+     16.68
+    ],
+    "B1_trains_exited": [
+     194.0,
+     194.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.24,
+     19.98
+    ],
+    "C2_freight_detention_h": [
+     191.77,
+     205.95
+    ],
+    "F1_unplanned_stops": [
+     409.0,
+     448.0
+    ],
+    "D1_median_conflict_lead_min": [
+     37.8,
+     41.1
+    ],
+    "D2_resolved_before_occurrence_pct": [
+     59.68,
+     61.62
+    ],
+    "D2_in_progress_at_start": [
+     3.0,
+     4.0
+    ],
+    "D16_alerted": [
+     30.0,
+     33.0
+    ],
+    "D16_precision_pct": [
+     66.67,
+     84.85
+    ],
+    "D16_recall_pct": [
+     66.67,
+     71.43
+    ],
+    "H1_alerts_per_controller_hour": [
+     8.0,
+     8.0
+    ],
+    "H2_flood_events": [
+     0.0,
+     0.0
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 79.55,
+      "A2_lop_count": 18.0,
+      "A4_mean_arrival_delay_min": 9.85,
+      "A4_max_arrival_delay_min": 112.46,
+      "A5_weighted_delay_train_min": 17507.07,
+      "A6_mean_exit_delay_min": 9.23,
+      "A6_median_exit_delay_min": 1.46,
+      "A6_p90_exit_delay_min": 39.79,
+      "A9_mean_time_lost_min": 10.89,
+      "B1_trains_exited": 194.0,
+      "C1_freight_speed_kmh": 19.24,
+      "C2_freight_detention_h": 205.95,
+      "F1_unplanned_stops": 409.0,
+      "D1_median_conflict_lead_min": 37.8,
+      "D2_resolved_before_occurrence_pct": 59.68,
+      "D2_in_progress_at_start": 3.0,
+      "D16_alerted": 30.0,
+      "D16_precision_pct": 66.67,
+      "D16_recall_pct": 71.43,
+      "H1_alerts_per_controller_hour": 8.0,
+      "H2_flood_events": 0.0
+     }
+    },
+    {
+     "seed": 1,
+     "kpis": {
+      "A2_section_punctuality_pct": 76.14,
+      "A2_lop_count": 21.0,
+      "A4_mean_arrival_delay_min": 14.76,
+      "A4_max_arrival_delay_min": 171.54,
+      "A5_weighted_delay_train_min": 19393.46,
+      "A6_mean_exit_delay_min": 15.02,
+      "A6_median_exit_delay_min": 2.02,
+      "A6_p90_exit_delay_min": 58.0,
+      "A9_mean_time_lost_min": 16.68,
+      "B1_trains_exited": 194.0,
+      "C1_freight_speed_kmh": 19.98,
+      "C2_freight_detention_h": 191.77,
+      "F1_unplanned_stops": 448.0,
+      "D1_median_conflict_lead_min": 41.1,
+      "D2_resolved_before_occurrence_pct": 61.62,
+      "D2_in_progress_at_start": 4.0,
+      "D16_alerted": 33.0,
+      "D16_precision_pct": 84.85,
+      "D16_recall_pct": 66.67,
+      "H1_alerts_per_controller_hour": 8.0,
+      "H2_flood_events": 0.0
+     }
+    }
+   ]
   },
   {
    "scenario": "SCN-07",
    "title": "Signal / block-instrument failure on an AB section: degraded working",
    "arm": "BL-2",
    "kpis": {
-    "A2_section_punctuality_pct": 78.41,
-    "A2_lop_count": 19.0,
-    "A4_mean_arrival_delay_min": 10.66,
-    "A4_max_arrival_delay_min": 161.11,
-    "A5_weighted_delay_train_min": 17990.52,
-    "A6_mean_exit_delay_min": 10.39,
-    "A6_median_exit_delay_min": 1.51,
-    "A6_p90_exit_delay_min": 39.79,
-    "A9_mean_time_lost_min": 12.05,
+    "A2_section_punctuality_pct": 77.845,
+    "A2_lop_count": 19.5,
+    "A4_mean_arrival_delay_min": 12.355,
+    "A4_max_arrival_delay_min": 142.0,
+    "A5_weighted_delay_train_min": 18298.03,
+    "A6_mean_exit_delay_min": 12.125,
+    "A6_median_exit_delay_min": 1.74,
+    "A6_p90_exit_delay_min": 48.894999999999996,
+    "A9_mean_time_lost_min": 13.785,
     "B1_trains_exited": 194.0,
-    "C1_freight_speed_kmh": 19.24,
-    "C2_freight_detention_h": 206.11,
-    "F1_unplanned_stops": 415.0,
-    "D1_median_conflict_lead_min": 39.8,
-    "D2_resolved_before_occurrence_pct": 57.14,
-    "H1_alerts_per_controller_hour": 10.0,
+    "C1_freight_speed_kmh": 19.759999999999998,
+    "C2_freight_detention_h": 196.33499999999998,
+    "F1_unplanned_stops": 422.5,
+    "D1_median_conflict_lead_min": 39.45,
+    "D2_resolved_before_occurrence_pct": 63.504999999999995,
+    "D2_in_progress_at_start": 3.5,
+    "D16_alerted": 31.5,
+    "D16_precision_pct": 71.215,
+    "D16_recall_pct": 69.5,
+    "H1_alerts_per_controller_hour": 8.0,
     "H2_flood_events": 0.0
    },
    "plans_verified": {
-    "verified": 24,
-    "built": 40
+    "verified": 68,
+    "built": 97,
+    "greedy_verified": 21,
+    "greedy_cycles": 32
    },
-   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 9.25-9.75 h; executed 0 head-on, 0 deadlocks; 23 recommendations accepted, 26 orders issued."
-  },
-  {
-   "scenario": "SCN-07",
-   "title": "Signal / block-instrument failure on an AB section: degraded working",
-   "arm": "BL-3",
-   "kpis": {
-    "A2_section_punctuality_pct": 78.41,
-    "A2_lop_count": 19.0,
-    "A4_mean_arrival_delay_min": 10.66,
-    "A4_max_arrival_delay_min": 161.11,
-    "A5_weighted_delay_train_min": 17990.52,
-    "A6_mean_exit_delay_min": 10.39,
-    "A6_median_exit_delay_min": 1.51,
-    "A6_p90_exit_delay_min": 39.79,
-    "A9_mean_time_lost_min": 12.05,
-    "B1_trains_exited": 194.0,
-    "C1_freight_speed_kmh": 19.24,
-    "C2_freight_detention_h": 206.11,
-    "F1_unplanned_stops": 417.0,
-    "D1_median_conflict_lead_min": 48.1,
-    "D2_resolved_before_occurrence_pct": 93.02,
-    "H1_alerts_per_controller_hour": 12.0,
-    "H2_flood_events": 0.0
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 9.25-9.75 h; executed 0 head-on, 0 deadlocks; 51 recommendations accepted, 168 orders issued. Over seeds 0, 1: counts are sums.",
+   "d2_unaddressed": {
+    "not_targeted": 19,
+    "no_change_guard": 3,
+    "no_verified_option": 5,
+    "too_late": 15,
+    "order_not_executed": 15,
+    "other": 1,
+    "addressed": 0,
+    "in_progress_at_start": 7,
+    "occurred": 58,
+    "late_recurring_pair": 3,
+    "late_short_notice": 12
    },
-   "plans_verified": {
-    "verified": 28,
-    "built": 36
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     0.55,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.55,
+     1.0
+    ],
+    [
+     0.0,
+     1.0
+    ],
+    [
+     0.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     0.0
+    ],
+    [
+     0.85,
+     0.0
+    ],
+    [
+     0.8,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.95,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.85,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.85,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.6,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.6,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.6,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.0,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.45,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.9,
+     0.0
+    ],
+    [
+     0.75,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.75,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.95,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.8,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.85,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ]
+   ],
+   "seeds": 2,
+   "spread": {
+    "A2_section_punctuality_pct": [
+     76.14,
+     79.55
+    ],
+    "A2_lop_count": [
+     18.0,
+     21.0
+    ],
+    "A4_mean_arrival_delay_min": [
+     9.85,
+     14.86
+    ],
+    "A4_max_arrival_delay_min": [
+     112.46,
+     171.54
+    ],
+    "A5_weighted_delay_train_min": [
+     17507.07,
+     19088.99
+    ],
+    "A6_mean_exit_delay_min": [
+     9.23,
+     15.02
+    ],
+    "A6_median_exit_delay_min": [
+     1.46,
+     2.02
+    ],
+    "A6_p90_exit_delay_min": [
+     39.79,
+     58.0
+    ],
+    "A9_mean_time_lost_min": [
+     10.89,
+     16.68
+    ],
+    "B1_trains_exited": [
+     194.0,
+     194.0
+    ],
+    "C1_freight_speed_kmh": [
+     19.24,
+     20.28
+    ],
+    "C2_freight_detention_h": [
+     186.72,
+     205.95
+    ],
+    "F1_unplanned_stops": [
+     409.0,
+     436.0
+    ],
+    "D1_median_conflict_lead_min": [
+     37.8,
+     41.1
+    ],
+    "D2_resolved_before_occurrence_pct": [
+     59.68,
+     67.33
+    ],
+    "D2_in_progress_at_start": [
+     3.0,
+     4.0
+    ],
+    "D16_alerted": [
+     30.0,
+     33.0
+    ],
+    "D16_precision_pct": [
+     66.67,
+     75.76
+    ],
+    "D16_recall_pct": [
+     67.57,
+     71.43
+    ],
+    "H1_alerts_per_controller_hour": [
+     8.0,
+     8.0
+    ],
+    "H2_flood_events": [
+     0.0,
+     0.0
+    ]
    },
-   "notes": "The DSS with the degraded predictor (pred.degraded noise on every ETA). Window 9.25-9.75 h; executed 0 head-on, 0 deadlocks; 12 recommendations accepted, 13 orders issued."
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A2_section_punctuality_pct": 79.55,
+      "A2_lop_count": 18.0,
+      "A4_mean_arrival_delay_min": 9.85,
+      "A4_max_arrival_delay_min": 112.46,
+      "A5_weighted_delay_train_min": 17507.07,
+      "A6_mean_exit_delay_min": 9.23,
+      "A6_median_exit_delay_min": 1.46,
+      "A6_p90_exit_delay_min": 39.79,
+      "A9_mean_time_lost_min": 10.89,
+      "B1_trains_exited": 194.0,
+      "C1_freight_speed_kmh": 19.24,
+      "C2_freight_detention_h": 205.95,
+      "F1_unplanned_stops": 409.0,
+      "D1_median_conflict_lead_min": 37.8,
+      "D2_resolved_before_occurrence_pct": 59.68,
+      "D2_in_progress_at_start": 3.0,
+      "D16_alerted": 30.0,
+      "D16_precision_pct": 66.67,
+      "D16_recall_pct": 71.43,
+      "H1_alerts_per_controller_hour": 8.0,
+      "H2_flood_events": 0.0
+     }
+    },
+    {
+     "seed": 1,
+     "kpis": {
+      "A2_section_punctuality_pct": 76.14,
+      "A2_lop_count": 21.0,
+      "A4_mean_arrival_delay_min": 14.86,
+      "A4_max_arrival_delay_min": 171.54,
+      "A5_weighted_delay_train_min": 19088.99,
+      "A6_mean_exit_delay_min": 15.02,
+      "A6_median_exit_delay_min": 2.02,
+      "A6_p90_exit_delay_min": 58.0,
+      "A9_mean_time_lost_min": 16.68,
+      "B1_trains_exited": 194.0,
+      "C1_freight_speed_kmh": 20.28,
+      "C2_freight_detention_h": 186.72,
+      "F1_unplanned_stops": 436.0,
+      "D1_median_conflict_lead_min": 41.1,
+      "D2_resolved_before_occurrence_pct": 67.33,
+      "D2_in_progress_at_start": 4.0,
+      "D16_alerted": 33.0,
+      "D16_precision_pct": 75.76,
+      "D16_recall_pct": 67.57,
+      "H1_alerts_per_controller_hour": 8.0,
+      "H2_flood_events": 0.0
+     }
+    }
+   ]
   },
   {
    "scenario": "SCN-07",
@@ -138,11 +1903,62 @@
     "F1_unplanned_stops": null,
     "D1_median_conflict_lead_min": null,
     "D2_resolved_before_occurrence_pct": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
     "H1_alerts_per_controller_hour": null,
     "H2_flood_events": null
    },
    "plans_verified": null,
-   "notes": "The historical reference (K1): the freight log of the day; it has freight only, no passenger actuals. Freight log of 2025-08-12."
+   "notes": "The historical reference (K1): the freight log of the day; it has freight only, no passenger actuals. Freight log of 2025-08-12. Over seeds 0, 1: counts are sums.",
+   "d2_unaddressed": null,
+   "d16_tracks": null,
+   "seeds": 2,
+   "spread": {
+    "C2_freight_detention_h": [
+     191.85,
+     191.85
+    ]
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "kpis": {
+      "A5_weighted_delay_train_min": null,
+      "A2_section_punctuality_pct": null,
+      "A4_mean_arrival_delay_min": null,
+      "A6_mean_exit_delay_min": null,
+      "A6_p90_exit_delay_min": null,
+      "B1_trains_exited": null,
+      "C2_freight_detention_h": 191.85,
+      "F1_unplanned_stops": null,
+      "D1_median_conflict_lead_min": null,
+      "D2_resolved_before_occurrence_pct": null,
+      "D16_precision_pct": null,
+      "D16_recall_pct": null,
+      "H1_alerts_per_controller_hour": null,
+      "H2_flood_events": null
+     }
+    },
+    {
+     "seed": 1,
+     "kpis": {
+      "A5_weighted_delay_train_min": null,
+      "A2_section_punctuality_pct": null,
+      "A4_mean_arrival_delay_min": null,
+      "A6_mean_exit_delay_min": null,
+      "A6_p90_exit_delay_min": null,
+      "B1_trains_exited": null,
+      "C2_freight_detention_h": 191.85,
+      "F1_unplanned_stops": null,
+      "D1_median_conflict_lead_min": null,
+      "D2_resolved_before_occurrence_pct": null,
+      "D16_precision_pct": null,
+      "D16_recall_pct": null,
+      "H1_alerts_per_controller_hour": null,
+      "H2_flood_events": null
+     }
+    }
+   ]
   }
  ]
 }

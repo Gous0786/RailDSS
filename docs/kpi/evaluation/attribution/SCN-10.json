@@ -1,0 +1,54 @@
+{
+ "0": {
+  "BL-1": {
+   "a5_none": 20604.49,
+   "a5_all": 20584.26,
+   "replays": 2,
+   "spearman": null,
+   "spearman_settled": null,
+   "predicted_total": 18.8,
+   "predicted_settled_total": 21.8,
+   "realised_total": 20.2300000000032,
+   "rows": [
+    {
+     "cycle": 0,
+     "now_s": 26100.0,
+     "candidate": "contrast:58538@2025-08-17",
+     "predicted_min": 18.8,
+     "realised_min": 20.2300000000032,
+     "orders_issued": 21,
+     "orders_in_force": 12,
+     "decisions": 128,
+     "without_order": 107,
+     "predicted_settled_min": 21.8
+    }
+   ],
+   "notes": []
+  },
+  "BL-2": {
+   "a5_none": 20604.49,
+   "a5_all": 20584.26,
+   "replays": 2,
+   "spearman": null,
+   "spearman_settled": null,
+   "predicted_total": 18.8,
+   "predicted_settled_total": 21.8,
+   "realised_total": 20.2300000000032,
+   "rows": [
+    {
+     "cycle": 0,
+     "now_s": 26100.0,
+     "candidate": "contrast:58538@2025-08-17",
+     "predicted_min": 18.8,
+     "realised_min": 20.2300000000032,
+     "orders_issued": 21,
+     "orders_in_force": 12,
+     "decisions": 128,
+     "without_order": 107,
+     "predicted_settled_min": 21.8
+    }
+   ],
+   "notes": []
+  }
+ }
+}

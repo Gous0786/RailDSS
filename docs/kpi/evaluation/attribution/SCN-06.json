@@ -1,0 +1,66 @@
+{
+ "0": {
+  "BL-1": {
+   "a5_none": 21511.84,
+   "a5_all": 21511.84,
+   "replays": 2,
+   "spearman": null,
+   "spearman_settled": null,
+   "predicted_total": -62.2,
+   "predicted_settled_total": 160.2,
+   "realised_total": 0.0,
+   "rows": [
+    {
+     "cycle": 1,
+     "now_s": 28020.0,
+     "candidate": "contrast:TSLJTISR07082025045507",
+     "predicted_min": -62.2,
+     "realised_min": 0.0,
+     "orders_issued": 17,
+     "orders_in_force": 13,
+     "decisions": 131,
+     "without_order": 114,
+     "predicted_settled_min": 160.2
+    }
+   ],
+   "notes": []
+  },
+  "BL-2": {
+   "a5_none": 21511.84,
+   "a5_all": 21313.86,
+   "replays": 3,
+   "spearman": 1.0,
+   "spearman_settled": 1.0,
+   "predicted_total": -52.400000000000006,
+   "predicted_settled_total": 340.9,
+   "realised_total": 197.97999999999956,
+   "rows": [
+    {
+     "cycle": 1,
+     "now_s": 28020.0,
+     "candidate": "contrast:TSLJTISR07082025045507",
+     "predicted_min": -62.2,
+     "realised_min": 0.0,
+     "orders_issued": 17,
+     "orders_in_force": 13,
+     "decisions": 131,
+     "without_order": 114,
+     "predicted_settled_min": 160.2
+    },
+    {
+     "cycle": 10,
+     "now_s": 29220.0,
+     "candidate": "cpsat",
+     "predicted_min": 9.8,
+     "realised_min": 197.97999999999956,
+     "orders_issued": 17,
+     "orders_in_force": 17,
+     "decisions": 138,
+     "without_order": 121,
+     "predicted_settled_min": 180.7
+    }
+   ],
+   "notes": []
+  }
+ }
+}

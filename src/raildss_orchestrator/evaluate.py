@@ -53,6 +53,8 @@ PLANNER_ENV = "RAILDSS_PLANNER_COMMIT"  # where git is not available (a WSL copy
 SAFETY = re.compile(r"executed (\d+) head-on, (\d+) deadlocks")
 ORDERS = re.compile(r"(\d+) recommendations accepted, (\d+) orders issued")
 SCHEMA_VERSION = 1
+GREEDY_PLAN = "greedy"  # the loop's greedy candidate (M3-SC-3)
+PLAN_COUNTS = ("verified", "built", "greedy_verified", "greedy_cycles")  # plans_verified, summed over seeds
 SHOWN = (
     "A5_weighted_delay_train_min",
     "A2_section_punctuality_pct",
@@ -186,6 +188,8 @@ def evaluate(
         kpis = _kpis(comp["arms"][arm]) | _kpis(comp.get("conflicts", {})) | _kpis(comp.get("alerts", {}))
         built = sum(len(cy.candidates) for cy in summary.cycles)
         verified = sum(c.verified for cy in summary.cycles for c in cy.candidates)
+        # M3-SC-3 (issue #245): the cycles that built a greedy plan, and those whose greedy plan passed G0-G3
+        greedy = [c for cy in summary.cycles for c in cy.candidates if c.name == GREEDY_PLAN]
         safety = comp.get("safety", {})
         rows.append(
             {
@@ -193,7 +197,12 @@ def evaluate(
                 "title": sc.title,
                 "arm": arm,
                 "kpis": kpis,
-                "plans_verified": {"verified": verified, "built": built},
+                "plans_verified": {
+                    "verified": verified,
+                    "built": built,
+                    "greedy_verified": sum(c.verified for c in greedy),
+                    "greedy_cycles": len(greedy),
+                },
                 "d2_unaddressed": comp.get("d2_unaddressed"),
                 "d16_tracks": comp.get("d16_tracks"),
                 "notes": f"{NOTES[arm]} Window {summary.from_s / SECONDS_PER_HOUR:.2f}-"
@@ -306,7 +315,7 @@ def aggregate(per_seed: Mapping[int, list[dict[str, Any]]]) -> list[dict[str, An
             "arm": arm,
             "kpis": kpis,
             "plans_verified": (
-                {"verified": sum(p["verified"] for p in pvs), "built": sum(p["built"] for p in pvs)}
+                {key: sum(p[key] for p in pvs) for key in PLAN_COUNTS if all(key in p for p in pvs)}
                 if pvs
                 else None
             ),
@@ -337,6 +346,30 @@ def _with_counts(m: re.Match[str], counts: Sequence[int]) -> str:
         a, b = m.span(i)
         text = text[: a - start] + str(counts[i - 1]) + text[b - start :]
     return text
+
+
+def compare_seeds(rerun: Path, reference: Path) -> dict[str, Any]:
+    """M3-SC-4 (issue #245): each scenario-seed export of ``rerun`` against ``reference``'s, arm by arm:
+    whether every KPI is the same, and the largest difference. Determinism holds when every arm is equal."""
+    arms: dict[str, dict[str, Any]] = {}
+    which: list[tuple[str, int]] = []
+    for p in sorted((rerun / "seeds").glob("SCN-*/seed-*.json")):
+        doc = json.loads(p.read_text(encoding="utf-8"))
+        sc, k = p.parent.name, int(doc["run"]["seed"])
+        ref = reference / "seeds" / sc / p.name
+        if not ref.exists():
+            continue
+        which.append((sc, k))
+        old = {r["arm"]: r["kpis"] for r in json.loads(ref.read_text(encoding="utf-8"))["rows"]}
+        for r in doc["rows"]:
+            if r["arm"] not in old:
+                continue
+            a, b = r["kpis"], old[r["arm"]]
+            diffs = [abs(float(a[n]) - float(b[n])) for n in a if a[n] is not None and b.get(n) is not None]
+            same = all(a.get(n) == b.get(n) for n in set(a) | set(b))
+            arms[f"{sc} seed {k} {r['arm']}"] = {"equal": same, "max_abs_diff": max(diffs, default=0.0)}
+    sc, k = which[0] if which else ("-", 0)
+    return {"scenario": sc, "seed": k, "compared": [f"{s} seed {n}" for s, n in which], "arms": arms}
 
 
 def seed_path(out_dir: Path, scenario_id: str, k: int) -> Path:

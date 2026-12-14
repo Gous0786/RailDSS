@@ -1,0 +1,624 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+ade5cd11d5e8",
+  "scenario_set": "SCN-08",
+  "seed": 1,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-08 --arm BL-0 --arm BL-1 --arm BL-2 --arm BL-5 --span-min 30 --seeds 4 --first-seed 1 --out-dir /home/codespace/ev245/b",
+  "generated_on": "2026-12-11",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min.",
+  "planner_commit": "2008a48",
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-08",
+   "title": "Planned OHE power block that overruns",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 69.66,
+    "A2_lop_count": 27.0,
+    "A4_mean_arrival_delay_min": 21.87,
+    "A4_max_arrival_delay_min": 214.7,
+    "A5_weighted_delay_train_min": 27114.19,
+    "A6_mean_exit_delay_min": 25.35,
+    "A6_median_exit_delay_min": 4.08,
+    "A6_p90_exit_delay_min": 86.13,
+    "A9_mean_time_lost_min": 27.02,
+    "B1_trains_exited": 179.0,
+    "C1_freight_speed_kmh": 19.51,
+    "C2_freight_detention_h": 227.93,
+    "F1_unplanned_stops": 486.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-08",
+   "title": "Planned OHE power block that overruns",
+   "arm": "BL-1",
+   "kpis": {
+    "A2_section_punctuality_pct": 69.66,
+    "A2_lop_count": 27.0,
+    "A4_mean_arrival_delay_min": 21.47,
+    "A4_max_arrival_delay_min": 214.7,
+    "A5_weighted_delay_train_min": 27093.89,
+    "A6_mean_exit_delay_min": 25.16,
+    "A6_median_exit_delay_min": 4.08,
+    "A6_p90_exit_delay_min": 86.13,
+    "A9_mean_time_lost_min": 26.83,
+    "B1_trains_exited": 179.0,
+    "C1_freight_speed_kmh": 19.46,
+    "C2_freight_detention_h": 229.0,
+    "F1_unplanned_stops": 479.0,
+    "D1_median_conflict_lead_min": 39.0,
+    "D2_resolved_before_occurrence_pct": 58.49,
+    "D2_in_progress_at_start": 4.0,
+    "D16_alerted": 28.0,
+    "D16_precision_pct": 75.0,
+    "D16_recall_pct": 80.77,
+    "H1_alerts_per_controller_hour": 12.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 43,
+    "built": 43,
+    "greedy_verified": 16,
+    "greedy_cycles": 16
+   },
+   "d2_unaddressed": {
+    "not_targeted": 7,
+    "no_change_guard": 9,
+    "no_verified_option": 0,
+    "too_late": 6,
+    "order_not_executed": 0,
+    "other": 0,
+    "addressed": 0,
+    "in_progress_at_start": 4,
+    "occurred": 22,
+    "late_recurring_pair": 0,
+    "late_short_notice": 6
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.55,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     1.0,
+     0.0
+    ],
+    [
+     0.55,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.9,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.8,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "notes": "The decision loop with the greedy planner (controller practice). Window 9.75-10.25 h; executed 0 head-on, 0 deadlocks; 5 recommendations accepted, 21 orders issued."
+  },
+  {
+   "scenario": "SCN-08",
+   "title": "Planned OHE power block that overruns",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 69.66,
+    "A2_lop_count": 27.0,
+    "A4_mean_arrival_delay_min": 21.47,
+    "A4_max_arrival_delay_min": 214.7,
+    "A5_weighted_delay_train_min": 27093.89,
+    "A6_mean_exit_delay_min": 25.16,
+    "A6_median_exit_delay_min": 4.08,
+    "A6_p90_exit_delay_min": 86.13,
+    "A9_mean_time_lost_min": 26.83,
+    "B1_trains_exited": 179.0,
+    "C1_freight_speed_kmh": 19.46,
+    "C2_freight_detention_h": 229.0,
+    "F1_unplanned_stops": 479.0,
+    "D1_median_conflict_lead_min": 39.0,
+    "D2_resolved_before_occurrence_pct": 58.49,
+    "D2_in_progress_at_start": 4.0,
+    "D16_alerted": 28.0,
+    "D16_precision_pct": 75.0,
+    "D16_recall_pct": 80.77,
+    "H1_alerts_per_controller_hour": 12.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 45,
+    "built": 52,
+    "greedy_verified": 9,
+    "greedy_cycles": 16
+   },
+   "d2_unaddressed": {
+    "not_targeted": 7,
+    "no_change_guard": 9,
+    "no_verified_option": 0,
+    "too_late": 6,
+    "order_not_executed": 0,
+    "other": 0,
+    "addressed": 0,
+    "in_progress_at_start": 4,
+    "occurred": 22,
+    "late_recurring_pair": 0,
+    "late_short_notice": 6
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.3,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.9,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.55,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     1.0,
+     0.0
+    ],
+    [
+     0.55,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.9,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.5,
+     0.0
+    ],
+    [
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.8,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.7,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 9.75-10.25 h; executed 0 head-on, 0 deadlocks; 8 recommendations accepted, 37 orders issued."
+  },
+  {
+   "scenario": "SCN-08",
+   "arm": "BL-5",
+   "kpis": {
+    "A5_weighted_delay_train_min": null,
+    "A2_section_punctuality_pct": null,
+    "A4_mean_arrival_delay_min": null,
+    "A6_mean_exit_delay_min": null,
+    "A6_p90_exit_delay_min": null,
+    "B1_trains_exited": null,
+    "C2_freight_detention_h": 346.82,
+    "F1_unplanned_stops": null,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The historical reference (K1): the freight log of the day; it has freight only, no passenger actuals. Freight log of 2025-08-13."
+  }
+ ]
+}

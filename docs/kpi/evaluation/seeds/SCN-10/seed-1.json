@@ -1,0 +1,928 @@
+{
+ "schema_version": 1,
+ "run": {
+  "network_version": "KTV-PSA-2025-08-r2",
+  "register_version": "2026.11.1+ade5cd11d5e8",
+  "scenario_set": "SCN-10",
+  "seed": 1,
+  "generated_by": "python -m raildss_orchestrator evaluate SCN-10 --arm BL-0 --arm BL-1 --arm BL-2 --arm BL-5 --span-min 30 --seeds 4 --first-seed 1 --out-dir /home/codespace/ev245/a",
+  "generated_on": "2026-12-11",
+  "sample": false,
+  "notes": "Each scenario's own seed and day instance (scenario files); every arm of a scenario runs the same day, demand and disruptions. Loop window 30 min.",
+  "planner_commit": "2008a48",
+  "deterministic": true
+ },
+ "rows": [
+  {
+   "scenario": "SCN-10",
+   "title": "Crew running out of hours on a freight train held at VZM",
+   "arm": "BL-0",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.95,
+    "A2_lop_count": 20.0,
+    "A4_mean_arrival_delay_min": 11.8,
+    "A4_max_arrival_delay_min": 108.64,
+    "A5_weighted_delay_train_min": 24506.43,
+    "A6_mean_exit_delay_min": 10.89,
+    "A6_median_exit_delay_min": 2.51,
+    "A6_p90_exit_delay_min": 47.67,
+    "A9_mean_time_lost_min": 12.66,
+    "B1_trains_exited": 192.0,
+    "C1_freight_speed_kmh": 18.04,
+    "C2_freight_detention_h": 284.18,
+    "F1_unplanned_stops": 537.0,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_alerted": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The twin with the scripted disruptions, first come first served, no decision support."
+  },
+  {
+   "scenario": "SCN-10",
+   "title": "Crew running out of hours on a freight train held at VZM",
+   "arm": "BL-1",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.95,
+    "A2_lop_count": 20.0,
+    "A4_mean_arrival_delay_min": 11.52,
+    "A4_max_arrival_delay_min": 108.64,
+    "A5_weighted_delay_train_min": 24282.19,
+    "A6_mean_exit_delay_min": 10.49,
+    "A6_median_exit_delay_min": 2.22,
+    "A6_p90_exit_delay_min": 45.59,
+    "A9_mean_time_lost_min": 12.25,
+    "B1_trains_exited": 192.0,
+    "C1_freight_speed_kmh": 18.08,
+    "C2_freight_detention_h": 283.02,
+    "F1_unplanned_stops": 509.0,
+    "D1_median_conflict_lead_min": 41.0,
+    "D2_resolved_before_occurrence_pct": 47.83,
+    "D2_in_progress_at_start": 3.0,
+    "D16_alerted": 36.0,
+    "D16_precision_pct": 97.22,
+    "D16_recall_pct": 68.63,
+    "H1_alerts_per_controller_hour": 8.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 23,
+    "built": 23,
+    "greedy_verified": 15,
+    "greedy_cycles": 15
+   },
+   "d2_unaddressed": {
+    "not_targeted": 30,
+    "no_change_guard": 9,
+    "no_verified_option": 0,
+    "too_late": 6,
+    "order_not_executed": 1,
+    "other": 2,
+    "addressed": 0,
+    "in_progress_at_start": 3,
+    "occurred": 48,
+    "late_recurring_pair": 0,
+    "late_short_notice": 6
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.8,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.4,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.8,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.45,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "notes": "The decision loop with the greedy planner (controller practice). Window 7.25-7.75 h; executed 0 head-on, 0 deadlocks; 7 recommendations accepted, 24 orders issued."
+  },
+  {
+   "scenario": "SCN-10",
+   "title": "Crew running out of hours on a freight train held at VZM",
+   "arm": "BL-2",
+   "kpis": {
+    "A2_section_punctuality_pct": 78.95,
+    "A2_lop_count": 20.0,
+    "A4_mean_arrival_delay_min": 11.52,
+    "A4_max_arrival_delay_min": 108.64,
+    "A5_weighted_delay_train_min": 24282.19,
+    "A6_mean_exit_delay_min": 10.49,
+    "A6_median_exit_delay_min": 2.22,
+    "A6_p90_exit_delay_min": 45.59,
+    "A9_mean_time_lost_min": 12.25,
+    "B1_trains_exited": 192.0,
+    "C1_freight_speed_kmh": 18.08,
+    "C2_freight_detention_h": 283.02,
+    "F1_unplanned_stops": 509.0,
+    "D1_median_conflict_lead_min": 41.0,
+    "D2_resolved_before_occurrence_pct": 47.83,
+    "D2_in_progress_at_start": 3.0,
+    "D16_alerted": 36.0,
+    "D16_precision_pct": 97.22,
+    "D16_recall_pct": 68.63,
+    "H1_alerts_per_controller_hour": 8.0,
+    "H2_flood_events": 0.0
+   },
+   "plans_verified": {
+    "verified": 38,
+    "built": 38,
+    "greedy_verified": 15,
+    "greedy_cycles": 15
+   },
+   "d2_unaddressed": {
+    "not_targeted": 30,
+    "no_change_guard": 9,
+    "no_verified_option": 0,
+    "too_late": 6,
+    "order_not_executed": 1,
+    "other": 2,
+    "addressed": 0,
+    "in_progress_at_start": 3,
+    "occurred": 48,
+    "late_recurring_pair": 0,
+    "late_short_notice": 6
+   },
+   "d16_tracks": [
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.1,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.2,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.15,
+     1.0
+    ],
+    [
+     0.8,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.65,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.4,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.25,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.8,
+     1.0
+    ],
+    [
+     0.05,
+     1.0
+    ],
+    [
+     0.85,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     0.7,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.45,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.95,
+     1.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.65,
+     0.0
+    ],
+    [
+     0.4,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     0.15,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.45,
+     0.0
+    ],
+    [
+     0.35,
+     0.0
+    ],
+    [
+     0.2,
+     0.0
+    ],
+    [
+     0.1,
+     0.0
+    ],
+    [
+     0.3,
+     0.0
+    ],
+    [
+     0.05,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0
+    ]
+   ],
+   "notes": "The DSS with auto-accept: the CP-SAT rolling horizon. Window 7.25-7.75 h; executed 0 head-on, 0 deadlocks; 7 recommendations accepted, 24 orders issued."
+  },
+  {
+   "scenario": "SCN-10",
+   "arm": "BL-5",
+   "kpis": {
+    "A5_weighted_delay_train_min": null,
+    "A2_section_punctuality_pct": null,
+    "A4_mean_arrival_delay_min": null,
+    "A6_mean_exit_delay_min": null,
+    "A6_p90_exit_delay_min": null,
+    "B1_trains_exited": null,
+    "C2_freight_detention_h": 212.68,
+    "F1_unplanned_stops": null,
+    "D1_median_conflict_lead_min": null,
+    "D2_resolved_before_occurrence_pct": null,
+    "D16_precision_pct": null,
+    "D16_recall_pct": null,
+    "H1_alerts_per_controller_hour": null,
+    "H2_flood_events": null
+   },
+   "plans_verified": null,
+   "notes": "The historical reference (K1): the freight log of the day; it has freight only, no passenger actuals. Freight log of 2025-08-17."
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "scenario": "SCN-07",
+ "seed": 0,
+ "compared": [
+  "SCN-07 seed 0"
+ ],
+ "arms": {
+  "SCN-07 seed 0 BL-0": {
+   "equal": true,
+   "max_abs_diff": 0.0
+  },
+  "SCN-07 seed 0 BL-1": {
+   "equal": true,
+   "max_abs_diff": 0.0
+  },
+  "SCN-07 seed 0 BL-2": {
+   "equal": true,
+   "max_abs_diff": 0.0
+  },
+  "SCN-07 seed 0 BL-5": {
+   "equal": true,
+   "max_abs_diff": 0.0
+  }
+ }
+}

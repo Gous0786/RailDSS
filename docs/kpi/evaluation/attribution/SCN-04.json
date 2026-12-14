@@ -1,0 +1,41 @@
+{
+ "0": {
+  "BL-1": {
+   "a5_none": 19926.37,
+   "a5_all": 19926.37,
+   "replays": 1,
+   "spearman": null,
+   "spearman_settled": null,
+   "predicted_total": 0,
+   "predicted_settled_total": 0,
+   "realised_total": 0.0,
+   "rows": [],
+   "notes": []
+  },
+  "BL-2": {
+   "a5_none": 19926.37,
+   "a5_all": 19796.66,
+   "replays": 2,
+   "spearman": null,
+   "spearman_settled": null,
+   "predicted_total": -553.3,
+   "predicted_settled_total": 126.5,
+   "realised_total": 129.70999999999913,
+   "rows": [
+    {
+     "cycle": 6,
+     "now_s": 28980.0,
+     "candidate": "cpsat",
+     "predicted_min": -553.3,
+     "realised_min": 129.70999999999913,
+     "orders_issued": 17,
+     "orders_in_force": 16,
+     "decisions": 112,
+     "without_order": 95,
+     "predicted_settled_min": 126.5
+    }
+   ],
+   "notes": []
+  }
+ }
+}

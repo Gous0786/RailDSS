@@ -9,14 +9,15 @@ import { ALL, type EvalDoc, armsIn, commonScenarios, dscChecks, isSample, scenar
 const doc = JSON.parse(raw) as EvalDoc;
 
 describe("the committed export (library v1)", () => {
-  it("is a real export of the library v1 scenarios with every arm", () => {
+  it("is a real export of the library v1 scenarios with the arms of the M3 budget", () => {
     expect(isSample(doc)).toBe(false);
     expect(doc.run.scenario_set).toBe("library-v1");
     const ids = scenarios(doc).map((s) => s.id);
     expect(ids.length).toBeGreaterThanOrEqual(20);
     expect(ids).toContain("SCN-01");
     expect(ids).toContain("SCN-24");
-    expect(armsIn(doc, "SCN-05")).toEqual(["BL-0", "BL-1", "BL-2", "BL-3", "BL-5"]);
+    // issue #245: the M3 evaluation budget does not evaluate BL-3 (the degraded predictor)
+    expect(armsIn(doc, "SCN-05")).toEqual(["BL-0", "BL-1", "BL-2", "BL-5"]);
     expect(commonScenarios(doc).length).toBeGreaterThanOrEqual(20); // every loop arm on each scenario
   });
 
