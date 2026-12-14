@@ -45,9 +45,12 @@ The requirements live in the **RailDSS Software Specification** (v2.0, a project
   and [docs/kpi/dsc-m3.md](docs/kpi/dsc-m3.md).
   - Met: DSC-13 (passenger prediction), DSC-16 (P(conflict) alerts), DSC-19 (Monte Carlo G3); Z3 G4,
     infeasibility explanations, the MILP cross-check and the DISPLIB benchmark.
-  - Not met: the DSS-against-greedy benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06, M3-SC-1, 2, 3 and 5.
+  - Met also: M3-SC-5 (no regression; DSC-07 40 / 40 on the quiet machine), DSC-06 Tier 2 (30.0 s) and
+    the disruption first plan with Monte Carlo (25.3 s).
+  - Not met: the DSS-against-greedy benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06 Tier 1 (19.8 s against
+    10 s), M3-SC-1, 2 and 3.
   - Deviations accepted: a 2-seed / 1-seed evaluation budget, the multi-day replay not re-run, the full
-    08-10 h demo replay not finished, DSC-06, DSC-11.
+    08-10 h demo replay not finished, DSC-06 Tier 1, DSC-11.
 - **Known limits** (DR-0012):
   - **The DSS does not yet beat greedy:** DSC-01, 02, 04, 21, 22 and 24 are not met (A5 0.5 % below greedy).
     Only the orders the loop issues reach the ground truth; the realised gain tracks the predicted one only

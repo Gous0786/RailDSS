@@ -7,7 +7,7 @@
 | Date | 2026-12-14 |
 | Status | **Proposed** (accepted when the PR that adds it is merged) |
 | Supersedes | n/a |
-| Evidence commit | `main` at `217b703` (after #245 PR #270, #243 PR #273 and #242 PR #272). Network `KTV-PSA-2025-08-r2`. The library v1 evaluation ran on planner `2008a48`; green CI on PR #270's head `5fd3616` |
+| Evidence commit | `main` at `401b515` (after #245 PR #270, #243 PR #273, #242 PR #272 and the quiet latency rerun PR #275). Network `KTV-PSA-2025-08-r2`. The library v1 evaluation ran on planner `2008a48`; green CI on PR #270's head `5fd3616` |
 
 ## Decision
 
@@ -15,10 +15,11 @@
 (§13.1 A-F) is built and on `main`, and every §12.5 criterion is judged below against
 [`docs/kpi/dsc-m3.md`](../kpi/dsc-m3.md). The §13 exit criterion "the §12.5 criteria met" is **not** met in full:
 
-- **Met (3):** DSC-13 (passenger prediction), DSC-16 (P(conflict) alert precision), DSC-19 (Monte Carlo G3).
+- **Met (4):** DSC-13 (passenger prediction), DSC-16 (P(conflict) alert precision), DSC-19 (Monte Carlo G3),
+  M3-SC-5 (no regression).
 - **Partly met, deviation accepted (1):** M3-SC-4 (evaluation robustness: the seed budget).
-- **Not met (11):** the DSS-against-greedy benefit (DSC-01, 02, 04, 21, 22, 24), latency (DSC-06), and the
-  floor and mechanism criteria M3-SC-1, 2, 3 and 5.
+- **Not met (10):** the DSS-against-greedy benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06 Tier 1 (Tier 2 and the
+  disruption first plan are met), and the floor and mechanism criteria M3-SC-1, 2 and 3.
 - **Not run (1):** DSC-11 (no SME panel), recorded as an MVP deviation (D5 below).
 
 The not-met set and its root causes (below) are carried to M4 as drafts in the PR for this record. M3 is a college
@@ -47,7 +48,7 @@ this commit. Values are means over the seeds of the M3 budget (D1), with their r
 
 | ID | Target | Result on `main` | Status | Evidence (command) |
 |---|---|---|---|---|
-| DSC-06 | P95 on the full section: Tier 1 ≤ 10 s, Tier 2 ≤ 30 s, disruption first plan ≤ 60 s | Tier 1 26.1 s, Tier 2 48.2 s, disruption 61.0 s (#244, 24 scenarios, **measured under load**). **Quiet rerun: [QUIET-LATENCY SLOT: fill from raildss-19's rerun PR]** | **Not met**, deviation accepted (D4) | `benchmark latency` / `curves` / `report` ([time-to-quality](../optimiser/time-to-quality.md)) |
+| DSC-06 | P95 on the full section: Tier 1 ≤ 10 s, Tier 2 ≤ 30 s, disruption first plan ≤ 60 s | Quiet machine (PR #275, 24 scenarios, 219 option cycles): **Tier 1 19.8 s** (missed), **Tier 2 30.0 s** (met, on the edge; P50 23.5 s), **disruption first plan with Monte Carlo 25.3 s** (met, 13 cycles). #244's loaded run gave 26.1 / 48.2 / 61.0 s | **Not met** (Tier 1), deviation accepted (D4) | `benchmark latency` / `curves` / `report` ([time-to-quality](../optimiser/time-to-quality.md)) |
 | DSC-11 | ≥ 2 of 3 SMEs judge ≥ 4 of 5 charts plausible, or a product-owner decision | No SME panel | **Not run**, deviation accepted (D5) | [DR-0011](0011-dsc11-sme-face-validity.md) |
 
 ### §12.5: brought into M3
@@ -66,7 +67,7 @@ this commit. Values are means over the seeds of the M3 budget (D1), with their r
 | M3-SC-2 | BL-2 ≠ BL-1 on ≥ 15 loop scenarios; Spearman (predicted, realised) ≥ 0.5 and above the 2 h window's | differ on 15 of 24; Spearman 0.24 on the settle horizon (39 cycles), 0.12 on the 2 h window | **Not met** (Spearman) | evaluation `--attribution` ([attribution](../kpi/evaluation/attribution/)) |
 | M3-SC-3 | Greedy plans pass G0-G3 in ≥ 95 % of cycles | 86.2 % (883 of 1,024 cycles, BL-1 and BL-2) | **Not met** | evaluation (`plans_verified.greedy_*`) |
 | M3-SC-4 | ≥ 5 seeds; a scenario and seed reproduce; one planner; SCN-11 under every arm | the M3 budget's seeds (D1); one planner (`2008a48`); SCN-11 under BL-0/1/2/5; SCN-07 seed 0 re-run reproduces every arm exactly | **Partly met**, deviation accepted (D1) | `eval-determinism RERUN --write` ([determinism](../kpi/evaluation-determinism.json)) |
-| M3-SC-5 | DSC-03, 05, 07, 08, 09, 12, 20 stay met | DSC-03, 05, 08, 09, 12, 20 met; **DSC-07 34 / 40** (#244's curves, under load). **Quiet rerun: [QUIET-LATENCY SLOT: DSC-07 from raildss-19's rerun PR]** | **Not met** (DSC-07; pending the quiet rerun) | [dsc-m3.md, the M2 criteria](../kpi/dsc-m3.md#the-m2-criteria-m3-sc-5) |
+| M3-SC-5 | DSC-03, 05, 07, 08, 09, 12, 20 stay met | every one met; DSC-07 40 / 40 no worse and better than greedy at 15 s on the quiet machine (PR #275; 34 / 40 on #244's loaded run) | **Met** | [dsc-m3.md, the M2 criteria](../kpi/dsc-m3.md#the-m2-criteria-m3-sc-5) |
 
 ### §13: the other M3 exit criteria
 
@@ -95,7 +96,7 @@ this commit. Values are means over the seeds of the M3 budget (D1), with their r
 | D1 | **Seed budget (M3-SC-4).** §12.5 asks for ≥ 5 seeds per scenario under every arm. Library v1 ran on 2 seeds on the 13 decisive scenarios (the disruption families, SLW, SCN-11), 1 on the other 11, without BL-3; the gain attribution on seed 0 of the decisive scenarios | The user, 2026-12-11 (a prototype, not production; #245). Recorded in `eval.dsc_m3` and `dsc-m3.md` |
 | D2 | **Multi-day replay not re-run** (#242). #242 made the multi-day replay run on seeds (`multiday run --seed K`) and states the deviation in [its report](../kpi/multi-day-replay.md#not-run-issue-242-a-stated-deviation); no day was re-run with the M3 planner. DSC-20, 21 and 22 still read the M2 runs (#169, five real days, before #216 and every M3 change) | Orchestrator, within the user's budget cut (2026-12-14). #242 closed with the deviation stated |
 | D3 | **The full 08-10 h demo replay not finished** (#243). #243 ran the M3 planner over 08-09 h (CP-SAT, +3.3 % against BL-0) and the contrast run over 08-08:30 h (-0.2 %); the 08-10 h closed-loop replay did not finish, so M3-SC-1's demo part reads M2's run | Same. #243 closed with the shorter windows |
-| D4 | **DSC-06 Tier 1 and Tier 2.** Not met on #244's run, measured on a loaded machine. The quiet-machine rerun is in the slot above | Accepted as an M3 deviation; latency carried to M4 |
+| D4 | **DSC-06 Tier 1.** On the quiet machine (PR #275) Tier 1 is 19.8 s against 10 s; Tier 2 (30.0 s) and the disruption first plan with Monte Carlo (25.3 s) are met. Tier 1 is set by the routine cycles where greedy's plan fails verification and the first verified option is CP-SAT's, at the end of the cycle | Accepted as an M3 deviation, as at M2 (DR-0010 D1); Tier 1 carried to M4 |
 | D5 | **DSC-11.** No SME panel is available to the project | Recorded as an MVP deviation ([DR-0011](0011-dsc11-sme-face-validity.md), option b) |
 | D6 | **G4 on part of library v1.** The library run covered 12 of the 22 scenarios before the WSL VM restarted; 0 disagreements on its 591 plans | Accepted; the full run is an M4 follow-up |
 | D7 | **Carried from M2:** DSC-10 (passenger calibration) and DSC-23 (freight run-time MAE), the A5 termination penalty, Linux for fast runs | [DR-0010](0010-m2-exit-review.md) D1-D5 stand |
@@ -125,8 +126,7 @@ this commit. Values are means over the seeds of the M3 budget (D1), with their r
 
 - The M4 carry-over is drafted in the PR for this record, each item with a problem, a scope and an acceptance
   criterion. GitHub issues are created by the project owner.
-- #266 stays open. When the quiet latency rerun merges, the slots above are filled and
-  `dsc-m3.md` is regenerated.
+- #266 stays open.
 - The spec's status (v2.0 §13) is updated by the project owner to "M3 done, with deviations".
 - The README, the [roadmap](../roadmap.md), the [documentation index](../README.md) and
   [architecture.md](../architecture.md) describe the system as built at the end of M3.

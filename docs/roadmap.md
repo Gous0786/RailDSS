@@ -31,8 +31,9 @@ closes with an exit review recorded as a decision record. Status as of 2026-12-1
 **Outcome ([DR-0012](decisions/0012-m3-exit-review.md)).** Every work package below is built. Met: DSC-13, 16
 and 19 (passenger prediction, P(conflict) precision, Monte Carlo G3), Z3 G4 against G2 (12 of 22 scenarios),
 infeasibility explanations, the MILP cross-check and the DISPLIB benchmark. Not met: the DSS-against-greedy
-benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06, M3-SC-1, 2, 3 and 5. Accepted deviations: the seed budget (2 / 1
-seeds, no BL-3), the multi-day replay not re-run (#242), the full 08-10 h demo replay not finished (#243), DSC-06, DSC-11. The goals below are
+benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06 Tier 1 (19.8 s on the quiet machine; Tier 2 and the
+disruption first plan met), M3-SC-1, 2 and 3; M3-SC-5 is met. Accepted deviations: the seed budget (2 / 1
+seeds, no BL-3), the multi-day replay not re-run (#242), the full 08-10 h demo replay not finished (#243), DSC-06 Tier 1, DSC-11. The goals below are
 those M3 started with.
 
 M2 built the optimiser but did not show its benefit. CP-SAT beats greedy on its own objective on 38 of 38
