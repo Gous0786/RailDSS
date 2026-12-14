@@ -124,3 +124,15 @@ Mean and standard deviation of the difference over the days that have both value
 - **BL-2 against BL-1:** A5 is lower with BL-2 on 3 of 5 days (mean -214.6 train-min, range -1405.7 to +1439.4), so BL-2 beats the greedy loop on A5 on average.
 - Unplanned stops fall on every day with BL-1.
 - Share of candidate plans that passed G0-G3: BL-1 32 %, BL-2 48 %. The loop releases only verified plans, so a low share means the gates rejected most of the candidates of that arm.
+
+## Not run (issue #242, a stated deviation)
+
+The runs above are the ones of issue #169: **seed 0, the 06-12 h window, five days, the planner of that time**
+(before #216 and the M3 changes). The M3 re-run was **not run**: `multiday run --seed K` (new, issue #242) and the
+report's seed section exist and are tested, but none of the planned runs finished. The 2025-08-20 BL-2 run over the
+6 h window failed after about 8 h when a forked worker died on a loaded machine, and the runs over the 08-10 h window
+(2025-08-20, 2025-08-12; BL-2 and BL-1; seed 0) did not finish in the time allowed. So:
+
+- **no day was re-run with the M3 planner**, and the spread over the seeds is **not run** (one seed, as before);
+- DSC-20, DSC-21 and DSC-22 in [dsc-m2.md](dsc-m2.md) still read these older runs; the report states which planner
+  they used only for runs from now on (the result files record it).

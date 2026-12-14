@@ -26,7 +26,7 @@ from typing import Any
 from raildss_twin import run, scenario
 from raildss_twin.scenario import Scenario
 
-from .evaluate import KPI_NAME, NOTES, SCHEMA_VERSION, SHOWN, WINDOW_KPIS, reference_row
+from .evaluate import KPI_NAME, NOTES, SCHEMA_VERSION, SHOWN, WINDOW_KPIS, reference_row, seeded
 from .scenarios import SECONDS_PER_HOUR, SECONDS_PER_MIN, with_loop
 
 DAYS = ("2025-08-05", "2025-08-12", "2025-08-15", "2025-08-20", "2025-08-22")
@@ -77,14 +77,17 @@ def run_one(
     from_h: float = FROM_H,
     span_h: float = SPAN_H,
     deterministic: bool = True,
+    seed: int = 0,
 ) -> dict[str, Any]:
     """The loop of one arm over the window of one day, and the day's KPIs against BL-0. ``deterministic``:
-    CP-SAT with a deterministic time limit (issue #220); the planner commit is recorded with the result."""
+    CP-SAT with a deterministic time limit (issue #220); the planner commit is recorded with the result.
+    ``seed`` k: the twin's seed and the scenario's seed + k, as ``evaluate`` seeds a scenario (issue #242);
+    seed 0 is the day as it was."""
     from raildss_orchestrator.evaluate import planner_commit
     from raildss_twin.bl0_check import REFERENCE_JSON
     from raildss_twin.real_days import freight_metrics
 
-    sc = day_scenario(day)
+    world, sc = seeded(world, day_scenario(day), seed)
     t0 = time.perf_counter()
     sims: dict[str, Any] = {}
     summary, comp = with_loop(
@@ -117,16 +120,19 @@ def run_one(
         "wall_s": round(time.perf_counter() - t0),
         "deterministic": deterministic,
         "planner_commit": planner_commit(),
+        "seed": seed,
+        "generated_on": dt.date.today().isoformat(),
     }
 
 
-def result_path(out_dir: Path, day: str, arm: str) -> Path:
-    return out_dir / f"{day}.{arm}.json"
+def result_path(out_dir: Path, day: str, arm: str, seed: int = 0) -> Path:
+    """One file per (day, arm, seed); seed 0 keeps the name the runs had before seeds (issue #242)."""
+    return out_dir / (f"{day}.{arm}.json" if seed == 0 else f"{day}.{arm}.seed{seed}.json")
 
 
 def write_result(out_dir: Path, result: dict[str, Any]) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
-    path = result_path(out_dir, result["day"], result["arm"])
+    path = result_path(out_dir, result["day"], result["arm"], int(result.get("seed", 0)))
     path.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8", newline="\n")
     return path
 
@@ -134,8 +140,58 @@ def write_result(out_dir: Path, result: dict[str, Any]) -> Path:
 def load_results(out_dir: Path) -> list[dict[str, Any]]:
     return sorted(
         (json.loads(p.read_text(encoding="utf-8")) for p in out_dir.glob("*.*.json")),
-        key=lambda r: (r["day"], r["arm"]),
+        key=lambda r: (r["day"], r["arm"], int(r.get("seed", 0))),
     )
+
+
+def _mean(values: Sequence[float | None]) -> float | None:
+    found = [v for v in values if v is not None]
+    return statistics.fmean(found) if found else None
+
+
+def _mean_of(dicts: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """The mean of each number of dicts with the same keys (a missing or null value is left out)."""
+    return {k: _mean([d.get(k) for d in dicts]) for k in dict.fromkeys(k for d in dicts for k in d)}
+
+
+def merge_seeds(results: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One result per (day, arm) over the seeds it was run on (issue #242): the KPIs, BL-0's and the freight
+    metrics are means; the plans, orders, safety counts and wall time are sums; ``seeds`` lists the seeds,
+    ``per_seed`` keeps each seed's KPIs and freight, and ``planner_commits`` the planners it ran with. A
+    (day, arm) with one seed is returned as it is, with those keys."""
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for r in results:
+        groups.setdefault((r["day"], r["arm"]), []).append(r)
+    out: list[dict[str, Any]] = []
+    for (_, _), rs in sorted(groups.items()):
+        rs = sorted(rs, key=lambda r: int(r.get("seed", 0)))
+        first = rs[0]
+        merged = dict(first)
+        merged["seeds"] = [int(r.get("seed", 0)) for r in rs]
+        merged["per_seed"] = [
+            {
+                "seed": int(r.get("seed", 0)),
+                "kpis": r["kpis"],
+                "bl0": r["bl0"],
+                "freight": r.get("freight", {}),
+            }
+            for r in rs
+        ]
+        merged["planner_commits"] = sorted({str(r.get("planner_commit")) for r in rs})
+        if len(rs) > 1:
+            merged["kpis"] = _mean_of([r["kpis"] for r in rs])
+            merged["bl0"] = _mean_of([r["bl0"] for r in rs])
+            merged["freight"] = {
+                name: _mean_of([r["freight"][name] for r in rs if name in r.get("freight", {})])
+                for name in first.get("freight", {})
+            }
+            for key in ("plans", "recommendations_accepted", "orders", "head_on", "deadlocks", "wall_s"):
+                merged[key] = sum(int(r.get(key, 0)) for r in rs)
+            merged["plans_verified"] = {
+                k: sum(int(r["plans_verified"][k]) for r in rs) for k in ("verified", "built")
+            }
+        out.append(merged)
+    return out
 
 
 # ---------------------------------------------------------------------------------------- aggregation
@@ -260,7 +316,68 @@ def findings(results: Sequence[dict[str, Any]]) -> list[str]:
     return out
 
 
+def per_seed(
+    results: Sequence[dict[str, Any]], arm: str, key: str, base: str = "BL-0"
+) -> dict[str, dict[int, float]]:
+    """day -> seed -> KPI of ``arm`` minus that of ``base`` (BL-0 or the other arm), from merged results."""
+    out: dict[str, dict[int, float]] = {}
+    for day, arms in _by_day(results).items():
+        if arm not in arms:
+            continue
+        mine = {s["seed"]: s for s in arms[arm]["per_seed"]}
+        ref = {s["seed"]: s for s in arms[base]["per_seed"]} if base != "BL-0" and base in arms else None
+        for seed, s in mine.items():
+            if base == "BL-0":
+                other = s["bl0"].get(key)
+            else:
+                other = ref[seed]["kpis"].get(key) if ref is not None and seed in ref else None
+            d = _delta(s["kpis"].get(key), other)
+            if d is not None:
+                out.setdefault(day, {})[seed] = d
+    return out
+
+
+def seed_section(results: Sequence[dict[str, Any]]) -> list[str]:
+    """The A5 difference of each seed on each day, and the planners the runs used (issue #242). Empty with
+    one seed."""
+    seeds = sorted({s for r in results for s in r["seeds"]})
+    out: list[str] = []
+    if len(seeds) > 1:
+        key = "A5_weighted_delay_train_min"
+        out += [
+            "",
+            "## Spread over the seeds",
+            "",
+            f"Seeds {', '.join(map(str, seeds))} (seed k: the scenario's seed + k, the twin's default seed + "
+            "k; BL-0 is rerun on the same seed). The A5 difference of each seed, train-min; the per-day "
+            "tables above are the means.",
+            "",
+            "| Day | Comparison | " + " | ".join(f"Seed {s}" for s in seeds) + " |",
+            "|---|---|" + "---:|" * len(seeds),
+        ]
+        for a, base in (("BL-1", "BL-0"), ("BL-2", "BL-0"), ("BL-2", "BL-1")):
+            for day, by_seed in per_seed(results, a, key, base).items():
+                out.append(
+                    f"| {day} | {a} - {base} | " + " | ".join(_sign(by_seed.get(s)) for s in seeds) + " |"
+                )
+    commits = sorted({c for r in results for c in r["planner_commits"]})
+    out += [
+        "",
+        "## Evidence freshness",
+        "",
+        "The planner commit of the runs (the last commit of `src` and `config` they ran with): "
+        + ", ".join(f"`{c}`" for c in commits)
+        + (
+            ". Every run used the same planner."
+            if len(commits) == 1
+            else ". The runs used different planners."
+        ),
+    ]
+    return out
+
+
 def markdown(results: Sequence[dict[str, Any]], command: str = REPORT_COMMAND) -> str:
+    results = merge_seeds(results)
     days = _by_day(results)
     arms = [a for a in LOOP_ARMS if any(a in v for v in days.values())]
     window = results[0]["window_h"] if results else [FROM_H, FROM_H + SPAN_H]
@@ -278,13 +395,14 @@ def markdown(results: Sequence[dict[str, Any]], command: str = REPORT_COMMAND) -
         "",
         "## The runs",
         "",
-        "| Day | Arm | Plans (verified G0-G3 / built) | Accepted | Orders | Head-on | Wall time |",
-        "|---|---|---:|---:|---:|---:|---:|",
+        "| Day | Arm | Seeds | Plans (verified G0-G3 / built) | Accepted | Orders | Head-on | Wall time |",
+        "|---|---|---|---:|---:|---:|---:|---:|",
     ]
     for r in results:
         pv = r["plans_verified"]
         out.append(
-            f"| {r['day']} | {r['arm']} | {r['plans']} ({pv['verified']} / {pv['built']}) | "
+            f"| {r['day']} | {r['arm']} | {', '.join(map(str, r['seeds']))} | "
+            f"{r['plans']} ({pv['verified']} / {pv['built']}) | "
             f"{r['recommendations_accepted']} | {r['orders']} | {r['head_on']} | "
             f"{r['wall_s'] / SECONDS_PER_MIN:.0f} min |"
         )
@@ -326,6 +444,7 @@ def markdown(results: Sequence[dict[str, Any]], command: str = REPORT_COMMAND) -
                 f"{_sign(s['max'])} | {s['improved']} | {s['worsened']} |"
             )
     out += ["", "## Reading the results", "", *(f"- {line}" for line in findings(results))]
+    out += seed_section(results)
     return "\n".join(out) + "\n"
 
 

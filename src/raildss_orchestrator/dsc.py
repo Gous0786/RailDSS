@@ -32,7 +32,7 @@ from raildss_dss import d2_causes
 from raildss_etl.mapping import REPO
 from raildss_params import Register, load
 
-from . import benchmark
+from . import benchmark, multiday
 
 REPORT = REPO / "docs" / "kpi" / "dsc-m2.md"
 EVAL_DIR = REPO / "docs" / "kpi" / "evaluation"
@@ -177,6 +177,13 @@ class Evidence:
         titles: dict[str, str] = {}
         dated: dict[str, list[str]] = {}
         planners: dict[str, tuple[str | None, str]] = {}
+        raw_multiday = [
+            json.loads(p.read_text(encoding="utf-8")) for p in sorted(MULTIDAY_DIR.glob("*.*.json"))
+        ]
+        for r in raw_multiday:  # the multi-day runs record their planner too (issue #242)
+            if r.get("generated_on"):
+                key = f"multi-day {r['day']} {r['arm']} seed {r.get('seed', 0)}"
+                planners[key] = (r.get("planner_commit"), r["generated_on"])
         for p in sorted(EVAL_DIR.glob("SCN-*.json")):
             doc = json.loads(p.read_text(encoding="utf-8"))
             dated.setdefault(doc["run"]["generated_on"], []).append(p.stem)
@@ -192,9 +199,7 @@ class Evidence:
             alerts=[d for d in (_json(p) for p in ALERT_JSON) if d is not None],
             calibration=_json(CALIBRATION_JSON),
             determinism=DETERMINISM_MD.read_text(encoding="utf-8") if DETERMINISM_MD.exists() else None,
-            multiday=[
-                json.loads(p.read_text(encoding="utf-8")) for p in sorted(MULTIDAY_DIR.glob("*.*.json"))
-            ],
+            multiday=multiday.merge_seeds(raw_multiday),
             real_days=_json(REAL_DAYS_JSON),
             history=_json(HISTORY_JSON),
             runtime=_json(RUNTIME_JSON),
@@ -588,15 +593,46 @@ def dsc12(ev: Evidence, cfg: Mapping[str, Any]) -> Criterion:
     )
 
 
-def _freight(ev: Evidence) -> dict[str, dict[str, dict[str, Any]]]:
-    """day -> arm -> freight metrics of the multi-day runs (BL-0 from the BL-1 file)."""
+def _freight(ev: Evidence, seed: int | None = None) -> dict[str, dict[str, dict[str, Any]]]:
+    """day -> arm -> freight metrics of the multi-day runs (BL-0 from the BL-1 file); the mean over the seeds,
+    or one seed's with ``seed`` (issue #242)."""
     out: dict[str, dict[str, dict[str, Any]]] = {}
     for r in ev.multiday:
-        for arm, m in r.get("freight", {}).items():
+        if seed is None:
+            freight, kpis = r.get("freight", {}), r["kpis"]
+        else:
+            one = next((s for s in r.get("per_seed", []) if s["seed"] == seed), None)
+            if one is None:
+                continue
+            freight, kpis = one["freight"], one["kpis"]
+        for arm, m in freight.items():
             out.setdefault(r["day"], {})[arm] = m
-        if "freight" in r:
-            out[r["day"]].setdefault("A2_" + r["arm"], {A2: r["kpis"].get(A2)})
+        if freight:
+            out[r["day"]].setdefault("A2_" + r["arm"], {A2: kpis.get(A2)})
     return out
+
+
+def _seed_spread(ev: Evidence, key: str) -> str | None:
+    """The reduction of ``key`` (DSS against greedy, median over the days) of each seed that has both arms,
+    as ``seed 0 x %, seed 1 y %``; None with one seed (issue #242)."""
+    seeds = sorted({s["seed"] for r in ev.multiday for s in r.get("per_seed", [])})
+    if len(seeds) < 2:
+        return None
+    parts = []
+    for k in seeds:
+        fr = _freight(ev, k)
+        days = [d for d, a in fr.items() if GREEDY in a and DSS in a]
+        lower = _lower(
+            _median(v for d in days if (v := fr[d][DSS].get(key)) is not None),
+            _median(v for d in days if (v := fr[d][GREEDY].get(key)) is not None),
+        )
+        parts.append(f"seed {k} {_pct(lower)}")
+    return ", ".join(parts)
+
+
+def _spread_note(ev: Evidence, key: str) -> list[str]:
+    spread = _seed_spread(ev, key)
+    return [] if spread is None else [f"Reduction against BL-1 by seed (median over the days): {spread}."]
 
 
 def dsc20_22(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
@@ -666,7 +702,7 @@ def dsc20_22(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
             _status(ok21),
             "[multi-day](multi-day-replay.md)",
             CMD_MULTIDAY,
-            [same("transit_median_h")],
+            [same("transit_median_h"), *_spread_note(ev, "transit_median_h")],
         ),
         Criterion(
             "DSC-22",
@@ -678,7 +714,7 @@ def dsc20_22(ev: Evidence, cfg: Mapping[str, Any]) -> list[Criterion]:
             _status(None if lower_p is None else lower_p >= float(cfg["vzm_p90_lower_than_greedy"])),
             "[multi-day](multi-day-replay.md)",
             CMD_MULTIDAY,
-            [same("vzm_p90_min")],
+            [same("vzm_p90_min"), *_spread_note(ev, "vzm_p90_min")],
         ),
     ]
 
