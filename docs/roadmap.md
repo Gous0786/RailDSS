@@ -1,14 +1,14 @@
 # RailDSS roadmap
 
 The milestones follow §13 of the RailDSS Software Specification (v2.0, a project artefact). Each milestone
-closes with an exit review recorded as a decision record. Status as of 2026-12-05.
+closes with an exit review recorded as a decision record. Status as of 2026-12-14.
 
 | Milestone | Status | Exit review | GitHub milestone |
 |---|---|---|---|
 | **M0** KTV-PSA ETL and foundations | **Done** | [DR-0002](decisions/0002-m0-exit-review.md) | [M0](https://github.com/Gous0786/RailDSS/milestone/1) |
 | **M1** Baseline loop | **Done**, with recorded deviations | [DR-0008](decisions/0008-m1-exit-review.md) | [M1](https://github.com/Gous0786/RailDSS/milestone/2) |
 | **M2** Optimiser: MVP demo | **Done**, with deviations; DSS benefit not shown | [DR-0010](decisions/0010-m2-exit-review.md), criteria in [dsc-m2.md](kpi/dsc-m2.md) | [M2](https://github.com/Gous0786/RailDSS/milestone/3) |
-| **M3** Uncertainty and disruptions | **In progress** | (M3 exit review) | [M3](https://github.com/Gous0786/RailDSS/milestone/4) |
+| **M3** Uncertainty and disruptions | **Done**, with deviations; DSS benefit still not shown | [DR-0012](decisions/0012-m3-exit-review.md), criteria in [dsc-m3.md](kpi/dsc-m3.md) | [M3](https://github.com/Gous0786/RailDSS/milestone/4) |
 | M4 LLM layer | Planned | | |
 | M5 Human-in-the-loop learning and trials | Planned | | |
 | M6 Advanced (optional) | Planned | | |
@@ -26,7 +26,14 @@ closes with an exit review recorded as a decision record. Status as of 2026-12-0
   penalty, Linux for fast runs. **Not met:** DSC-01, 02, 04, 21, 22, 24 (the DSS against greedy). Not run:
   DSC-11.
 
-## M3: Uncertainty and disruptions (in progress)
+## M3: Uncertainty and disruptions (done, with deviations)
+
+**Outcome ([DR-0012](decisions/0012-m3-exit-review.md)).** Every work package below is built. Met: DSC-13, 16
+and 19 (passenger prediction, P(conflict) precision, Monte Carlo G3), Z3 G4 against G2 (12 of 22 scenarios),
+infeasibility explanations, the MILP cross-check and the DISPLIB benchmark. Not met: the DSS-against-greedy
+benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06, M3-SC-1, 2, 3 and 5. Accepted deviations: the seed budget (2 / 1
+seeds, no BL-3), the multi-day and demo replays not re-run (#242, #243), DSC-06, DSC-11. The goals below are
+those M3 started with.
 
 M2 built the optimiser but did not show its benefit. CP-SAT beats greedy on its own objective on 38 of 38
 instances (DSC-07), yet the day's A5 barely moves. Only the orders of the decisions released reach the

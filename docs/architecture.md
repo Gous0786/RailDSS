@@ -1,4 +1,4 @@
-# RailDSS architecture (as built at the end of M2)
+# RailDSS architecture (as built at the end of M3)
 
 RailDSS is an **advisory, non-SIL** decision-support system for an Indian Railways section controller.
 It comes with a section-level digital twin that stands in for the real railway. The twin produces the
@@ -61,6 +61,19 @@ re-verifies a recorded recommendation.
 | Audit | `raildss_audit`, `raildss_orchestrator.auditing` | An append-only, hash-chained audit log (one chain per section and day). Any recommendation can be replayed. |
 | Evaluation | `raildss_orchestrator.evaluate`, `.multiday`, `.benchmark`, `.alert_load`, `.dsc` | The comparison arms BL-0, BL-1 (greedy loop), BL-2 (DSS), BL-3 (degraded predictor), BL-5 (history) over scenario library v1 (#168, #170); the multi-day replay of real days (#169); latency and time-to-quality curves (#158); alert load (#163); the M2 demo success criteria report `docs/kpi/dsc-m2.md` (#170). |
 | UI | `web/` (React and Vite) | The control chart (COA preset), schematic mimic (#87), queue, alerts, KPI strip, recommendation card and drawer with the contrasting options, audit view, the disruption and what-if view (#172) and the management KPI view (#173, reading the evaluation export). It reads the exports in `web/public/data/` (`python -m raildss_twin chart`). |
+
+### Added in M3 ([DR-0012](decisions/0012-m3-exit-review.md))
+
+| Stage | Module | What it adds |
+|---|---|---|
+| Passenger prediction | `raildss_twin.passenger_log`, `raildss_dss.passenger_model` | A synthetic passenger log from seeded twin runs; quantile models with Mondrian conformal calibration (DSC-13, #231) |
+| Monte Carlo P(conflict) | `raildss_dss.predict` (`sample`, `Spread`), `raildss_dss.conflicts.p_conflict` | Sampled trajectories around DS-4's P50; each conflict's P(conflict); the alert gate `cd.p_conflict_threshold` (DSC-16, #232) |
+| Monte Carlo G3 | `raildss_orchestrator.twin` (`monte_carlo`), `raildss_twin.fork` (inexact forks) | Each option to be released replayed `ver.mc_g3.samples` times under the twin's noise; P(hard) and P(deadlock) gate the release (DSC-19, #233) |
+| G4 | `raildss_verifier.smt` | Z3 re-check of the hard safety rules, written apart from G2 (#235) |
+| Infeasibility explanations | `raildss_optimiser.cpsat` (assumptions), `raildss_orchestrator.modify` | A controller's infeasible change is explained by its minimal conflicting set (FR-OPT-16, #236) |
+| Solver assurance | `raildss_optimiser.milp`, `raildss_orchestrator.benchmark` (`milp`, `displib`) | The MILP cross-check of CP-SAT and the DISPLIB benchmark (#237, #238) |
+| Loop | `raildss_orchestrator.loop`, `.attribution`, `raildss_dss.d2_causes` | The plan's freeze-window decisions issued as orders, the settle-horizon judgement, gain attribution, the D2 breakdown (#221-#225, #262) |
+| Evaluation | `raildss_orchestrator.evaluate`, `.dsc_m3` | Deterministic CP-SAT and seeds with spreads; the determinism check; `dsc-m3.md` (#220, #245) |
 
 ## Package map
 

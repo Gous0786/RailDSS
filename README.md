@@ -41,20 +41,20 @@ The requirements live in the **RailDSS Software Specification** (v2.0, a project
   - Met: DSC-03, 05, 07, 08, 09, 12, 20; time-to-quality curves published.
   - Deviations accepted: DSC-06 Tier 1 and disruption P95 (Tier 2 met), DSC-10 passenger timing, DSC-23
     P50 MAE, the A5 termination penalty (DR-0009); fast runs need Linux (the forked twin).
-- **M3 (uncertainty and disruptions): in progress.** See [docs/roadmap.md](docs/roadmap.md) and the
-  [M3 milestone](https://github.com/Gous0786/RailDSS/milestone/4).
-  - First: make the DSS beat greedy (DSC-01, 02, 04, 21, 22, 24) by carrying the whole DSS plan into the
-    ground truth and judging options over a horizon that matches A5. Then evaluate on at least 5 seeds per
-    scenario with a deterministic CP-SAT setting, and meet DSC-06 in full.
-  - Then the uncertainty layers: passenger quantile + conformal models, Monte Carlo P(conflict) and G3, Z3 G4
-    (DSC-13, 16, 19).
-- **Known limits** (DR-0010):
-  - **The DSS does not yet beat greedy:** DSC-01, 02, 04, 21, 22 and 24 are not met. Only the orders of the
-    decisions released reach the ground truth, so CP-SAT's window gain barely moves the day's A5. This is
-    the first M3 work.
-  - **On the 2025-08-20 demo replay the DSS is behind doing nothing:** A5 33,359 against BL-0 30,513 (+9 %),
-    though P90 exit delay falls 8.7 min and unplanned stops by 30; freight detention rises 22 h (WSL run,
-    2026-12-04).
+- **M3 (uncertainty and disruptions): done, with deviations.** See [DR-0012](docs/decisions/0012-m3-exit-review.md)
+  and [docs/kpi/dsc-m3.md](docs/kpi/dsc-m3.md).
+  - Met: DSC-13 (passenger prediction), DSC-16 (P(conflict) alerts), DSC-19 (Monte Carlo G3); Z3 G4,
+    infeasibility explanations, the MILP cross-check and the DISPLIB benchmark.
+  - Not met: the DSS-against-greedy benefit (DSC-01, 02, 04, 21, 22, 24), DSC-06, M3-SC-1, 2, 3 and 5.
+  - Deviations accepted: a 2-seed / 1-seed evaluation budget, the multi-day and demo replays not re-run,
+    DSC-06, DSC-11.
+- **Known limits** (DR-0012):
+  - **The DSS does not yet beat greedy:** DSC-01, 02, 04, 21, 22 and 24 are not met (A5 0.5 % below greedy).
+    Only the orders the loop issues reach the ground truth; the realised gain tracks the predicted one only
+    weakly (Spearman 0.24), and the largest cause of unaddressed conflicts is that no plan decision targets
+    them.
+  - **The DSS is no worse than doing nothing on every disruption family**, but the 2025-08-20 demo replay has
+    not been regenerated since M2 (the committed run: A5 32,457 against BL-0 30,513).
   - DSC-11 (SME face validity) is not run: there is no SME panel.
   - Passenger timing: 31.9 % of spans within 1 min of their own booked time (per-leg ceiling about 52 %,
     DR-0005), accepted as a documented limitation (DR-0009).
