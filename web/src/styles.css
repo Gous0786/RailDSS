@@ -939,3 +939,26 @@ kbd {
 .contrast tr.chosen td {
   background: #1f2a38;
 }
+
+/* Live demo (issue #301) */
+.banner-live { background: #0b6e4f; color: #fff; }
+.live h3 .pass, .live h3 .fail { font-size: 0.8em; font-weight: normal; }
+.live-clock button, .inject button { margin-right: 0.3em; }
+.live-cards, .live-log { list-style: none; margin: 0; padding: 0; max-height: 14em; overflow-y: auto; }
+.live-card button { all: unset; cursor: pointer; display: block; padding: 2px 4px; width: 100%; }
+.live-card.chosen button, .live-card button:hover { background: rgba(127, 127, 127, 0.18); }
+.live-log li { font-size: 0.85em; }
+.st { display: inline-block; min-width: 6.5em; padding: 0 4px; border-radius: 3px; font-size: 0.8em; text-align: center; }
+.st-open { background: #1f6feb; color: #fff; }
+.st-issued { background: #9a6700; color: #fff; }
+.st-exec { background: #0b6e4f; color: #fff; }
+.st-done { background: #2da44e; color: #fff; }
+.st-bad { background: #cf222e; color: #fff; }
+.st-old { background: #6e7781; color: #fff; }
+.live-status { border-left: 3px solid #0b6e4f; padding-left: 6px; margin: 4px 0; }
+.live-status.st-presented { border-left-color: #1f6feb; }
+.live-status.st-rejected, .live-status.st-diverged, .live-status.st-superseded, .live-status.st-expired { border-left-color: #cf222e; }
+.error-line { color: #cf222e; }
+.live-wait { border: 1px solid #1f6feb; padding: 4px 6px; border-radius: 4px; }
+.card-buttons button { margin-right: 0.4em; }
+.reasons button.reason { all: unset; cursor: pointer; text-decoration: underline; }

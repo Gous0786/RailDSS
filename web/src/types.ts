@@ -1,6 +1,8 @@
 // Control-chart data exported by `python -m raildss_twin chart` (raildss_twin.chart, issue #86).
 // Times are seconds since the start of the day; distances are km from KTV.
 
+import type { CardLive, OptionLive } from "./live/protocol";
+
 export type Point = [number, number]; // [t_s, km]
 
 export interface Station {
@@ -143,6 +145,7 @@ export interface Option {
   orders_total?: number;
   kpis?: { baseline: KpiSet; variant: KpiSet };
   loop?: { window_h: [number, number]; plans: number; candidates_verified: string; recommendations_accepted: number; orders_issued: number };
+  live?: OptionLive; // the live demo (issue #301): the recommendation's lifecycle status, orders and follow-up
 }
 
 /** 'Why not X first?': the loop's re-solve with the other precedence (issue #154, `ContrastRecord`). */
@@ -165,6 +168,7 @@ export interface Preview {
   // issue #174, optional: a decision of the loop (`DecisionRecord`) and its 'why not' re-solves
   decision?: { trains: string[]; resource: string; options: number; precedences: number };
   why_not?: WhyNot[];
+  live?: CardLive; // the live demo (issue #301): the card's status, conflict and cycle
 }
 
 // Schematic mimic (FR-UI-06, issue #87): the published layout and the occupancy of the twin run.

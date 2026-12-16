@@ -1,7 +1,7 @@
 // RailDSS web UI: global chrome, control chart, KPI strip, train queue, alerts and the recommendation card
 // (FR-UI-01..03, FR-UI-07..10, FR-HITL-12/13).
 
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { grafanaUrl, OSM_ATTRIBUTION, OSM_COPYRIGHT_URL } from "./aboutContent";
 import type { PreviewMode } from "./chart/ControlChart";
 import { type Window, defaultWindow, describe, hhmm, panWindow, zoomWindow } from "./chart/geometry";
@@ -19,6 +19,11 @@ import { kpis } from "./ops/kpi";
 import { defaultDay, hasWhatIf } from "./whatif/whatif";
 import { HORIZON_S, NO_FILTER, type QueueFilter, type SortKey, filterRows, queueRows, sortRows } from "./ops/queue";
 import type { Alert, ChartData, Priority } from "./types";
+import { LiveClient } from "./live/client";
+import { LiveModify } from "./live/LiveModify";
+import { LivePanel } from "./live/LivePanel";
+import { type Action, REJECT_CODES, defaultLiveUrl, liveUrl } from "./live/protocol";
+import { INITIAL, followWindow, reduce } from "./live/reducer";
 
 // The chart and the About page load as separate chunks (DR-0001 §3.3 condition 2; issue #89).
 const ControlChart = lazy(() => import("./chart/ControlChart").then((m) => ({ default: m.ControlChart })));
@@ -29,7 +34,9 @@ const WhatIfView = lazy(() => import("./whatif/WhatIfView").then((m) => ({ defau
 const Mimic = lazy(() => import("./mimic/Mimic").then((m) => ({ default: m.Mimic })));
 const GRAFANA = grafanaUrl(import.meta.env as Record<string, string | undefined>);
 
-type Mode = "REPLAY" | "SIM" | "SANDBOX";
+type Mode = "REPLAY" | "SIM" | "SANDBOX" | "LIVE";
+const LIVE_DAY = "Live"; // the Day picker's live source (issue #301)
+const LIVE_URL = (import.meta.env.VITE_LIVE_URL as string | undefined) || null;
 type Phase = "none" | "card" | "rejecting" | "done";
 
 const SIM_SPEED = 60; // SIM ×60: one simulated minute per second
@@ -74,10 +81,17 @@ function useIstClock(): string {
 
 export default function App() {
   const [days, setDays] = useState<string[]>([]);
-  const [day, setDay] = useState<string>("");
-  const [data, setData] = useState<ChartData | null>(null);
+  const [wsUrl, setWsUrl] = useState<string | null>(() => liveUrl(window.location.search, window.location));
+  const [day, setDay] = useState<string>(() => (wsUrl ? LIVE_DAY : ""));
+  const [staticData, setData] = useState<ChartData | null>(null);
   const [error, setError] = useState<string>("");
-  const [now, setNow] = useState(NOON_S);
+  const [staticNow, setNow] = useState(NOON_S);
+  const [live, dispatch] = useReducer(reduce, INITIAL);
+  const client = useRef<LiveClient | null>(null);
+  const liveOn = wsUrl !== null;
+  const data = liveOn ? live.data : staticData;
+  const now = liveOn ? live.now : staticNow;
+  const send = useCallback((a: Action) => client.current?.send(a), []);
   const [view, setView] = useState<Window>(defaultWindow(NOON_S));
   const [playing, setPlaying] = useState(false);
   const [sandbox, setSandbox] = useState(false);
@@ -115,13 +129,36 @@ export default function App() {
       .then((r) => r.json())
       .then((idx: { days: string[] }) => {
         setDays(idx.days);
-        setDay(defaultDay(idx.days));
+        setDay((d) => d || defaultDay(idx.days));
       })
-      .catch(() => setError("No chart data. Run: uv run python -m raildss_twin chart --date 2025-08-20"));
+      .catch(() => {
+        if (!liveOn) setError("No chart data. Run: uv run python -m raildss_twin chart --date 2025-08-20");
+      });
+  }, [liveOn]);
+
+  useEffect(() => {
+    if (!wsUrl) return;
+    const c = new LiveClient(wsUrl, dispatch);
+    client.current = c;
+    c.connect();
+    return () => {
+      c.close();
+      client.current = null;
+    };
+  }, [wsUrl]);
+
+  useEffect(() => {
+    if (liveOn && live.data) setView((w) => followWindow(w, live.now)); // the chart follows the live clock
+  }, [liveOn, live.now, live.data !== null]);
+
+  const pickDay = useCallback((d: string) => {
+    setDay(d);
+    if (d === LIVE_DAY) setWsUrl((u) => u ?? LIVE_URL ?? defaultLiveUrl(window.location));
+    else setWsUrl(null);
   }, []);
 
   useEffect(() => {
-    if (!day) return;
+    if (!day || day === LIVE_DAY) return;
     setData(null);
     setAcked(new Set());
     setWhatIf(false);
@@ -167,7 +204,7 @@ export default function App() {
   // the what-if view draws its variant on the chart; otherwise the recommendation card does
   const chartOption = whatIf ? (data?.preview.options[variant] ?? null) : option;
   const chartMode: PreviewMode = whatIf ? (variant >= 0 ? variantMode : "off") : preview;
-  const mode: Mode = sandbox || whatIf ? "SANDBOX" : playing ? "SIM" : "REPLAY";
+  const mode: Mode = liveOn ? "LIVE" : sandbox || whatIf ? "SANDBOX" : playing ? "SIM" : "REPLAY";
   const note = useCallback((text: string) => setLog((l) => [`${hhmm(now)}  ${text}`, ...l].slice(0, 6)), [now]);
 
   const groups = useMemo(
@@ -234,6 +271,11 @@ export default function App() {
       const k = e.key;
       const opts = data.preview.options;
       if (phase === "rejecting" && /^[1-5]$/.test(k)) {
+        if (liveOn) {
+          dispatch({ type: "select", card: data.preview.id });
+          const code = REJECT_CODES[Number(k) - 1];
+          send({ action: "reject", card_id: data.preview.id, reason_code: code, note: code === "OTHER" ? "other (live demo)" : undefined });
+        }
         note(`Rejected ${data.preview.id} – reason: ${REASONS[Number(k) - 1]}`);
         setPhase("done");
         setPreview("off");
@@ -257,6 +299,12 @@ export default function App() {
       if (k === "g" || k === "G") return setMimic((v) => !v);
       if (k === "i" || k === "I") return setAbout((a) => !a);
       if (k === "p" || k === "P") {
+        if (liveOn) {
+          // the card the clock waits for once the one shown is decided; else keep the one shown
+          const next = live.pausedFor && data.preview.live?.status !== "open" ? live.pausedFor : data.preview.id;
+          if (next !== "LIVE-NONE") dispatch({ type: "select", card: next });
+          setOptionIdx(0);
+        }
         setPhase("card");
         setPreview("after");
         return;
@@ -275,7 +323,13 @@ export default function App() {
       if (phase === "card" && (k === "a" || k === "A")) {
         const ok = acceptState(opts[optionIdx], true, expired);
         if (!ok.enabled) return note(`Accept is disabled: ${ok.reason}`);
-        note(`Accepted ${data.preview.id} option ${opts[optionIdx].id}: ${opts[optionIdx].orders.join("; ")} (demo, no orders sent)`);
+        const st = opts[optionIdx].live?.status;
+        if (liveOn && st !== "PRESENTED") return note(`Accept is disabled: the option is ${st ?? "not live"}`);
+        if (liveOn) {
+          dispatch({ type: "select", card: data.preview.id }); // the card stays to show the outcome
+          send({ action: "accept", rec_id: opts[optionIdx].id });
+        }
+        note(`Accepted ${data.preview.id} option ${opts[optionIdx].id}: ${opts[optionIdx].orders.join("; ")}${liveOn ? " (orders sent)" : " (demo, no orders sent)"}`);
         setPhase("done");
         setPreview("off");
         return;
@@ -320,10 +374,11 @@ export default function App() {
       if (k === "n" || k === "N") return setView(defaultWindow(now));
       if (k === " ") {
         e.preventDefault();
-        setPlaying((p) => !p);
+        if (liveOn) send({ action: live.paused ? "resume" : "pause" });
+        else setPlaying((p) => !p);
       }
     },
-    [data, phase, help, about, audit, whatIf, evaluation, drawer, sandbox, optionIdx, now, expired, groups, cursor, note, closeCard, focusAlert],
+    [data, phase, help, about, audit, whatIf, evaluation, drawer, sandbox, optionIdx, now, expired, groups, cursor, note, closeCard, focusAlert, liveOn, live.paused, live.pausedFor, send],
   );
 
   useEffect(() => {
@@ -335,7 +390,13 @@ export default function App() {
     <div className={`app mode-${mode.toLowerCase()}`}>
       <header className="chrome">
         <span className={`banner banner-${mode.toLowerCase()}`} title="Mode (FR-UI-01)">
-          {mode === "REPLAY" ? "⏵ REPLAY" : mode === "SIM" ? `⏩ SIM ×${SIM_SPEED}` : "✎ SANDBOX"}
+          {mode === "LIVE"
+            ? `● LIVE ×${live.speed}${live.pausedFor ? ` · paused for ${live.pausedFor}` : live.paused ? " (paused)" : ""}`
+            : mode === "REPLAY"
+              ? "⏵ REPLAY"
+              : mode === "SIM"
+                ? `⏩ SIM ×${SIM_SPEED}`
+                : "✎ SANDBOX"}
         </span>
         <span>
           IST <b>{ist}</b>
@@ -351,10 +412,11 @@ export default function App() {
         </span>
         <span className="grow" />
         <span>KTV–PSA · controller (demo)</span>
-        <select value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day">
+        <select value={day} onChange={(e) => pickDay(e.target.value)} aria-label="Day">
           {days.map((d) => (
             <option key={d}>{d}</option>
           ))}
+          <option value={LIVE_DAY}>Live (twin + DSS)</option>
         </select>
         {GRAFANA && (
           <a href={GRAFANA} target="_blank" rel="noreferrer" title="System health and analyst time series (Grafana)">
@@ -387,7 +449,7 @@ export default function App() {
 
       <main className="body">
         {error && <div className="error">{error}</div>}
-        {!data && !error && <div className="loading">Loading {day}…</div>}
+        {!data && !error && <div className="loading">{liveOn ? `Connecting to the live demo at ${wsUrl}… ${live.error}` : `Loading ${day}…`}</div>}
         {data && (
           <div className="main">
             <div className="chart-wrap">
@@ -444,17 +506,39 @@ export default function App() {
               onAck={(g) => setAcked((a) => acknowledge(a, g))}
               onCursor={setCursor}
             />
-            <CardPanel
-              data={data}
-              option={option}
-              optionIdx={optionIdx}
-              phase={phase}
-              now={now}
-              preview={preview}
-              drawer={drawer}
-              whyNot={whyNot}
-            />
-            {sandbox && <ModifyPanel doc={modifyDoc} error={modifyError} />}
+            {data.preview.options.length > 0 ? (
+              <CardPanel
+                data={data}
+                option={option}
+                optionIdx={optionIdx}
+                phase={phase}
+                now={now}
+                preview={preview}
+                drawer={drawer}
+                whyNot={whyNot}
+                onKey={(key) => window.dispatchEvent(new KeyboardEvent("keydown", { key }))}
+              />
+            ) : (
+              <section className="card closed" aria-label="Recommendation card">
+                <h3>Recommendation</h3>
+                <p className="muted">{data.preview.context}</p>
+              </section>
+            )}
+            {liveOn && (
+              <LivePanel
+                state={live}
+                url={wsUrl ?? ""}
+                send={send}
+                onCard={(id) => {
+                  dispatch({ type: "select", card: id });
+                  setOptionIdx(0);
+                  setPhase("card");
+                  setPreview("after");
+                }}
+              />
+            )}
+            {sandbox && liveOn && <LiveModify option={option} now={now} send={send} onClose={() => setSandbox(false)} />}
+            {sandbox && !liveOn && <ModifyPanel doc={modifyDoc} error={modifyError} />}
             <section>
               <h3>Day</h3>
               <p>

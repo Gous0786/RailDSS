@@ -37,6 +37,7 @@ interface Props {
   preview: string;
   drawer: boolean;
   whyNot?: boolean; // issue #174: the 'why not' answers of the export
+  onKey?: (key: string) => void; // the card's buttons press its shortcut keys (issue #301)
 }
 
 function Bars({ option, limit }: { option: Option; limit: number }) {
@@ -103,7 +104,32 @@ function WhyNotList({ data }: { data: ChartData }) {
   );
 }
 
-export function CardPanel({ data, option, optionIdx, phase, now, preview, drawer, whyNot = false }: Props) {
+/** The live demo's outcome of an option (issue #301): its lifecycle status, orders and how they went. */
+export function LiveStatus({ option }: { option: Option }) {
+  const l = option.live;
+  if (!l) return null;
+  return (
+    <div className={`live-status st-${l.status.toLowerCase()}`} data-testid="live-status">
+      <p>
+        <b>{l.rec_id}</b> {l.status.replaceAll("_", " ").toLowerCase()}
+        {l.authored_by === "controller" && <span className="muted"> · your modification</span>}
+        {l.follow_up && <span className="muted"> · {l.follow_up}</span>}
+      </p>
+      {l.orders.length > 0 && (
+        <ul className="actions">
+          {l.orders.map((o) => (
+            <li key={o.order_id}>
+              {o.order_id} {o.status.toLowerCase()}: {o.text}
+              {o.reason_code ? ` (${o.reason_code})` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function CardPanel({ data, option, optionIdx, phase, now, preview, drawer, whyNot = false, onKey }: Props) {
   const p = data.preview;
   const shown = phase !== "none";
   const opt = option ?? p.options[optionIdx] ?? p.options[0];
@@ -119,10 +145,15 @@ export function CardPanel({ data, option, optionIdx, phase, now, preview, drawer
             {left === 0 ? "EXPIRED" : `expires in ${countdown(left)}`}
           </span>
         </h3>
-        {!shown && <p className="muted">Press <kbd>P</kbd> to open the recommendation.</p>}
+        {!shown && (
+          <p className="muted">
+            Press <kbd>P</kbd> to open the recommendation{onKey && <> or <button onClick={() => onKey("p")}>Open</button></>}.
+          </p>
+        )}
         {shown && (
           <>
             <p>{p.context}</p>
+            {opt.live && <LiveStatus option={opt} />}
             <ol className="options">
               {contrastRows(p.options).map((r) => (
                 <li key={r.id} className={r.key - 1 === optionIdx ? "chosen" : ""}>
@@ -196,12 +227,29 @@ export function CardPanel({ data, option, optionIdx, phase, now, preview, drawer
                 {!accept.enabled && <span className="muted"> — accept disabled: {accept.reason}</span>}
               </p>
             )}
+            {phase === "card" && onKey && (
+              <p className="card-buttons">
+                <button onClick={() => onKey("a")} disabled={!accept.enabled} title={accept.reason}>
+                  Accept
+                </button>{" "}
+                <button onClick={() => onKey("m")}>Modify</button> <button onClick={() => onKey("r")}>Reject</button>{" "}
+                <button onClick={() => onKey("Escape")}>Close</button>
+              </p>
+            )}
             {phase === "rejecting" && (
               <div className="reasons">
                 <p>Reject: choose a reason (1-5), Esc cancels</p>
                 <ol>
-                  {REASONS.map((r) => (
-                    <li key={r}>{r}</li>
+                  {REASONS.map((r, i) => (
+                    <li key={r}>
+                      {onKey ? (
+                        <button className="reason" onClick={() => onKey(String(i + 1))}>
+                          {r}
+                        </button>
+                      ) : (
+                        r
+                      )}
+                    </li>
                   ))}
                 </ol>
               </div>
