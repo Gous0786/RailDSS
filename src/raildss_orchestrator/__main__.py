@@ -4,6 +4,8 @@ python -m raildss_orchestrator run --date 2025-08-20 --from-h 8 --to-h 9      # 
 python -m raildss_orchestrator run --from-h 8 --to-h 10 --out run.json --kpis  # the log and the day's KPIs
 python -m raildss_orchestrator replay --report docs/kpi/replay-2025-08-20.md   # M1 demo (issue #90)
 python -m raildss_orchestrator run --from-h 8 --to-h 9 --close DUSI~PDU/UP@8.5-9.5 --notice-min 20
+python -m raildss_orchestrator serve --day 2025-08-20 --from 08:00 --speed 60 --static web/dist  # live demo
+python -m raildss_orchestrator live-check ws://127.0.0.1:8765/ws --accept     # a scripted live session
 
 The run replays the twin day under a degradation profile, feeds it to the DSS chain tick by tick on a
 simulated clock, re-plans per OD-25 (on triggers and at least every ``opt.replan_max_interval_min``),
@@ -479,6 +481,91 @@ def _scenarios(args: argparse.Namespace) -> int:
     return 0
 
 
+def _clock_s(text: str) -> float:
+    """``HH:MM`` (or hours) to seconds of the day."""
+    h, _, m = text.partition(":")
+    return float(h) * SECONDS_PER_HOUR + float(m or 0) * SECONDS_PER_MIN
+
+
+def _serve(args: argparse.Namespace) -> int:
+    """The live demo (issue #300): the twin and the loop in process, over a WebSocket."""
+    import asyncio
+
+    from raildss_orchestrator.live import LiveSession
+    from raildss_orchestrator.serve import LiveServer
+
+    world = run.load_world()
+    from_s = _clock_s(args.from_)
+    to_s = _clock_s(args.to) if args.to else from_s + args.hours * SECONDS_PER_HOUR
+    print(f"building the live session: {args.day} {args.from_} for {(to_s - from_s) / SECONDS_PER_HOUR:g} h")
+    session = LiveSession(
+        world,
+        dt.date.fromisoformat(args.day),
+        from_s=from_s,
+        to_s=to_s,
+        planner=args.planner,
+        time_limit_s=args.time_limit_s,
+        speed=args.speed,
+        audit_dir=args.audit_dir,
+    )
+    server = LiveServer(session, host=args.host, port=args.port, static=args.static)
+    try:
+        asyncio.run(server.serve())
+    except KeyboardInterrupt:
+        server.stop()
+    return 0
+
+
+def _live_check(args: argparse.Namespace) -> int:
+    """A scripted live session against a running server: hello, a tick, a card; with --accept, accept its
+    first option and wait for the orders and the station masters' acknowledgement (issue #300)."""
+    from raildss_orchestrator.serve import connect
+
+    conn = connect(args.url, args.timeout_s)
+    hello = conn.until(lambda m: m.get("type") == "hello", args.timeout_s)
+    s = hello["session"]
+    print(
+        f"hello: {s['day']} now {s['now_s'] / SECONDS_PER_HOUR:.2f} h, {len(hello['doc']['trains'])} trains"
+    )
+
+    def open_option(m: dict[str, Any]) -> bool:
+        return m.get("type") == "tick" and any(
+            o["live"]["status"] == "PRESENTED" for c in m["cards"] for o in c["options"]
+        )
+
+    tick = conn.until(open_option, args.timeout_s)
+    print(
+        f"tick {tick['seq']} at {tick['now_s'] / SECONDS_PER_HOUR:.2f} h: {len(tick['alerts'])} alerts, "
+        f"{len(tick['cards'])} cards, KPIs {json.dumps(tick['kpis'])}"
+    )
+    if args.accept:
+        option = next(o for c in tick["cards"] for o in c["options"] if o["live"]["status"] == "PRESENTED")
+        rec_id = option["live"]["rec_id"]
+        conn.send({"action": "accept", "rec_id": rec_id})
+        result = conn.until(
+            lambda m: m.get("type") == "result" and m.get("action") == "accept", args.timeout_s
+        )
+        print(f"accept {rec_id}: {result['detail']}")
+        if not result["ok"]:
+            return 1
+
+        def acked(m: dict[str, Any]) -> bool:
+            return m.get("type") == "tick" and any(
+                o["live"]["rec_id"] == rec_id
+                and o["live"]["status"] in ("ACKNOWLEDGED", "EXECUTING", "COMPLETED")
+                for c in m["cards"]
+                for o in c["options"]
+            )
+
+        done = conn.until(acked, args.timeout_s)
+        print(
+            f"{rec_id} acknowledged by {done['now_s'] / SECONDS_PER_HOUR:.2f} h; "
+            f"KPIs {json.dumps(done['kpis'])}"
+        )
+    conn.close()
+    return 0
+
+
 def _audit_replay(args: argparse.Namespace) -> int:
     from raildss_audit.chain import AuditLog
     from raildss_orchestrator.replay import replay_recommendation, replay_sample
@@ -616,7 +703,27 @@ def main(argv: list[str] | None = None) -> int:
     bm.add_argument(
         "--instances-dir", type=Path, default=None, help="captured instances (default: the system temp dir)"
     )
+    sv = sub.add_parser("serve", help="the live interactive demo: twin + loop over a WebSocket (#300)")
+    sv.add_argument("--day", default="2025-08-20")
+    sv.add_argument("--from", dest="from_", default="08:00", help="start of the session, HH:MM")
+    sv.add_argument("--to", default=None, help="end of the session, HH:MM (default: --hours later)")
+    sv.add_argument("--hours", type=float, default=4.0, help="length of the session when --to is not given")
+    sv.add_argument("--speed", type=float, default=None, help="simulated s per wall s (default live.demo)")
+    sv.add_argument("--planner", choices=["greedy", "cpsat"], default="greedy")
+    sv.add_argument("--time-limit-s", type=float, default=None, help="CP-SAT budget per cycle (cpsat)")
+    sv.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to serve beyond this machine")
+    sv.add_argument("--port", type=int, default=8765)
+    sv.add_argument("--static", type=Path, default=None, help="serve the built web UI from here")
+    sv.add_argument("--audit-dir", type=Path, default=None, help="record the audit trail here (FR-AUD-01)")
+    lc = sub.add_parser("live-check", help="a scripted session against a running live server (#300)")
+    lc.add_argument("url", nargs="?", default="ws://127.0.0.1:8765/ws")
+    lc.add_argument("--accept", action="store_true", help="accept the first option and wait for the ack")
+    lc.add_argument("--timeout-s", type=float, default=600.0)
     args = ap.parse_args(argv)
+    if args.cmd == "serve":
+        return _serve(args)
+    if args.cmd == "live-check":
+        return _live_check(args)
     if args.cmd == "evaluate":
         return _evaluate(args)
     if args.cmd == "modify-check":

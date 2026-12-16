@@ -92,6 +92,7 @@ commands. The web UI, the checks and the tests run on either.
 | Disruption scenarios: twin hashes | `uv run python -m raildss_twin scenario run` |
 | Disruption scenarios: KPIs under BL-0 and the loop | `uv run python -m raildss_orchestrator scenarios --report docs/kpi/scenarios-v0.md` |
 | Web UI (control chart; `G` mimic; queue, alerts, cards; `L` audit) | `npm --prefix web run dev -- --host 127.0.0.1 --port 5173` (http://127.0.0.1:5173) |
+| Live interactive demo: trains on an accelerated clock, live alerts and cards, accept / reject / modify into the twin, injected disruptions ([docs/demo/live-demo.md](docs/demo/live-demo.md), #300) | `uv run python -m raildss_orchestrator serve --day 2025-08-20 --from 08:00 --speed 60` (`live-check` runs a scripted session against it) |
 | Export a day for the web UI | `uv run python -m raildss_twin chart --date 2025-08-20` |
 | Modification checks for the modify sandbox (`M` on a card): seeded changes, each solved and, when infeasible, explained (FR-OPT-16, #236) | `uv run python -m raildss_orchestrator modify-check --date 2025-08-20` (`web/public/data/modify-2025-08-20.json`) |
 | M2 demo success criteria (DSC-01..12, 20..24) from the committed evidence | `uv run python -m raildss_orchestrator dsc-report --write` (`docs/kpi/dsc-m2.md`) |

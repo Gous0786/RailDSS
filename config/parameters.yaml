@@ -1346,6 +1346,43 @@ parameters:
       The control-chart export adds one demo recommendation, "hold a freight train at its entry for
       this long", replayed in the twin, so the before/after preview can be shown before the
       optimiser produces real recommendations.
+  - key: live.demo
+    value:
+      tick_s: 60
+      speed: 60
+      max_speed: 600
+      replan_min_interval_min: 5
+      disruption_options: false
+      inject_duration_min: 45
+      tsr_speed_kmh: 30
+      late_train_min: 20
+      cards_kept: 12
+      alerts_kept: 40
+      occupancy_window_min: 60
+      modify_span_min: 60
+      modify_time_limit_s: 5
+      overrides:
+        opt.contrast: {per_cycle: 1}
+        ver.mc_g3: {samples: 10}
+    unit: "s; x real time; min; km/h; count"
+    source: "issue #300 (the live interactive demo)"
+    status: SA
+    owner: ui
+    valid_from: 2026-12-16
+    notes: >-
+      The live demo server (python -m raildss_orchestrator serve). tick_s: the simulated clock step (one DSS
+      tick and, when due, one planning cycle); speed: simulated seconds per wall second at start (max_speed
+      caps the speed control). A cycle on the full section takes about 6 s of wall time on 6 cores, so a
+      trigger re-plans no sooner than replan_min_interval_min after the last plan (a controller action, a
+      disruption or a declined order still re-plans at once; opt.replan_max_interval_min still holds), and the
+      overrides trim what a small machine cannot afford at the demo's speed: one 'why not' re-solve per
+      cycle instead of two (opt.contrast; a verified one is also an option, so none leaves the greedy plan
+      alone, which seldom beats doing nothing by opt.release_min_gain_min) and most Monte Carlo G3 replays (ver.mc_g3, still gating the disruption cycles);
+      disruption_options false leaves out the short-termination options. Injected incidents last
+      inject_duration_min (a TSR at tsr_speed_kmh; a late train late_train_min) unless the controller says
+      otherwise. cards_kept and alerts_kept cap what the UI lists; occupancy_window_min is how far back the
+      mimic's occupancy is sent; a modification (a changed hold) is checked by FR-OPT-16 on the next
+      modify_span_min with CP-SAT for modify_time_limit_s. Evaluation runs never read these.
   - key: hitl.sm_ack_latency_s
     value: {min: 30, max: 90}
     unit: s
