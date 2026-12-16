@@ -201,8 +201,9 @@ class LiveServer:
         if msg.get("type") == "tick":
             self.last = msg
         data = frame(json.dumps(msg, separators=(",", ":")).encode())
-        if self.loop is not None:
-            self.loop.call_soon_threadsafe(self._broadcast, data)
+        if self.loop is not None and not self.loop.is_closed():
+            with contextlib.suppress(RuntimeError):  # the loop closed meanwhile: the server has stopped
+                self.loop.call_soon_threadsafe(self._broadcast, data)
 
     def _broadcast(self, data: bytes) -> None:
         for c in list(self.clients):

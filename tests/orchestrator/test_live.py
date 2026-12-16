@@ -44,6 +44,7 @@ def test_session_accept_executes_and_kpis_update(session: LiveSession) -> None:
             break
         msg = session.step()
     assert _open(msg), "the DSS presents a recommendation"
+    assert session.paused and msg["paused_for"], "the clock waits for the controller on a new decision"
     msg = session.step()  # the controller takes a while: the state moves on before the accept
     options = _open(msg)
     assert options, "the recommendation stays open"
@@ -55,6 +56,7 @@ def test_session_accept_executes_and_kpis_update(session: LiveSession) -> None:
     result = session.handle({"action": "accept", "rec_id": option["id"]})
     assert result["ok"], result
     assert result["status"] == str(Status.ORDER_ISSUED) and result["orders"]
+    assert not session.paused, "the accept resumes the clock"
 
     for _ in range(MAX_TICKS):
         msg = session.step()

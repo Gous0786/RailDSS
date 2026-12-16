@@ -19,16 +19,16 @@ Server to client
   ``preview``) and ``session`` is ``{day, from_s, to_s, tick_s, now_s, speed, paused, planner, ended,
   reject_reasons, inject}``; ``inject`` lists the blocks (id, from, to, lines), the station lines and the
   trains (id, entry_s) a disruption can be injected on, the kinds and their defaults.
-* ``tick``: ``{"type", "seq", "now_s", "speed", "paused", "ended", "points", "replace", "positions",
-  "alerts", "cards", "kpis", "disruptions", "events", "occupancy", "cycle"}``. ``points``: run id -> new
-  ``[t, km]`` of its actual line; ``replace``: run id -> its whole actual line (the world was simulated again
-  and it differs); ``positions``: run id -> ``{km, status, station, block}`` of every train running;
+* ``tick``: ``{"type", "seq", "now_s", "speed", "paused", "paused_for", "ended", "points", "replace",
+  "positions", "alerts", "cards", "kpis", "disruptions", "events", "occupancy", "cycle"}``. ``points``: run id
+  -> new ``[t, km]`` of its actual line; ``replace``: run id -> its whole actual line (the world was simulated
+  again and it differs); ``positions``: run id -> ``{km, status, station, block}`` of every train running;
   ``alerts``: what the alert manager shows (FR-UI-08 shape, with ``p_conflict``); ``cards``: the
-  recommendation cards (the ``preview`` shape, one per decision and cycle, with a ``live`` status block,
-  each option with its ``live`` block: rec id, lifecycle status, orders and how they were followed up);
-  ``kpis``: the live KPIs; ``disruptions``: the injected incidents (the FR-UI-11 shape); ``events``: what
-  happened since the last tick (``{time_s, kind, text}``); ``occupancy``: the mimic's occupancy around now;
-  ``cycle``: the planning cycle of this tick (``{cycle, triggers, conflicts, released, wall_s}``) or null.
+  recommendation cards (the ``preview`` shape, one per decision and cycle, with a ``live`` status block, each
+  option with its ``live`` block: rec id, lifecycle status, orders and how they were followed up); ``kpis``:
+  the live KPIs; ``disruptions``: the injected incidents (the FR-UI-11 shape); ``events``: what happened since
+  the last tick (``{time_s, kind, text}``); ``occupancy``: the mimic's occupancy around now; ``cycle``: the
+  planning cycle of this tick (``{cycle, triggers, conflicts, released, wall_s}``) or null.
 * ``result``: ``{"type", "action", "ok", "detail", ...}``: the outcome of a client action.
 * ``error``: ``{"type", "detail"}``.
 
@@ -42,7 +42,9 @@ Client to server: ``{"action": ...}``
 * ``inject`` ``{kind, ...}``: ``signal_failure`` ``{block_id, line_id?, duration_min?}``, ``point_failure``
   ``{station, line_no, duration_min?}``, ``tsr`` ``{block_id, line_id?, speed_kmh?, duration_min?}``,
   ``late_train`` ``{run_id, delay_min?}``; ``start_in_min?`` delays the start;
-* ``pause``, ``resume``, ``speed`` ``{speed}``: the clock (handled by the server, mirrored here).
+* ``pause``, ``resume``, ``speed`` ``{speed}``: the clock. With ``live.demo.pause_on_new_decision`` the clock
+  also pauses when a card is presented for a decision not seen before (``paused_for`` names it); an accept or
+  a reject resumes it.
 """
 
 from __future__ import annotations
@@ -189,6 +191,8 @@ class LiveSession:
         self._booked = {p.run_id: chart._booked(self.world, p) for p in self.plans}
         self._last_cycle: dict[str, Any] | None = None
         self._injected = 0
+        self._decided: set[str] = set()  # decision contexts a card was shown for
+        self.paused_for: str | None = None  # the card the clock paused for
 
     # ------------------------------------------------------------------ the clock
     @property
@@ -213,7 +217,12 @@ class LiveSession:
         self.now_s = now
         self.next_s = now + self.tick_s
         if record is not None:
-            self._cards_of(record)
+            new = self._cards_of(record)
+            # a recommendation for a decision not seen before: the clock waits for the controller (a card
+            # is valid for a re-plan interval, seconds of wall time at the demo's speed)
+            if new and self.cfg["pause_on_new_decision"]:
+                self.paused, self.paused_for = True, new[0]
+                self._event("clock", f"paused: {new[0]} waits for the controller (accept or reject resumes)")
         return self.tick_message(record)
 
     # ------------------------------------------------------------------ the world as drawn
@@ -393,6 +402,7 @@ class LiveSession:
             "now_s": self.now_s,
             "speed": self.speed,
             "paused": self.paused,
+            "paused_for": self.paused_for,
             "ended": self.ended,
             "points": points,
             "replace": replace,
@@ -498,8 +508,10 @@ class LiveSession:
         }
 
     # ------------------------------------------------------------------ cards
-    def _cards_of(self, record: CycleRecord) -> None:
+    def _cards_of(self, record: CycleRecord) -> list[str]:
+        """The cards of a cycle's released options; returns those of decisions not seen before."""
         self._cycle_of[record.cycle] = record
+        new: list[str] = []
         by_context: dict[str, list[OptionRecord]] = {}
         for o in record.released:
             key = o.context.rsplit("|", 1)[0] if o.context.startswith("type") else o.context
@@ -540,6 +552,10 @@ class LiveSession:
             for o in options:
                 self._card_of[o.rec_id] = card.id
             self._event("card", f"{card.id}: {self._title(card)} ({len(options)} option(s))")
+            if card.kind == "decision" and key not in self._decided:
+                self._decided.add(key)
+                new.append(card.id)
+        return new
 
     def _actions(self, rec_id: str) -> list[PlanAction]:
         option = self.loop.executor.options.get(rec_id)
@@ -788,6 +804,11 @@ class LiveSession:
         except (TransitionError, KeyError, ValueError, TypeError) as e:
             return _result(action, False, f"{type(e).__name__}: {e}")
 
+    def _resume_after_decision(self) -> None:
+        """The controller decided: a clock paused for a card runs on, so the trains are seen to react."""
+        if self.paused_for is not None:
+            self.paused, self.paused_for = False, None
+
     def _do_accept(self, msg: Mapping[str, Any]) -> dict[str, Any]:
         rec_id = str(msg["rec_id"])
         verdict = self.loop.executor.verdicts[rec_id]
@@ -796,6 +817,7 @@ class LiveSession:
         status = self.loop.accept(rec_id, CONTROLLER, warn_reason=reason)
         issued = [self.loop.executor.orders[o].text for o in self.loop.executor.current.get(rec_id, [])]
         self._event("decision", f"accepted {rec_id}: {status}")
+        self._resume_after_decision()
         detail = f"{rec_id} {status}" + (f": {len(issued)} order(s) issued" if issued else "")
         return {"rec_id": rec_id, "status": str(status), "orders": issued, "detail": detail}
 
@@ -811,6 +833,7 @@ class LiveSession:
         for rec_id in targets:
             self.loop.reject(rec_id, code, CONTROLLER, note)
         self._event("decision", f"rejected {', '.join(targets)}: {code} {note}".strip())
+        self._resume_after_decision()
         return {
             "rec_ids": targets,
             "status": str(Status.REJECTED),
@@ -957,11 +980,11 @@ class LiveSession:
         }
 
     def _do_pause(self, msg: Mapping[str, Any]) -> dict[str, Any]:
-        self.paused = True
+        self.paused, self.paused_for = True, None
         return {"paused": True, "detail": "paused"}
 
     def _do_resume(self, msg: Mapping[str, Any]) -> dict[str, Any]:
-        self.paused = False
+        self.paused, self.paused_for = False, None
         return {"paused": False, "detail": "running"}
 
     def _do_speed(self, msg: Mapping[str, Any]) -> dict[str, Any]:
