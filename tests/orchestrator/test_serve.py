@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from raildss_orchestrator.serve import OP_PING, LiveServer, connect, frame
+from raildss_orchestrator.serve import OP_PING, LiveServer, accept_key, connect, frame
 
 
 class FakeSession:
@@ -68,6 +68,11 @@ def _get(srv: LiveServer, path: str) -> tuple[int, bytes]:
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, b""
+
+
+def test_accept_key_is_rfc_6455() -> None:
+    """The handshake browsers check: the example of RFC 6455 §1.3."""
+    assert accept_key("dGhlIHNhbXBsZSBub25jZQ==") == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
 
 
 def test_hello_then_ticks(server: LiveServer) -> None:
