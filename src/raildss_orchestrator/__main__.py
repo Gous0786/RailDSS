@@ -548,6 +548,7 @@ def _live_check(args: argparse.Namespace) -> int:
         print(f"accept {rec_id}: {result['detail']}")
         if not result["ok"]:
             return 1
+        conn.send({"action": "resume"})  # the clock may still wait for the other new decisions' cards
 
         def acked(m: dict[str, Any]) -> bool:
             return m.get("type") == "tick" and any(

@@ -56,7 +56,10 @@ def test_session_accept_executes_and_kpis_update(session: LiveSession) -> None:
     result = session.handle({"action": "accept", "rec_id": option["id"]})
     assert result["ok"], result
     assert result["status"] == str(Status.ORDER_ISSUED) and result["orders"]
-    assert not session.paused, "the accept resumes the clock"
+    waiting = session.waiting
+    assert session.paused == bool(waiting), "the clock waits for the next new decision, or runs on"
+    session.handle({"action": "resume"})
+    assert not session.paused and not session.waiting
 
     for _ in range(MAX_TICKS):
         msg = session.step()
@@ -125,6 +128,7 @@ def test_server_end_to_end(served: LiveServer) -> None:
     conn.send({"action": "accept", "rec_id": rec_id})
     result = conn.until(lambda m: m["type"] == "result" and m["action"] == "accept", TIMEOUT_S)
     assert result["ok"], result
+    conn.send({"action": "resume"})  # the clock may still wait for the other new decisions' cards
     done = conn.until(
         lambda m: m["type"] == "tick" and _status(m, rec_id) in (Status.ACKNOWLEDGED, Status.EXECUTING),
         TIMEOUT_S,

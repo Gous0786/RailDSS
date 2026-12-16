@@ -43,8 +43,9 @@ Client to server: ``{"action": ...}``
   ``{station, line_no, duration_min?}``, ``tsr`` ``{block_id, line_id?, speed_kmh?, duration_min?}``,
   ``late_train`` ``{run_id, delay_min?}``; ``start_in_min?`` delays the start;
 * ``pause``, ``resume``, ``speed`` ``{speed}``: the clock. With ``live.demo.pause_on_new_decision`` the clock
-  also pauses when a card is presented for a decision not seen before (``paused_for`` names it); an accept or
-  a reject resumes it.
+  also pauses when a card is presented for a decision not seen before (``paused_for`` names it, ``waiting``
+  lists every such card not decided yet); each accept or reject moves on to the next, and the clock runs on
+  once none is left. ``resume`` runs it on at once.
 """
 
 from __future__ import annotations
@@ -193,6 +194,7 @@ class LiveSession:
         self._injected = 0
         self._decided: set[str] = set()  # decision contexts a card was shown for
         self.paused_for: str | None = None  # the card the clock paused for
+        self.waiting: list[str] = []  # cards of new decisions the controller has not decided yet
 
     # ------------------------------------------------------------------ the clock
     @property
@@ -221,8 +223,8 @@ class LiveSession:
             # a recommendation for a decision not seen before: the clock waits for the controller (a card
             # is valid for a re-plan interval, seconds of wall time at the demo's speed)
             if new and self.cfg["pause_on_new_decision"]:
-                self.paused, self.paused_for = True, new[0]
-                self._event("clock", f"paused: {new[0]} waits for the controller (accept or reject resumes)")
+                self.waiting += new
+                self._wait_for_next()
         return self.tick_message(record)
 
     # ------------------------------------------------------------------ the world as drawn
@@ -403,6 +405,7 @@ class LiveSession:
             "speed": self.speed,
             "paused": self.paused,
             "paused_for": self.paused_for,
+            "waiting": list(self.waiting),
             "ended": self.ended,
             "points": points,
             "replace": replace,
@@ -804,10 +807,27 @@ class LiveSession:
         except (TransitionError, KeyError, ValueError, TypeError) as e:
             return _result(action, False, f"{type(e).__name__}: {e}")
 
-    def _resume_after_decision(self) -> None:
-        """The controller decided: a clock paused for a card runs on, so the trains are seen to react."""
-        if self.paused_for is not None:
+    def _wait_for_next(self) -> None:
+        """Pause for the next card of a new decision still open; run on once none is left."""
+        self.waiting = [c for c in self.waiting if self._card_open(c)]
+        if self.waiting:
+            if self.paused_for != self.waiting[0]:
+                self._event(
+                    "clock",
+                    f"paused: {self.waiting[0]} waits for the controller ({len(self.waiting)} waiting)",
+                )
+            self.paused, self.paused_for = True, self.waiting[0]
+        elif self.paused_for is not None:  # the controller decided them all: the trains are seen to react
             self.paused, self.paused_for = False, None
+
+    def _card_open(self, card_id: str) -> bool:
+        card = next((c for c in self.cards if c.id == card_id), None)
+        return card is not None and self.card_status(card) == "open"
+
+    def _resume_after_decision(self) -> None:
+        """The controller decided: pause for the next waiting card, or run on."""
+        if self.paused_for is not None:
+            self._wait_for_next()
 
     def _do_accept(self, msg: Mapping[str, Any]) -> dict[str, Any]:
         rec_id = str(msg["rec_id"])
@@ -984,7 +1004,8 @@ class LiveSession:
         return {"paused": True, "detail": "paused"}
 
     def _do_resume(self, msg: Mapping[str, Any]) -> dict[str, Any]:
-        self.paused, self.paused_for = False, None
+        """Run on: the cards still waiting stay open until they expire or a newer plan supersedes them."""
+        self.paused, self.paused_for, self.waiting = False, None, []
         return {"paused": False, "detail": "running"}
 
     def _do_speed(self, msg: Mapping[str, Any]) -> dict[str, Any]:

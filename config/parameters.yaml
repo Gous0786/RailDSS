@@ -1381,7 +1381,8 @@ parameters:
       alone, which seldom beats doing nothing by opt.release_min_gain_min) and most Monte Carlo G3 replays (ver.mc_g3, still gating the disruption cycles);
       disruption_options false leaves out the short-termination options. A card is valid for a re-plan interval
       (seconds of wall time at the demo's speed), so with pause_on_new_decision the clock pauses when a card is
-      presented for a decision (a conflict) not seen before, and the controller's accept or reject resumes it. Injected incidents last
+      presented for a decision (a conflict) not seen before, waits for each such card in turn (the controller
+      accepts or rejects it) and runs on once none is left; Start runs it on at once. Injected incidents last
       inject_duration_min (a TSR at tsr_speed_kmh; a late train late_train_min) unless the controller says
       otherwise. cards_kept and alerts_kept cap what the UI lists; occupancy_window_min is how far back the
       mimic's occupancy is sent; a modification (a changed hold) is checked by FR-OPT-16 on the next
