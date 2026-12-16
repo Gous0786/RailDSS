@@ -255,3 +255,26 @@ src/raildss_dss/conflict_kpi.py: 3  # decimals kept of a P(conflict) in the expo
 src/raildss_orchestrator/whatif.py: 40  # conflicts listed in the export (a display cap), not a rule value
 src/raildss_orchestrator/whatif.py: 3  # decimals of the exported P(conflict)
 src/raildss_orchestrator/whatif.py: 100  # percent (display), not a rule value
+src/raildss_orchestrator/live.py: 60  # seconds per minute (unit conversion), not a rule value
+src/raildss_orchestrator/live.py: 100  # fraction to percent (display), not a rule value
+src/raildss_orchestrator/live.py: 3  # decimals of the exported P(conflict) (display), not a rule value
+src/raildss_orchestrator/serve.py: 127  # WebSocket frame: the 7-bit length mask and the 64-bit length marker (RFC 6455 5.2), not a rule value
+src/raildss_orchestrator/serve.py: 15  # WebSocket frame: the opcode mask 0x0F (RFC 6455 5.2), not a rule value
+src/raildss_orchestrator/serve.py: 126  # WebSocket frame: the 16-bit length marker (RFC 6455 5.2), not a rule value
+src/raildss_orchestrator/serve.py: 16  # WebSocket frame: 16-bit lengths and the 16-byte client key (RFC 6455), not a rule value
+src/raildss_orchestrator/serve.py: 4  # WebSocket frame: the 4-byte masking key (RFC 6455 5.3), not a rule value
+src/raildss_orchestrator/serve.py: 8  # WebSocket frame: the 8-byte extended length; the close opcode (RFC 6455 5.2), not a rule value
+src/raildss_orchestrator/serve.py: 2  # WebSocket frame: the 2-byte header, the 16-bit length and the close status bytes, not a rule value
+src/raildss_orchestrator/serve.py: 9  # WebSocket frame: the ping opcode (RFC 6455 5.5.2), not a rule value
+src/raildss_orchestrator/serve.py: 10  # WebSocket frame: the pong opcode (RFC 6455 5.5.3), not a rule value
+src/raildss_orchestrator/serve.py: 128  # WebSocket frame: the FIN and MASK bits (RFC 6455 5.2), not a rule value
+src/raildss_orchestrator/serve.py: 200  # HTTP status OK, not a rule value
+src/raildss_orchestrator/serve.py: 404  # HTTP status Not Found, not a rule value
+src/raildss_orchestrator/serve.py: 405  # HTTP status Method Not Allowed, not a rule value
+src/raildss_orchestrator/serve.py: 8765  # the live demo server's default port, not a rule value
+src/raildss_orchestrator/serve.py: 80  # the default HTTP port of a ws:// URL, not a rule value
+src/raildss_orchestrator/serve.py: 65536  # bytes: the HTTP header limit and the client's read size, not a rule value
+src/raildss_orchestrator/serve.py: 0.05  # s: how often the worker looks for actions while it waits (a poll interval), not a rule value
+src/raildss_orchestrator/__main__.py: 4  # h: the default length of a live demo session (CLI default), not a rule value
+src/raildss_orchestrator/__main__.py: 8765  # the live demo server's default port (CLI default), not a rule value
+src/raildss_orchestrator/__main__.py: 600  # s: how long live-check waits for each message (CLI default), not a rule value

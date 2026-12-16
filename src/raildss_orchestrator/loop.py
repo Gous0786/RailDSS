@@ -334,6 +334,8 @@ class Orchestrator:
         self._foreign_until_s = -math.inf
         self._foreign: set[str] = set()  # order ids of such options
         self._decision_records: list[DecisionRecord] = []
+        # a controller's modified options (issue #300): option id -> the departures its holds order
+        self._held: dict[str, dict[tuple[str, str], float]] = {}
 
     # ------------------------------------------------------------------ the loop
     def run(self, from_s: float, to_s: float, tick_s: float = 60.0) -> RunSummary:
@@ -1001,6 +1003,66 @@ class Orchestrator:
             rec_id, "reject", self._who(controller), f"{reason_code} {note}".strip(), "REJECTED"
         )
 
+    def present_modified(
+        self, rec_id: str, actions: list[PlanAction], controller: str
+    ) -> tuple[str, Verdict]:
+        """A controller's modification of a presented option (FR-HITL-04; the live demo, issue #300). It is
+        presented as a new controller-authored option of the same decision context, so it supersedes the
+        original; it carries the original plan's G1-G3 verdict and G0 runs again against the latest state (the
+        caller checks the change itself, FR-OPT-16). Once accepted, its holds are the departures its orders
+        plan, and its orders are imposed on the next plans (the planner does not reproduce them)."""
+        original = self.executor.options[rec_id]
+        entry = self._entries[original.option_id]
+        self._ids += 1
+        new_id = f"REC-{self._ids:04d}"
+        option = Option(
+            option_id=f"{original.option_id}:mod{self._ids}", actions=actions, authored_by="controller"
+        )
+        self._entries[option.option_id] = entry
+        self.executor.options[new_id] = option  # refresh() re-bases it on the latest state before present
+        self.refresh(new_id)
+        del self.executor.options[new_id]
+        self._held[option.option_id] = {
+            (a.run_id, a.station): a.until_s
+            for a in actions
+            if a.kind == "hold_until" and a.until_s is not None
+        }
+        self._alternatives[new_id] = []
+        context = self.lc.recs[rec_id].context
+        verdict = self.executor.present(new_id, context, option, {(a.run_id, a.station) for a in actions})
+        self._rec_trains[new_id] = self._rec_trains.get(rec_id, entry.trains)
+        self._presented_s[new_id] = self.now_s
+        if rec_id in self._rec_keys:
+            self._rec_keys[new_id] = self._rec_keys[rec_id]
+        if self.audit is not None:
+            self.audit.alert(
+                self.now_s,
+                "controller",
+                f"{self._who(controller)} modified {rec_id} as {new_id}: "
+                + "; ".join(a.phrase() for a in actions),
+                "P3",
+            )
+        return new_id, verdict
+
+    def refresh(self, rec_id: str) -> None:
+        """A controller decides on a presented option after the state has moved on (the live demo, issue #300;
+        headless runs accept in the cycle that released it). The option's basis is re-based on the latest
+        state, so the pre-execution G0 checks it against now: the snapshot's freshness, the trains' fixes and
+        the disruptions known. Its G1-G3 verdicts stand from the cycle that released it (at most a re-plan
+        interval old); a material change still makes it stale (``Lifecycle.state_changed``)."""
+        option_id = self.executor.options[rec_id].option_id
+        if self._view is not None and option_id in self._entries:
+            self._entries[option_id] = replace(self._entries[option_id], version=self._view.version)
+
+    def announce_incident(self, incident: Any) -> None:
+        """An incident injected live (issue #300): known to the plans from now on; the next tick raises the
+        ``disruption`` trigger. The caller changes the ground truth (the DSS feed) and :meth:`recommit`s."""
+        self.incidents = (*self.incidents, (incident, self.now_s))
+
+    def recommit(self) -> None:
+        """The world under the orders in force and the ground truth as it now is (issue #300)."""
+        self._commit()
+
     def _who(self, controller: str) -> str:
         return pseudonym(controller, self.audit.log.salt if self.audit is not None else "raildss")
 
@@ -1034,7 +1096,9 @@ class Orchestrator:
                         self.later_reasons.setdefault(t, f"{rec_id}: {o.reason}")
         self._events.add("controller_action")
         if status is Status.ORDER_ISSUED:
-            entry = self._entries[self.executor.options[rec_id].option_id]
+            option_id = self.executor.options[rec_id].option_id
+            entry = self._entries[option_id]
+            held = self._held.get(option_id, {})  # a controller's modified holds (issue #300)
             cand = entry.candidate
             # a greedy plan is exact in its own world; a solver plan is rounded by the IR, so freeze what
             # executing it makes happen (the sandbox replay) rather than the rounded times (VER-FRZ-01)
@@ -1051,9 +1115,11 @@ class Orchestrator:
                     continue
                 d = realised.get((action.run_id, action.station))
                 if d is not None:
-                    self._decisions[oid] = Decision(d.run_id, d.station, d.line_no, d.dep_s)
-                    if cand.name not in ("greedy", "cpsat"):  # an order the planner does not reproduce
-                        self._foreign_until_s = max(self._foreign_until_s, d.dep_s)
+                    dep_s = held.get((action.run_id, action.station), d.dep_s)
+                    self._decisions[oid] = Decision(d.run_id, d.station, d.line_no, dep_s)
+                    # an order the planner does not reproduce: a contrasting or a modified option
+                    if cand.name not in ("greedy", "cpsat") or held:
+                        self._foreign_until_s = max(self._foreign_until_s, dep_s)
                         self._foreign.add(oid)
             self._commit()
         return status

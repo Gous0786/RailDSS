@@ -2,6 +2,8 @@
 
 * Re-plan immediately on a trigger event (``opt.replan_triggers``) and at least every
   ``opt.replan_max_interval_min`` minutes.
+* The live demo (issue #300) may set ``min_interval_s``: a trigger then re-plans no sooner than that after
+  the last plan (a controller action or a disruption still re-plans at once), so a small machine keeps up.
 * Decisions that start within ``opt.freeze_window_min`` of the plan time are frozen: the next plan keeps
   their line and time. A decision that has begun is history and never changes either.
 """
@@ -14,6 +16,7 @@ from raildss_optimiser.greedy import Decision
 from raildss_params import Register
 
 SECONDS_PER_MIN = 60
+URGENT = frozenset({"controller_action", "disruption", "order_decline"})  # not throttled (issue #300)
 
 
 class Cadence:
@@ -26,6 +29,7 @@ class Cadence:
         self.frozen: dict[tuple[str, str], Decision] = {}
         self.done: dict[tuple[str, str], Decision] = {}  # started decisions: history never changes
         self.starts: list[float] = []
+        self.min_interval_s = 0.0  # the live demo's throttle (issue #300); 0: every trigger re-plans
 
     def fired(self, events: Iterable[str]) -> list[str]:
         """The events that are replan triggers."""
@@ -34,7 +38,11 @@ class Cadence:
     def due(self, now_s: float, events: Iterable[str] = ()) -> bool:
         if self.last_plan_s is None:
             return True
-        return bool(self.fired(events)) or now_s - self.last_plan_s >= self.max_interval_s
+        since = now_s - self.last_plan_s
+        fired = set(self.fired(events))
+        if since < self.min_interval_s:
+            fired &= URGENT
+        return bool(fired) or since >= self.max_interval_s
 
     def freeze(self, previous: Iterable[Decision], now_s: float) -> list[Decision]:
         """Freeze the previous plan's decisions inside the window; return every decision still to hold."""

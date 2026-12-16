@@ -159,8 +159,12 @@ class TwinFeed:
     gives exactly the day simulated from midnight under them (``fork.divergence``); otherwise the day is
     simulated again from midnight and what was delivered already is not delivered again."""
 
-    def __init__(self, world: run.World, day: dt.date, profile: str, until_s: float) -> None:
+    def __init__(
+        self, world: run.World, day: dt.date, profile: str, until_s: float, *, keep_events: bool = False
+    ) -> None:
+        """``keep_events`` keeps the ground-truth events of the world (the live demo draws them, #300)."""
         self.world, self.day, self.profile, self.until_s = world, day, profile, until_s
+        self.keep_events = keep_events
         self.origin = day_start(day)
         self.delivered: dt.datetime | None = None
         self.simulations = 0
@@ -179,7 +183,12 @@ class TwinFeed:
             return
         obs = Observer(self.world.register, self.profile, keep=True)
         self.sim, _ = run.build_sim(
-            self.world, self.day, until_s=self.until_s, observers=[obs], directives=directives
+            self.world,
+            self.day,
+            until_s=self.until_s,
+            observers=[obs],
+            directives=directives,
+            keep_events=self.keep_events,
         )
         self.obs, self._queue, self._seen, self._closed = obs, [], 0, False
         self.simulations += 1
@@ -256,10 +265,12 @@ class TwinDss:
         noise_seed: int = 0,
         incidents: Sequence[Any] = (),
         entry_delays: Mapping[str, float] | None = None,
+        keep_events: bool = False,
     ) -> None:
         """``degraded_predictor`` is the BL-3 arm: the same chain with noisy ETAs (``pred.degraded``).
         ``eta_bias_min`` is SCN-18's deliberately wrong DSS: every ETA shifted by this constant, no noise.
-        ``incidents`` and ``entry_delays`` are the world's disruptions (ground truth, issue #155)."""
+        ``incidents`` and ``entry_delays`` are the world's disruptions (ground truth, issue #155).
+        ``keep_events``: the feed keeps the world's ground-truth events (the live demo, issue #300)."""
         reg = world.register
         self.world, self.day = world, day
         self.closures, self.exit_windows = list(closures), dict(exit_windows or {})
@@ -280,7 +291,7 @@ class TwinDss:
         self.mc_samples, self.mc_seed = int(mc["samples"]), int(mc["seed"])
         if self.mc_samples > 0:  # the spread the trajectories take around DS-4's fixed times (issue #232)
             self.predictor.spread = monte_carlo_spread(self.directory, reg)
-        self.feed = TwinFeed(world, day, profile, until_s)
+        self.feed = TwinFeed(world, day, profile, until_s, keep_events=keep_events)
         self.feed.load(self._directives({}, {}))
         self._alerts_seen = 0
         # issue #239: unplanned special trains of the world, each announced to the DSS (its path and class)
