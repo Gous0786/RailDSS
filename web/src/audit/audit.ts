@@ -51,9 +51,13 @@ export function kinds(records: readonly AuditRecord[]): string[] {
   return [...new Set(records.map((r) => r.kind))].sort();
 }
 
-export function span(records: readonly AuditRecord[]): [number, number] {
-  if (records.length === 0) return [0, 0];
+export function span(
+  records: readonly AuditRecord[],
+  replayRange?: readonly [number, number],
+): [number, number] {
   const ts = records.map(chartTime);
+  if (replayRange) ts.push(...replayRange);
+  if (ts.length === 0) return [0, 0];
   return [Math.min(...ts), Math.max(...ts)];
 }
 
