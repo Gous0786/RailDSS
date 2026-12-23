@@ -230,6 +230,26 @@ export default function App() {
   const pending = phase === "none" || phase === "card" || phase === "rejecting" ? (expired ? 0 : 1) : 0;
   const strip = useMemo(() => (data ? kpis(data, now, pending) : []), [data, now, pending]);
   const classes = useMemo(() => [...new Set((data?.trains ?? []).map((t) => t.class))], [data]);
+  const replayRange = useMemo<[number, number]>(() => {
+    if (!data) return [0, 0];
+    let start = Infinity;
+    let end = -Infinity;
+    const include = (time: number) => {
+      start = Math.min(start, time);
+      end = Math.max(end, time);
+    };
+    for (const train of data.trains) {
+      for (const [time] of train.actual) include(time);
+      for (const [time] of train.booked) include(time);
+    }
+    for (const alert of data.alerts) include(alert.time_s);
+    for (const disruption of data.disruptions ?? []) {
+      include(disruption.start_s);
+      include(disruption.end_s);
+    }
+    include(data.preview.valid_until_s);
+    return Number.isFinite(start) ? [start, end] : [0, 0];
+  }, [data]);
   const day_counts = useMemo(() => {
     if (!data) return { pax: 0, frt: 0 };
     return {
@@ -584,6 +604,7 @@ export default function App() {
               doc={auditDoc}
               error={auditError}
               now={now}
+              replayRange={replayRange}
               onScrub={(t) => {
                 setNow(t);
                 setView(defaultWindow(t));

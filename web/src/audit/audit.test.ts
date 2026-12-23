@@ -44,6 +44,10 @@ describe("audit and replay view (FR-UI-13)", () => {
     expect(span(records)).toEqual([8 * 3600, 8 * 3600 + 120]);
   });
 
+  it("uses the chart time range when audit records cover only one instant", () => {
+    expect(span(records, [7 * 3600, 14 * 3600])).toEqual([7 * 3600, 14 * 3600]);
+  });
+
   it("filters by kind and by train, recommendation, incident or controller", () => {
     expect(records.filter((r) => matches(r, { kind: "decision", text: "" }))).toHaveLength(1);
     expect(records.filter((r) => matches(r, { kind: "", text: "12503" }))).toHaveLength(2);

@@ -19,15 +19,16 @@ interface Props {
   doc: AuditDoc | null;
   error: string;
   now: number; // chart seconds: the replay position
+  replayRange: readonly [number, number];
   onScrub: (t: number) => void;
   onClose: () => void;
 }
 
-export function AuditView({ doc, error, now, onScrub, onClose }: Props) {
+export function AuditView({ doc, error, now, replayRange, onScrub, onClose }: Props) {
   const [filter, setFilter] = useState<AuditFilter>(NO_AUDIT_FILTER);
   const [open, setOpen] = useState<number | null>(null);
   const records = doc?.records ?? [];
-  const [lo, hi] = useMemo(() => span(records), [records]);
+  const [lo, hi] = useMemo(() => span(records, replayRange), [records, replayRange]);
   const rows = useMemo(() => visible(records, filter, now), [records, filter, now]);
   const shown = open !== null ? rows.find((r) => r.seq === open && r.kind === "recommendation") : undefined;
   const card = shown ? cardOf(shown) : null;
